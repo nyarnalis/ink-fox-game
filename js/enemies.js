@@ -131,7 +131,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         spawnVfx('pogoRing', gx, gy, { scale0: 0.5, scale1: 2.0, dur: 0.48 });
         spawnVfx('inkSplash', gx, GROUND_Y, { scale0: 0.6, scale1: 1.4, dur: 0.42 });
         spawnInkDroplets(gx, gy, Math.PI, 2.2, 32, 120, 360);
-        showBanner('ปลดผนึกประตูโทริอิสำเร็จ', 'จบโซน 1: หมู่บ้านร้างกลางหมอก — เส้นทางสู่โซน 2 เปิดออกแล้ว', 5.0);
+        showBanner('ปลดผนึกประตูโทริอิสำเร็จ', 'จบโซน 1: หมู่บ้านจมหมึก — เส้นทางสู่โซน 2 เปิดออกแล้ว', 5.0);
         saveProgress();
       } else {
         addShake(4.0, 0.10);

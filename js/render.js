@@ -905,26 +905,56 @@ export function render(ctx) {
     }
   }
 
-  // ---- SILKSONG-STYLE ZONE TITLE CARD ("หมู่บ้านร้างกลางหมอก") ----
+  // ---- SILKSONG-STYLE ZONE TITLE CARD ("หมู่บ้านจมหมึก" / INK-DROWNED VILLAGE) ----
   if (state.titleCardTimer > 0) {
     const t = state.titleCardTimer;
-    const ta = t > 2.9 ? (3.6 - t) / 0.7 : (t < 0.8 ? t / 0.8 : 1.0);
+    const ta = t > 3.1 ? (3.8 - t) / 0.7 : (t < 0.85 ? t / 0.85 : 1.0);
+    const isZoneIntro = state.roomId === 0;
+    const mainTitle = isZoneIntro ? 'หมู่บ้านจมหมึก' : state.titleName;
+    const subTitle = isZoneIntro
+      ? `INK-DROWNED VILLAGE  •  ${state.titleName}`
+      : `หมู่บ้านจมหมึก  •  ${state.titleSub}`;
+    const isCompactTitle = state.vw < 720;
+
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, ta));
     ctx.textAlign = 'center';
-    const cy = state.vh * 0.185;
-    ctx.strokeStyle = 'rgba(20, 18, 16, 0.72)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(state.vw / 2 - 130, cy + 20);
-    ctx.lineTo(state.vw / 2 + 130, cy + 20);
-    ctx.stroke();
-    ctx.fillStyle = '#181513';
-    ctx.font = '700 30px Georgia, serif';
-    ctx.fillText(state.titleName, state.vw / 2, cy + 6);
-    ctx.font = '500 12px sans-serif';
-    ctx.fillStyle = 'rgba(40, 36, 32, 0.82)';
-    ctx.fillText(state.titleSub, state.vw / 2, cy + 38);
+    const cy = state.vh * (isCompactTitle ? 0.21 : 0.195);
+
+    // Subtle ink-wash backdrop haze behind title for crisp legibility over misty sky & dark cavern
+    const hazeW = Math.min(state.vw * 0.82, 480);
+    const haze = ctx.createRadialGradient(state.vw / 2, cy + 12, 12, state.vw / 2, cy + 12, hazeW * 0.55);
+    haze.addColorStop(0, 'rgba(10, 8, 8, 0.52)');
+    haze.addColorStop(0.65, 'rgba(10, 8, 8, 0.20)');
+    haze.addColorStop(1, 'rgba(10, 8, 8, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(state.vw / 2 - hazeW * 0.6, cy - 42, hazeW * 1.2, 110);
+
+    // Main Thai calligraphy display title
+    const titlePx = isCompactTitle ? (isZoneIntro ? 32 : 26) : (isZoneIntro ? 42 : 34);
+    ctx.font = `400 ${titlePx}px 'Chonburi', 'Noto Serif Thai', Georgia, serif`;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(10, 8, 8, 0.88)';
+    ctx.strokeText(mainTitle, state.vw / 2, cy + 4);
+    ctx.fillStyle = '#f6efe2';
+    ctx.fillText(mainTitle, state.vw / 2, cy + 4);
+
+    // Hand-drawn Sumi-e ornament flourish divider (no plain geometric line!)
+    if (env.titleOrnament.ready) {
+      const ornW = Math.min(state.vw * 0.68, isCompactTitle ? 280 : 370);
+      const ornH = ornW * (env.titleOrnament.h / env.titleOrnament.w);
+      ctx.drawImage(env.titleOrnament.img, state.vw / 2 - ornW / 2, cy + 8, ornW, ornH);
+    }
+
+    // Sub-area / English subtitle
+    const subPx = isCompactTitle ? 11 : 13;
+    ctx.font = `600 ${subPx}px 'Cinzel', 'Noto Serif Thai', Georgia, serif`;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(10, 8, 8, 0.82)';
+    ctx.strokeText(subTitle, state.vw / 2, cy + (isCompactTitle ? 54 : 62));
+    ctx.fillStyle = 'rgba(244, 228, 210, 0.92)';
+    ctx.fillText(subTitle, state.vw / 2, cy + (isCompactTitle ? 54 : 62));
     ctx.restore();
   }
 
@@ -936,27 +966,26 @@ export function render(ctx) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, ba));
     ctx.textAlign = 'center';
-    const by = state.vh * 0.24;
-    const bw = Math.min(state.vw * 0.84, 460);
+    const by = state.vh * 0.25;
+    const bw = Math.min(state.vw * 0.86, 480);
     const bg = ctx.createLinearGradient(state.vw / 2 - bw / 2, 0, state.vw / 2 + bw / 2, 0);
     bg.addColorStop(0, 'rgba(10, 8, 8, 0)');
-    bg.addColorStop(0.18, 'rgba(10, 8, 8, 0.78)');
-    bg.addColorStop(0.82, 'rgba(10, 8, 8, 0.78)');
+    bg.addColorStop(0.18, 'rgba(10, 8, 8, 0.80)');
+    bg.addColorStop(0.82, 'rgba(10, 8, 8, 0.80)');
     bg.addColorStop(1, 'rgba(10, 8, 8, 0)');
     ctx.fillStyle = bg;
-    ctx.fillRect(state.vw / 2 - bw / 2, by - 26, bw, 58);
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.72)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(state.vw / 2 - bw * 0.34, by + 28);
-    ctx.lineTo(state.vw / 2 + bw * 0.34, by + 28);
-    ctx.stroke();
+    ctx.fillRect(state.vw / 2 - bw / 2, by - 28, bw, 62);
+    if (env.titleOrnament.ready) {
+      const ornW = Math.min(bw * 0.7, 260);
+      const ornH = ornW * (env.titleOrnament.h / env.titleOrnament.w);
+      ctx.drawImage(env.titleOrnament.img, state.vw / 2 - ornW / 2, by + 20, ornW, ornH);
+    }
     ctx.fillStyle = '#f6efe4';
-    ctx.font = '700 20px Georgia, serif';
+    ctx.font = "400 22px 'Chonburi', 'Noto Serif Thai', Georgia, serif";
     ctx.fillText(state.bannerTitle, state.vw / 2, by - 2);
     if (state.bannerSub) {
-      ctx.fillStyle = 'rgba(240, 224, 210, 0.86)';
-      ctx.font = '500 12px sans-serif';
+      ctx.fillStyle = 'rgba(240, 224, 210, 0.90)';
+      ctx.font = "500 12px 'Noto Serif Thai', sans-serif";
       ctx.fillText(state.bannerSub, state.vw / 2, by + 18);
     }
     ctx.restore();

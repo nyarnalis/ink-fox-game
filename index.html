@@ -12,6 +12,9 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/webp" href="./assets/ui/hud_fox_full.webp" />
   <link rel="apple-touch-icon" href="./assets/ui/hud_fox_full.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Cinzel:wght@600;700&family=Noto+Serif+Thai:wght@500;700&display=swap" rel="stylesheet" />
   <style>
     * {
       box-sizing: border-box;
@@ -29,7 +32,7 @@
       overflow: hidden;
       background: #080707;
       color: #f4efe6;
-      font-family: 'Inter', 'Noto Sans Thai', 'Thonburi', 'Sukhumvit Set', system-ui, -apple-system, sans-serif;
+      font-family: 'Noto Serif Thai', 'Inter', 'Thonburi', 'Sukhumvit Set', system-ui, -apple-system, sans-serif;
     }
     #app {
       position: relative;
@@ -121,6 +124,19 @@
     }
 
     /* Hand-Drawn Sumi-e Action Medallions (Bottom-Right) */
+    .right-controls {
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .heal-row {
+      pointer-events: auto;
+      display: flex;
+      justify-content: flex-end;
+      padding-right: 14px;
+    }
     .action-cluster {
       pointer-events: auto;
       display: flex;
@@ -138,7 +154,7 @@
       justify-content: center;
       cursor: pointer;
       opacity: 0.88;
-      transition: transform 0.06s ease, opacity 0.06s ease, filter 0.08s ease;
+      transition: transform 0.06s ease, opacity 0.14s ease, filter 0.14s ease;
       filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.68));
     }
     .action-btn img {
@@ -152,6 +168,20 @@
       opacity: 1;
       transform: scale(0.90);
       filter: drop-shadow(0 0 16px rgba(220, 38, 38, 0.78)) brightness(1.16);
+    }
+    #btn-heal {
+      width: 56px;
+      height: 56px;
+      opacity: 0.56;
+    }
+    #btn-heal.heal-ready {
+      opacity: 0.96;
+      filter: drop-shadow(0 0 14px rgba(248, 113, 113, 0.88)) brightness(1.12);
+      animation: healPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes healPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
     }
     #btn-dash {
       width: 68px;
@@ -175,6 +205,10 @@
       #stick-zone {
         width: 140px;
         height: 140px;
+      }
+      #btn-heal {
+        width: 60px;
+        height: 60px;
       }
       #btn-dash {
         width: 72px;
@@ -208,16 +242,23 @@
         </div>
       </div>
 
-      <div class="action-cluster">
-        <button id="btn-dash" class="action-btn" aria-label="แดช">
-          <img src="./assets/ui/ui_btn_dash.webp" alt="แดช" />
-        </button>
-        <button id="btn-attack" class="action-btn" aria-label="โจมตี">
-          <img src="./assets/ui/ui_btn_atk.webp" alt="โจมตี" />
-        </button>
-        <button id="btn-jump" class="action-btn" aria-label="กระโดด">
-          <img src="./assets/ui/ui_btn_jump.webp" alt="โดด" />
-        </button>
+      <div class="right-controls">
+        <div class="heal-row">
+          <button id="btn-heal" class="action-btn" aria-label="ฮีล">
+            <img src="./assets/ui/ui_btn_heal.webp" alt="ฮีล" />
+          </button>
+        </div>
+        <div class="action-cluster">
+          <button id="btn-dash" class="action-btn" aria-label="แดช">
+            <img src="./assets/ui/ui_btn_dash.webp" alt="แดช" />
+          </button>
+          <button id="btn-attack" class="action-btn" aria-label="โจมตี">
+            <img src="./assets/ui/ui_btn_atk.webp" alt="โจมตี" />
+          </button>
+          <button id="btn-jump" class="action-btn" aria-label="กระโดด">
+            <img src="./assets/ui/ui_btn_jump.webp" alt="โดด" />
+          </button>
+        </div>
       </div>
     </div>
   </div>

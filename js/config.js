@@ -26,8 +26,9 @@ export const env = {
   fxShard:     { img: new Image(), ready: false, w: 75,  h: 120 },
   fxDustPuff:  { img: new Image(), ready: false, w: 140, h: 133 },
   fxWood:      { img: new Image(), ready: false, w: 105, h: 110 },
-  fxCeramic:   { img: new Image(), ready: false, w: 107, h: 110 },
-  relicSeal:   { img: new Image(), ready: false, w: 220, h: 220 }
+  fxCeramic:     { img: new Image(), ready: false, w: 107, h: 110 },
+  relicSeal:     { img: new Image(), ready: false, w: 220, h: 220 },
+  titleOrnament: { img: new Image(), ready: false, w: 640, h: 88  }
 };
 Object.keys(env).forEach(k => { env[k].img.onload = () => { env[k].ready = true; }; });
 env.far.img.src    = "./assets/rooms/z1_v2_far.webp";
@@ -53,8 +54,9 @@ env.fxInkSplash.img.src = "./assets/vfx/fx_ink_splash.webp";
 env.fxShard.img.src     = "./assets/vfx/fx_shard.webp";
 env.fxDustPuff.img.src  = "./assets/vfx/fx_dust_puff.webp";
 env.fxWood.img.src      = "./assets/vfx/fx_wood_splinter.webp";
-env.fxCeramic.img.src   = "./assets/vfx/fx_ceramic_shard.webp";
-env.relicSeal.img.src   = "./assets/rooms/z1_relic_seal.webp";
+env.fxCeramic.img.src     = "./assets/vfx/fx_ceramic_shard.webp";
+env.relicSeal.img.src     = "./assets/rooms/z1_relic_seal.webp";
+env.titleOrnament.img.src = "./assets/ui/ui_title_ornament.webp";
 
 export const sheets = {
   idle: { img: new Image(), ready: false, cols: 6, frames: 36, cw: 247, ch: 280, anchorX: 0.481, footPad: 8 },

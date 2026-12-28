@@ -40,6 +40,7 @@ function resize() {
 }
 
 let physicsAccum = 0;
+let healBtnEl = null;
 function loop(now) {
   syncCanvasSize(false);
   const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
@@ -50,6 +51,11 @@ function loop(now) {
     update(FIXED_DT);
     physicsAccum -= FIXED_DT;
     steps++;
+  }
+  if (!healBtnEl) healBtnEl = document.getElementById('btn-heal');
+  if (healBtnEl) {
+    const canHeal = state.hero.ink >= 30 && state.hero.hp < state.hero.maxHp && state.hero.deathTimer <= 0;
+    healBtnEl.classList.toggle('heal-ready', canHeal);
   }
   render(ctx);
   state.rafId = requestAnimationFrame(loop);
@@ -209,6 +215,24 @@ function bindEvents() {
   jBtn.addEventListener('pointerup', jUp);
   jBtn.addEventListener('pointercancel', jUp);
   jBtn.addEventListener('pointerleave', jUp);
+
+  // Heal / Bind Button
+  const healBtn = document.getElementById('btn-heal');
+  if (healBtn) {
+    healBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      unlockAudio();
+      healBtn.classList.add('active');
+      triggerHeal();
+    });
+    const hUp = e => {
+      e.preventDefault();
+      healBtn.classList.remove('active');
+    };
+    healBtn.addEventListener('pointerup', hUp);
+    healBtn.addEventListener('pointercancel', hUp);
+    healBtn.addEventListener('pointerleave', hUp);
+  }
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
