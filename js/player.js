@@ -20,6 +20,7 @@ import {
   currentRoom, switchRoom, startRoomTransition,
   isInInkPuddle, getSurfaceMaterial, findSurfaceBelow, hasSupportAt
 } from './rooms.js';
+import { updateEnemiesAndProgression, saveProgress, showBanner } from './enemies.js';
 
 export function triggerHeal() {
   const h = state.hero;
@@ -901,13 +902,15 @@ export function update(dt) {
     startRoomTransition(rm.wellUp.targetRoom, 'wellBottom');
     return;
   }
-  if (rm.shrine && Math.abs(h.x - rm.shrine.x) < 64 && Math.abs(h.y - rm.shrine.y) < 22 && aim.dirY === -1 && (h.hp < h.maxHp || h.ink < 100) && (state.shrineCooldown || 0) <= 0) {
+  if (rm.shrine && Math.abs(h.x - rm.shrine.x) < 64 && Math.abs(h.y - rm.shrine.y) < 22 && aim.dirY === -1 && (state.shrineCooldown || 0) <= 0) {
     h.hp = h.maxHp;
     h.ink = 100;
     h.inkPulse = 1.0;
-    state.shrineCooldown = 1.2;
+    state.shrineCooldown = 1.4;
     playShardChime(4);
     spawnVfx('pogoRing', rm.shrine.x, rm.shrine.y - 68, { scale0: 0.45, scale1: 1.25, dur: 0.36 });
+    saveProgress();
+    showBanner('พักที่ศาลเจ้าจิ้งจอก', 'ฟื้นพลังเต็มและบันทึกความคืบหน้าแล้ว', 2.4);
   }
   if (state.shrineCooldown > 0) state.shrineCooldown = Math.max(0, state.shrineCooldown - dt);
 
@@ -985,6 +988,7 @@ export function update(dt) {
   }
 
   checkPropHits();
+  updateEnemiesAndProgression(dt, triggerHurt);
   for (const pr of state.props) {
     if (pr.hitTimer > 0) pr.hitTimer = Math.max(0, pr.hitTimer - dt);
     if (Math.abs(pr.shake) > 0.05) pr.shake *= Math.pow(0.0005, dt);

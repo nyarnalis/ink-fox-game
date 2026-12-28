@@ -4,6 +4,8 @@
 import { state, FIXED_DT } from './config.js';
 import { unlockAudio } from './audio.js';
 import { initEmbers } from './vfx.js';
+import { ROOMS } from './rooms.js';
+import { loadProgress } from './enemies.js';
 import {
   requestJumpPress, requestJumpRelease,
   requestAttackPress, requestDashPress,
@@ -222,6 +224,9 @@ canvas.addEventListener('pointerdown', (ev) => {
 });
 
 function startGame() {
+  loadProgress();
+  if (state.gateUnlocked && ROOMS[2]) ROOMS[2].sealedGate = null;
+  state.enemies = ROOMS[0].enemies || [];
   initEmbers();
   bindEvents();
   resize();

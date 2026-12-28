@@ -26,7 +26,8 @@ export const env = {
   fxShard:     { img: new Image(), ready: false, w: 75,  h: 120 },
   fxDustPuff:  { img: new Image(), ready: false, w: 140, h: 133 },
   fxWood:      { img: new Image(), ready: false, w: 105, h: 110 },
-  fxCeramic:   { img: new Image(), ready: false, w: 107, h: 110 }
+  fxCeramic:   { img: new Image(), ready: false, w: 107, h: 110 },
+  relicSeal:   { img: new Image(), ready: false, w: 220, h: 220 }
 };
 Object.keys(env).forEach(k => { env[k].img.onload = () => { env[k].ready = true; }; });
 env.far.img.src    = "./assets/rooms/z1_v2_far.webp";
@@ -53,6 +54,7 @@ env.fxShard.img.src     = "./assets/vfx/fx_shard.webp";
 env.fxDustPuff.img.src  = "./assets/vfx/fx_dust_puff.webp";
 env.fxWood.img.src      = "./assets/vfx/fx_wood_splinter.webp";
 env.fxCeramic.img.src   = "./assets/vfx/fx_ceramic_shard.webp";
+env.relicSeal.img.src   = "./assets/rooms/z1_relic_seal.webp";
 
 export const sheets = {
   idle: { img: new Image(), ready: false, cols: 6, frames: 36, cw: 247, ch: 280, anchorX: 0.481, footPad: 8 },
@@ -73,7 +75,8 @@ export const sheets = {
   hurt:       { img: new Image(), ready: false, cols: 4, frames: 12, cw: 280, ch: 260, anchorX: 0.500, footPad: 26 },
   wallSlide:  { img: new Image(), ready: false, cols: 4, frames: 8,  cw: 290, ch: 260, anchorX: 0.620, footPad: 6 },
   death:      { img: new Image(), ready: false, cols: 4, frames: 16, cw: 340, ch: 260, anchorX: 0.500, footPad: 32 },
-  flip:       { img: new Image(), ready: false, cols: 4, frames: 8,  cw: 300, ch: 300, anchorX: 0.500, footPad: 15 }
+  flip:       { img: new Image(), ready: false, cols: 4, frames: 8,  cw: 300, ch: 300, anchorX: 0.500, footPad: 15 },
+  inkHusk:    { img: new Image(), ready: false, cols: 2, frames: 4,  cw: 320, ch: 320, anchorX: 0.500, footPad: 10 }
 };
 
 sheets.idle.img.onload = () => { sheets.idle.ready = true; };
@@ -117,6 +120,8 @@ sheets.death.img.onload = () => { sheets.death.ready = true; };
 sheets.death.img.src = "./assets/sprites/fox_death_grid.webp";
 sheets.flip.img.onload = () => { sheets.flip.ready = true; };
 sheets.flip.img.src = "./assets/sprites/fox_flip_8f_grid.webp";
+sheets.inkHusk.img.onload = () => { sheets.inkHusk.ready = true; };
+sheets.inkHusk.img.src = "./assets/sprites/enemy_ink_husk_grid.webp";
 
 export const VIEW_W = 1280;
 export const WORLD_H = 720;
@@ -291,6 +296,7 @@ export const state = {
     healDuration: 0.72,
     hurtTimer: 0,
     hurtDuration: 0.36,
+    invulnTimer: 0,
     deathTimer: 0,
     deathDuration: 1.05,
     wallSlideDir: 0,
@@ -305,6 +311,13 @@ export const state = {
   camLookAhead: 24,
   camRunTimer: 0,
   camRunDir: 0,
+  enemies: [],
+  hasCrimsonSeal: false,
+  gateUnlocked: false,
+  bannerTitle: '',
+  bannerSub: '',
+  bannerTimer: 0,
+  bannerMax: 3.6,
   slashes: [],
   inkDrops: [],
   afterimages: [],

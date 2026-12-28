@@ -5,6 +5,7 @@ import {
   state, VIEW_W, WORLD_H, GROUND_Y,
   INITIAL_PLATFORMS, INITIAL_INK_PUDDLES
 } from './config.js';
+import { createEnemy } from './enemies.js';
 
 export function isInInkPuddle(x, y) {
   if (Math.abs(y - GROUND_Y) > 12) return false;
@@ -113,7 +114,12 @@ export const ROOMS = [
     props: state.props,
     grass: state.grass,
     inkEmitters: state.inkEmitters,
-    talismans: state.talismans
+    talismans: state.talismans,
+    enemies: [
+      createEnemy('r0_e1', 1020, GROUND_Y, 820, 1360, -1),
+      createEnemy('r0_e2', 2380, GROUND_Y, 2120, 2600, -1),
+      createEnemy('r0_e3', 3480, GROUND_Y, 3260, 3760, -1)
+    ]
   },
   {
     id: 1,
@@ -176,6 +182,11 @@ export const ROOMS = [
     talismans: [
       { x: 1148, y: 362, len: 42, w: 14, angle: 0, angVel: 0, phase: 1.2, isLantern: true },
       { x: 2150, y: 334, len: 34, w: 12, angle: 0, angVel: 0, phase: 2.4 }
+    ],
+    enemies: [
+      createEnemy('r1_e1', 780,  GROUND_Y, 540,  1120, -1),
+      createEnemy('r1_e2', 1580, 326,      1020, 1860, -1),
+      createEnemy('r1_e3', 2320, GROUND_Y, 2060, 2760, -1)
     ]
   },
   {
@@ -220,7 +231,10 @@ export const ROOMS = [
       { x: 960,  y: 298, groundY: GROUND_Y, timer: 0.9, period: 2.3, swell: 0 },
       { x: 1470, y: 318, groundY: 474,      timer: 1.5, period: 2.8, swell: 0 }
     ],
-    talismans: []
+    talismans: [],
+    enemies: [
+      createEnemy('r2_e1', 1180, GROUND_Y, 980, 1360, -1)
+    ]
   },
   {
     id: 3,
@@ -231,6 +245,7 @@ export const ROOMS = [
     isUnderground: true,
     lantern: { x: 840, y: 260 },
     wellUp: { x0: 765, x1: 915, y: GROUND_Y, targetRoom: 2 },
+    relic: { x: 292, y: 348 },
     mistTint: 0.0,
     exitLeft: null,
     exitRight: null,
@@ -261,7 +276,12 @@ export const ROOMS = [
       { x: 1085, y: 400, groundY: GROUND_Y, timer: 1.4, period: 2.9, swell: 0 },
       { x: 1345, y: 318, groundY: GROUND_Y, timer: 0.5, period: 2.2, swell: 0 }
     ],
-    talismans: []
+    talismans: [],
+    enemies: [
+      createEnemy('r3_e1', 420,  GROUND_Y, 180,  680,  1),
+      createEnemy('r3_e2', 1240, GROUND_Y, 1020, 1490, -1),
+      createEnemy('r3_e3', 280,  348,      175,  405,  1)
+    ]
   }
 ];
 
@@ -270,6 +290,7 @@ export function currentRoom() { return ROOMS[state.roomId]; }
 export function switchRoom(targetId, enterSide) {
   const rm = ROOMS[targetId];
   if (!rm) return;
+  if (state.gateUnlocked && rm.id === 2) rm.sealedGate = null;
   state.roomId = targetId;
   state.worldW = rm.worldW;
   state.arenaRight = state.worldW - 76;
@@ -280,6 +301,7 @@ export function switchRoom(targetId, enterSide) {
   state.grass = rm.grass;
   state.inkEmitters = rm.inkEmitters;
   state.talismans = rm.talismans;
+  state.enemies = rm.enemies || [];
   state.titleName = rm.name;
   state.titleSub = rm.sub;
   state.titleCardTimer = 3.1;

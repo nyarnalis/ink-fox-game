@@ -452,6 +452,80 @@ export function render(ctx) {
     ctx.restore();
   }
 
+  // ---- LAYER 3d: CRIMSON INK SEAL RELIC (Room 3 collectible) ----
+  const rmDraw = currentRoom();
+  if (rmDraw.relic && !state.hasCrimsonSeal && env.relicSeal.ready) {
+    const rx = rmDraw.relic.x;
+    const ry = rmDraw.relic.y - 46 + Math.sin(state.elapsed * 3.2) * 7;
+    ctx.save();
+    const glow = ctx.createRadialGradient(rx, ry, 6, rx, ry, 58);
+    glow.addColorStop(0.0, 'rgba(220, 38, 38, 0.36)');
+    glow.addColorStop(0.55, 'rgba(248, 113, 113, 0.14)');
+    glow.addColorStop(1.0, 'rgba(220, 38, 38, 0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.translate(rx, ry);
+    ctx.rotate(Math.sin(state.elapsed * 1.8) * 0.08);
+    ctx.drawImage(env.relicSeal.img, -34, -34, 68, 68);
+    ctx.restore();
+  }
+
+  // ---- LAYER 3e: INK-CORRUPTED ENEMIES (Ink Husk) ----
+  if (sheets.inkHusk.ready && state.enemies && state.enemies.length > 0) {
+    const eCfg = sheets.inkHusk;
+    for (const en of state.enemies) {
+      if (en.dead) continue;
+      if (en.x < viewLeft - 140 || en.x > viewRight + 140) continue;
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
+      ctx.beginPath();
+      ctx.ellipse(en.x, en.y + 2, 26, 5.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Choose cell frame: 0=idle, 1=walk, 2=lunge swipe, 3=hurt
+      let ef = 0;
+      let bobY = 0;
+      let shakeX = 0;
+      if (en.ai === 'hurt' || en.hitTimer > 0) {
+        ef = 3;
+        shakeX = Math.sin(state.elapsed * 65) * 3.5;
+      } else if (en.ai === 'lunge') {
+        ef = 2;
+      } else if (en.ai === 'telegraph') {
+        ef = 0;
+        shakeX = Math.sin(state.elapsed * 55) * 2.8;
+      } else if (en.ai === 'patrol') {
+        ef = Math.floor(en.walkPhase) % 2;
+        bobY = Math.abs(Math.sin(en.walkPhase * Math.PI * 0.5)) * -3.5;
+      }
+
+      const dH = 128;
+      const dW = dH * (eCfg.cw / eCfg.ch);
+      const col = ef % eCfg.cols;
+      const row = Math.floor(ef / eCfg.cols);
+      const padPx = eCfg.footPad * (dH / eCfg.ch);
+
+      ctx.save();
+      ctx.translate(en.x + shakeX, en.y + bobY);
+      ctx.scale(en.facing, 1);
+      if (en.hitTimer > 0) {
+        ctx.filter = 'brightness(1.85)';
+      } else if (en.ai === 'telegraph') {
+        ctx.filter = 'drop-shadow(0 0 8px rgba(220, 38, 38, 0.85))';
+      }
+      ctx.drawImage(
+        eCfg.img,
+        col * eCfg.cw, row * eCfg.ch, eCfg.cw, eCfg.ch,
+        -dW * eCfg.anchorX, -dH + padPx, dW, dH
+      );
+      ctx.restore();
+    }
+  }
+
   if (drawCfg.ready) {
     const dH = HERO_BASE_H * (drawCfg.ch / 280) * drawScaleMul;
     const dW = dH * (drawCfg.cw / drawCfg.ch);
@@ -461,6 +535,9 @@ export function render(ctx) {
     const flipX = (drawCfg === sheets.turn) ? h.targetFacing : h.facing;
 
     ctx.save();
+    if (h.invulnTimer > 0 && h.hurtTimer <= 0 && h.deathTimer <= 0) {
+      ctx.globalAlpha = Math.floor(state.elapsed * 18) % 2 === 0 ? 0.52 : 0.96;
+    }
     ctx.translate(h.x, h.y);
     ctx.scale(flipX * h.squashX, h.squashY);
     ctx.drawImage(
@@ -797,6 +874,14 @@ export function render(ctx) {
       ctx.strokeText(countText, tx, ty);
       ctx.fillStyle = h.shardPulse > 0.05 ? '#e6fff5' : '#f3efe6';
       ctx.fillText(countText, tx, ty);
+      if (state.hasCrimsonSeal && env.relicSeal.ready) {
+        const badgeSz = isCompact ? 26 : 30;
+        const bx = tx + ctx.measureText(countText).width + 12;
+        const by = shY + (isCompact ? 13 : 15) - badgeSz * 0.5;
+        ctx.shadowColor = 'rgba(220, 38, 38, 0.75)';
+        ctx.shadowBlur = 8;
+        ctx.drawImage(env.relicSeal.img, bx, by, badgeSz, badgeSz);
+      }
       ctx.restore();
     }
 
@@ -840,6 +925,40 @@ export function render(ctx) {
     ctx.font = '500 12px sans-serif';
     ctx.fillStyle = 'rgba(40, 36, 32, 0.82)';
     ctx.fillText(state.titleSub, state.vw / 2, cy + 38);
+    ctx.restore();
+  }
+
+  // ---- PROGRESSION / RELIC / TORII UNLOCK BANNER ----
+  if (state.bannerTimer > 0 && state.bannerTitle) {
+    const t = state.bannerTimer;
+    const maxT = state.bannerMax || 3.6;
+    const ba = t > maxT - 0.35 ? (maxT - t) / 0.35 : (t < 0.55 ? t / 0.55 : 1.0);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, ba));
+    ctx.textAlign = 'center';
+    const by = state.vh * 0.24;
+    const bw = Math.min(state.vw * 0.84, 460);
+    const bg = ctx.createLinearGradient(state.vw / 2 - bw / 2, 0, state.vw / 2 + bw / 2, 0);
+    bg.addColorStop(0, 'rgba(10, 8, 8, 0)');
+    bg.addColorStop(0.18, 'rgba(10, 8, 8, 0.78)');
+    bg.addColorStop(0.82, 'rgba(10, 8, 8, 0.78)');
+    bg.addColorStop(1, 'rgba(10, 8, 8, 0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(state.vw / 2 - bw / 2, by - 26, bw, 58);
+    ctx.strokeStyle = 'rgba(220, 38, 38, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(state.vw / 2 - bw * 0.34, by + 28);
+    ctx.lineTo(state.vw / 2 + bw * 0.34, by + 28);
+    ctx.stroke();
+    ctx.fillStyle = '#f6efe4';
+    ctx.font = '700 20px Georgia, serif';
+    ctx.fillText(state.bannerTitle, state.vw / 2, by - 2);
+    if (state.bannerSub) {
+      ctx.fillStyle = 'rgba(240, 224, 210, 0.86)';
+      ctx.font = '500 12px sans-serif';
+      ctx.fillText(state.bannerSub, state.vw / 2, by + 18);
+    }
     ctx.restore();
   }
 
