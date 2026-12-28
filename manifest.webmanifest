@@ -1,0 +1,16 @@
+{
+  "name": "Ink Fox — 2D Action Platformer",
+  "short_name": "Ink Fox",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080707",
+  "theme_color": "#080707",
+  "icons": [
+    {
+      "src": "./assets/ui/hud_fox_full.webp",
+      "sizes": "120x120",
+      "type": "image/webp"
+    }
+  ]
+}

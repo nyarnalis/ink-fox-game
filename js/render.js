@@ -1,0 +1,868 @@
+// =========================================================
+// RENDERER (ARENA, HERO, SUMI-E VFX & SILKSONG-STYLE HUD)
+// =========================================================
+import {
+  env, sheets, state,
+  VIEW_W, WORLD_H, GROUND_Y, HERO_BASE_H
+} from './config.js';
+import { currentRoom, findShadowY } from './rooms.js';
+import { drawSumiSlash } from './vfx.js';
+
+export function render(ctx) {
+  ctx.clearRect(0, 0, state.vw, state.vh);
+  ctx.fillStyle = '#080707';
+  ctx.fillRect(0, 0, state.vw, state.vh);
+
+  const isPortrait = state.vh > state.vw;
+  const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
+  const scale = baseScale * (isPortrait ? 1.18 : 1.0);
+  const focusY = isPortrait ? GROUND_Y - 72 : WORLD_H / 2;
+  const viewWorldW = state.vw / scale;
+  const viewLeft = state.camX - viewWorldW / 2;
+  const viewRight = state.camX + viewWorldW / 2;
+
+  const sx = state.shakeTime > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
+  const sy = state.shakeTime > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
+
+  ctx.save();
+  ctx.translate(state.vw / 2 + sx, state.vh / 2 + sy);
+  ctx.scale(scale, scale);
+
+  const rmTop = currentRoom();
+  if (rmTop.isUnderground) {
+    ctx.fillStyle = '#090b0d';
+    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
+    ctx.translate(-state.camX, -focusY);
+  } else {
+    // ---- LAYER 1: PALE OVERCAST GHOST VILLAGE SKY (0.0x) ----
+    const skyGrad = ctx.createLinearGradient(0, -focusY - 120, 0, WORLD_H - focusY + 120);
+    skyGrad.addColorStop(0.0, '#dcd8ce');
+    skyGrad.addColorStop(0.42, '#ebe8df');
+    skyGrad.addColorStop(0.76, '#d9d4c9');
+    skyGrad.addColorStop(1.0, '#141210');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
+    ctx.translate(-state.camX, -focusY);
+  }
+
+  if (!rmTop.isUnderground) {
+  // ---- LAYER 1: FAR MISTY VILLAGE & PAGODA (0.12x seamless parallax!) ----
+  if (env.far.ready) {
+    const fw = env.far.w, fh = env.far.h;
+    const shift = state.camX * 0.88;
+    const startX = Math.floor((viewLeft - shift) / fw) * fw;
+    for (let x = startX - fw; x < viewRight - shift + fw; x += fw) {
+      ctx.drawImage(env.far.img, x + shift, -18, fw + 1, fh);
+    }
+  }
+
+  // ---- LAYER 2: MIDGROUND ABANDONED VILLAGE & DEAD TREES (0.42x seamless parallax!) ----
+  if (env.mid.ready) {
+    const mw = env.mid.w, mh = env.mid.h;
+    const mShift = state.camX * 0.58;
+    const startMx = Math.floor((viewLeft - mShift) / mw) * mw;
+    ctx.save();
+    ctx.globalAlpha = 0.82;
+    for (let x = startMx - mw; x < viewRight - mShift + mw; x += mw) {
+      ctx.drawImage(env.mid.img, x + mShift, -58, mw + 1, mh);
+    }
+    ctx.restore();
+  }
+
+  // Atmospheric pale mist veil separating Midground (0.42x) from Playable Street (1.0x)
+  const depthVeil = ctx.createLinearGradient(0, 120, 0, GROUND_Y + 20);
+  depthVeil.addColorStop(0.0, 'rgba(232, 228, 218, 0.08)');
+  depthVeil.addColorStop(0.68, 'rgba(228, 224, 214, 0.28)');
+  depthVeil.addColorStop(1.0, 'rgba(218, 214, 204, 0.42)');
+  ctx.fillStyle = depthVeil;
+  ctx.fillRect(viewLeft - 60, 120, viewWorldW + 120, GROUND_Y - 100);
+
+  // Slow-drifting mid-layer fog banks behind the buildings
+  ctx.save();
+  const bmShift = (state.elapsed * 16) % 760;
+  const bmGrad = ctx.createLinearGradient(0, GROUND_Y - 150, 0, GROUND_Y + 10);
+  bmGrad.addColorStop(0.0, 'rgba(234, 230, 222, 0)');
+  bmGrad.addColorStop(0.62, 'rgba(230, 226, 218, 0.24)');
+  bmGrad.addColorStop(1.0, 'rgba(215, 210, 200, 0)');
+  ctx.fillStyle = bmGrad;
+  for (let mx = Math.floor((viewLeft - 760) / 760) * 760; mx < viewRight + 760; mx += 760) {
+    ctx.beginPath();
+    ctx.ellipse(mx + bmShift, GROUND_Y - 42 + Math.sin(state.elapsed * 0.5 + mx * 0.01) * 7, 380, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  } // end !isUnderground
+
+  // ---- LAYER 3: ACTIVE ROOM PLAYABLE STREET (2K HiDPI, ZERO SEAMS!) ----
+  const rm = currentRoom();
+  const streetAsset = env[rm.streetKey];
+  if (streetAsset && streetAsset.ready) {
+    ctx.drawImage(streetAsset.img, 0, 0, streetAsset.w, streetAsset.h);
+  }
+  ctx.fillStyle = '#040404';
+  ctx.fillRect(-160, WORLD_H - 12, state.worldW + 320, 620);
+
+  // Animated warm paper-lantern glow halo aligned to active room lantern
+  if (rm.lantern && viewRight > rm.lantern.x - 200 && viewLeft < rm.lantern.x + 200) {
+    const lx = rm.lantern.x, ly = rm.lantern.y;
+    const flicker = 0.88 + Math.sin(state.elapsed * 5.2) * 0.06 + Math.sin(state.elapsed * 11.7) * 0.04;
+    const lRad = 135 * flicker;
+    const lGrad = ctx.createRadialGradient(lx, ly, 8, lx, ly, lRad);
+    lGrad.addColorStop(0.0, 'rgba(255, 228, 168, 0.36)');
+    lGrad.addColorStop(0.45, 'rgba(235, 195, 130, 0.14)');
+    lGrad.addColorStop(1.0, 'rgba(220, 180, 110, 0.0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = lGrad;
+    ctx.beginPath();
+    ctx.arc(lx, ly, lRad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Dramatic Silksong-style volumetric overcast sunbeams filtering through mist (0.30x parallax)
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const rayShift = state.camX * 0.70;
+  for (let r = 0; r < 6; r++) {
+    const rx = 180 + r * 580 + rayShift * 0.30;
+    if (rx < viewLeft - 460 || rx > viewRight + 460) continue;
+    const rayPulse = 0.80 + Math.sin(state.elapsed * 0.52 + r * 1.4) * 0.20;
+    const wTop = 70 + (r % 2) * 45;
+    const wBot = 210 + (r % 2) * 80;
+    const rg = ctx.createLinearGradient(rx, -20, rx + 210, GROUND_Y + 20);
+    rg.addColorStop(0.0, `rgba(255, 252, 240, ${(0.17 * rayPulse).toFixed(3)})`);
+    rg.addColorStop(0.55, `rgba(245, 242, 228, ${(0.085 * rayPulse).toFixed(3)})`);
+    rg.addColorStop(1.0, 'rgba(235, 232, 218, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(rx - wTop * 0.5, -20);
+    ctx.lineTo(rx + wTop * 0.5, -20);
+    ctx.lineTo(rx + 185 + wBot * 0.5, GROUND_Y + 24);
+    ctx.lineTo(rx + 185 - wBot * 0.5, GROUND_Y + 24);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Fading pitch-black ink footprints left after stepping through ink puddles
+  for (const fp of state.footprints) {
+    const a = Math.max(0, (fp.life / fp.maxLife) * fp.alpha);
+    ctx.fillStyle = `rgba(12, 10, 10, ${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(fp.x, fp.y, 8, 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Expanding ink ripples & Pogo impact rings
+  for (const rp of state.ripples) {
+    const a = Math.max(0, rp.life / rp.maxLife);
+    ctx.save();
+    ctx.strokeStyle = rp.crimson ? `rgba(220, 38, 38, ${(a * 0.85).toFixed(2)})` : `rgba(14, 12, 12, ${(a * 0.72).toFixed(2)})`;
+    ctx.lineWidth = rp.crimson ? 2.4 : 1.8;
+    ctx.beginPath();
+    ctx.ellipse(rp.x, rp.y, rp.r, rp.crimson ? rp.r * 0.55 : rp.r * 0.24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Living glossy ink drips swelling & falling from corrupted eaves & branches
+  for (const em of state.inkEmitters) {
+    if (em.x < viewLeft - 40 || em.x > viewRight + 40) continue;
+    const r = 1.6 + em.swell * 3.0;
+    ctx.fillStyle = '#090808';
+    ctx.beginPath();
+    ctx.ellipse(em.x, em.y + r * 0.9, r * 0.75, r * 1.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const dr of state.inkDrips) {
+    ctx.fillStyle = '#080707';
+    ctx.beginPath();
+    ctx.ellipse(dr.x, dr.y, 2.3, 5.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(225, 222, 215, 0.55)';
+    ctx.beginPath();
+    ctx.arc(dr.x - 0.7, dr.y + 1.5, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Swaying tattered paper talismans hanging from gate, lantern pole & balcony
+  for (const tl of state.talismans) {
+    if (tl.x < viewLeft - 60 || tl.x > viewRight + 60) continue;
+    if (tl.isLantern) {
+      // Subtle swinging lantern highlight overlay
+      ctx.save();
+      ctx.translate(tl.x, tl.y);
+      ctx.rotate(tl.angle * 0.55);
+      ctx.fillStyle = 'rgba(255, 226, 160, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(0, 32, 16, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+    ctx.save();
+    ctx.translate(tl.x, tl.y);
+    ctx.rotate(tl.angle);
+    ctx.fillStyle = '#cec5b2';
+    ctx.strokeStyle = '#181513';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-tl.w * 0.45, 0);
+    ctx.lineTo(tl.w * 0.45, 0);
+    ctx.lineTo(tl.w * 0.52, tl.len);
+    ctx.lineTo(tl.w * 0.08, tl.len - 5);
+    ctx.lineTo(-tl.w * 0.48, tl.len - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Tiny crimson calligraphy sigil marks
+    ctx.strokeStyle = 'rgba(150, 38, 32, 0.65)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(0, 7); ctx.lineTo(0, tl.len - 11);
+    ctx.moveTo(-3, 12); ctx.lineTo(3, 12);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- LAYER 3b: UPGRADED TAPERED HAND-DRAWN REACTIVE GRASS (sways & slashable!) ----
+  for (const g of state.grass) {
+    if (g.x < viewLeft - 40 || g.x > viewRight + 40) continue;
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    for (let b = 0; b < g.blades; b++) {
+      const frac = (b / Math.max(1, g.blades - 1)) - 0.5;
+      const bx = frac * 15;
+      const fullH = g.h * (0.72 + (b % 2) * 0.32);
+      const bh = g.cut ? Math.min(8, fullH * 0.28) : fullH;
+      const lean = (g.cut ? g.angle * 0.2 : g.angle) + frac * 0.34;
+      const tipX = bx + Math.sin(lean) * bh;
+      const tipY = -Math.cos(lean) * bh;
+      const ctrlX = bx + Math.sin(lean * 0.5) * bh * 0.52;
+      const ctrlY = -bh * 0.56;
+      const baseW = g.cut ? 2.0 : 2.6;
+      ctx.fillStyle = b % 2 === 0 ? '#746e60' : '#585348';
+      ctx.strokeStyle = '#13110f';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - baseW, 1);
+      ctx.quadraticCurveTo(ctrlX - baseW * 0.45, ctrlY, tipX, tipY);
+      ctx.quadraticCurveTo(ctrlX + baseW * 0.45, ctrlY, bx + baseW, 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Fluttering sliced grass blades
+  for (const lb of state.leafBits) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, lb.life / 0.35);
+    ctx.translate(lb.x, lb.y);
+    ctx.rotate(lb.rot);
+    ctx.fillStyle = '#6c6658';
+    ctx.strokeStyle = '#141210';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-lb.len * 0.5, 0);
+    ctx.quadraticCurveTo(0, -2.5, lb.len * 0.5, 0);
+    ctx.quadraticCurveTo(0, 2.0, -lb.len * 0.5, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- LAYER 3c: DESTRUCTIBLE INTERACTIVE PROPS (crates, ink jars, signs, barrels) ----
+  for (const pr of state.props) {
+    if (pr.broken) continue;
+    if (pr.x < viewLeft - 90 || pr.x > viewRight + 90) continue;
+    const asset = env[pr.type];
+    if (!asset || !asset.ready) continue;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(pr.x, pr.y + 2, pr.w * 0.52, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(pr.x + pr.shake, pr.y + 2);
+    if (pr.hitTimer > 0) {
+      ctx.rotate(pr.shake * 0.018);
+      ctx.filter = 'brightness(1.45)';
+    }
+    ctx.drawImage(asset.img, -pr.w / 2, -pr.h, pr.w, pr.h);
+    ctx.restore();
+  }
+
+  // Flying wood & ceramic shatter debris (generated hand-drawn sprites!)
+  for (const db of state.debris) {
+    const sp = db.kind === 'ceramic' ? env.fxCeramic : env.fxWood;
+    if (!sp.ready) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, db.life / 0.32);
+    ctx.translate(db.x, db.y);
+    ctx.rotate(db.rot);
+    const sz = db.size || 18;
+    ctx.drawImage(sp.img, -sz / 2, -sz / 2, sz, sz);
+    ctx.restore();
+  }
+
+  // Dust puffs (generated hand-drawn ink-cloud sprite!)
+  for (const d of state.dust) {
+    if (!env.fxDustPuff.ready) continue;
+    const p = 1 - (d.life / d.maxLife);
+    const sz = Math.max(14, d.r * 5.2) * (0.75 + p * 0.75);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, (d.life / d.maxLife) * 0.72);
+    ctx.translate(d.x, d.y - sz * 0.28);
+    ctx.rotate(p * 0.45 * (d.vx >= 0 ? 1 : -1));
+    ctx.drawImage(env.fxDustPuff.img, -sz / 2, -sz / 2, sz, sz * 0.95);
+    ctx.restore();
+  }
+
+  // Collectible Spirit Shards (glowing pale jade shards!)
+  for (const sh of state.shards) {
+    if (!env.fxShard.ready) continue;
+    const bob = Math.sin(state.elapsed * 8 + sh.rot * 5) * 3;
+    ctx.save();
+    ctx.translate(sh.x, sh.y + bob);
+    ctx.rotate(sh.rot + Math.sin(state.elapsed * 5 + sh.x) * 0.14);
+    ctx.shadowColor = 'rgba(180, 245, 220, 0.85)';
+    ctx.shadowBlur = 12;
+    ctx.drawImage(env.fxShard.img, -12, -19, 24, 38);
+    ctx.restore();
+  }
+
+  // Dive afterimages (crimson ink silhouette echo)
+  const h = state.hero;
+  const sheetKey = (h.anim === 'stop' || h.anim === 'bump') ? 'skid' : h.anim === 'land' ? 'jump' : h.anim;
+  const cfg = sheets[sheetKey];
+  const fMul = (cfg.frameScale && cfg.frameScale[h.frame]) ? cfg.frameScale[h.frame] : 1;
+  const drawH = HERO_BASE_H * fMul;
+  const drawW = drawH * (cfg.cw / cfg.ch);
+
+  for (const af of state.afterimages) {
+    const dCfg = sheets.atkDive.ready ? sheets.atkDive : sheets.jump;
+    if (!dCfg.ready) continue;
+    const df = sheets.atkDive.ready ? 5 : 17;
+    const jH = HERO_BASE_H * (dCfg.ch / 280);
+    const jW = jH * (dCfg.cw / dCfg.ch);
+    ctx.save();
+    ctx.globalAlpha = (af.life / af.maxLife) * 0.38;
+    ctx.translate(af.x, af.y);
+    ctx.scale(af.facing, 1);
+    ctx.drawImage(dCfg.img, (df % dCfg.cols) * dCfg.cw, Math.floor(df / dCfg.cols) * dCfg.ch, dCfg.cw, dCfg.ch, -jW * dCfg.anchorX, -jH + dCfg.footPad * (jH / dCfg.ch), jW, jH);
+    ctx.restore();
+  }
+
+  // Dynamic Ground Shadow projected onto exact ledge/platform beneath hero
+  const shY = findShadowY(h.x, h.y);
+  if (shY !== null) {
+    const airHeight = Math.max(0, shY - h.y);
+    const shadowFactor = Math.max(0.25, 1 - airHeight / 240);
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.52 * shadowFactor).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(
+      h.x, shY + 2,
+      HERO_BASE_H * (h.anim === 'run' ? 0.21 : 0.17) * shadowFactor,
+      5.2 * shadowFactor, 0, 0, Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  // Hero Sprite (switches seamlessly to real 24fps Attack & 45° Dive sprites!)
+  let drawCfg = cfg;
+  let drawFrame = h.frame;
+  let drawScaleMul = fMul;
+  if (h.deathTimer > 0 && sheets.death.ready) {
+    drawCfg = sheets.death;
+    const dp = Math.min(0.999, 1 - (h.deathTimer / h.deathDuration));
+    drawFrame = Math.floor(dp * 16);
+    drawScaleMul = 1.42;
+  } else if (h.healTimer > 0 && sheets.heal.ready) {
+    drawCfg = sheets.heal;
+    const hp = Math.min(0.999, 1 - (h.healTimer / h.healDuration));
+    drawFrame = Math.floor(hp * 16);
+    drawScaleMul = 1.26;
+  } else if (h.hurtTimer > 0 && sheets.hurt.ready) {
+    drawCfg = sheets.hurt;
+    const up = Math.min(0.999, 1 - (h.hurtTimer / h.hurtDuration));
+    drawFrame = Math.floor(up * 12);
+    drawScaleMul = 1.32;
+  } else if (!h.onGround && h.wallSlideDir !== 0 && sheets.wallSlide.ready) {
+    drawCfg = sheets.wallSlide;
+    drawFrame = Math.floor(state.elapsed * 12) % 8;
+    drawScaleMul = 1.12;
+  } else if (!h.onGround && h.flipTimer > 0 && h.attackTimer <= 0 && h.dashTimer <= 0 && !h.diveActive && sheets.flip.ready) {
+    drawCfg = sheets.flip;
+    const fp = Math.min(0.999, 1 - (h.flipTimer / h.flipDuration));
+    drawFrame = Math.floor(fp * 8);
+    drawScaleMul = 1.00;
+  } else if (h.dashTimer > 0 && h.dashIsGround && sheets.dashGround.ready) {
+    drawCfg = sheets.dashGround;
+    const dp = Math.min(0.999, 1 - (h.dashTimer / h.dashDuration));
+    const gFrames = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    drawFrame = gFrames[Math.floor(dp * gFrames.length)];
+    drawScaleMul = 0.798;
+  } else if (h.dashTimer > 0 && sheets.dash.ready) {
+    drawCfg = sheets.dash;
+    const dp = Math.min(0.999, 1 - (h.dashTimer / h.dashDuration));
+    drawFrame = Math.floor(dp * 12);
+    drawScaleMul = 1.088;
+  } else if (h.diveActive && sheets.atkDive.ready) {
+    drawCfg = sheets.atkDive;
+    const dp = Math.min(1, (h.attackDuration - h.attackTimer) / 0.22);
+    drawFrame = Math.min(7, Math.floor(dp * 8));
+    drawScaleMul = 1.056;
+  } else if (h.diveSlamTimer > 0 && sheets.atkDive.ready) {
+    drawCfg = sheets.atkDive;
+    const sp = 1 - (h.diveSlamTimer / 0.26);
+    drawFrame = Math.min(11, 8 + Math.floor(sp * 4));
+    drawScaleMul = 1.056;
+  } else if (h.attackTimer > 0 && h.attackDuration > 0) {
+    const ap = Math.min(0.999, 1 - (h.attackTimer / h.attackDuration));
+    if (h.attackType === 'up' && sheets.atkUp.ready) {
+      drawCfg = sheets.atkUp;
+      drawFrame = Math.floor(ap * 16);
+      drawScaleMul = 1.076;
+    } else if (h.attackType === 'fwd1' && sheets.atkFwd1.ready) {
+      drawCfg = sheets.atkFwd1;
+      drawFrame = Math.floor(ap * 16);
+      drawScaleMul = 1.0;
+    } else if (h.attackType === 'fwd2' && sheets.atkFwd2.ready) {
+      drawCfg = sheets.atkFwd2;
+      drawFrame = Math.floor(ap * 16);
+      drawScaleMul = 1.0;
+    }
+  }
+
+  // Soft pale atmospheric Hero Rim Glow (makes the white fox pop like Silksong!)
+  {
+    const rimG = ctx.createRadialGradient(h.x, h.y - 68, 10, h.x, h.y - 68, 98);
+    rimG.addColorStop(0.0, 'rgba(255, 252, 245, 0.24)');
+    rimG.addColorStop(0.5, 'rgba(240, 236, 226, 0.09)');
+    rimG.addColorStop(1.0, 'rgba(230, 226, 215, 0.0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = rimG;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y - 68, 98, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (drawCfg.ready) {
+    const dH = HERO_BASE_H * (drawCfg.ch / 280) * drawScaleMul;
+    const dW = dH * (drawCfg.cw / drawCfg.ch);
+    const col = drawFrame % drawCfg.cols;
+    const row = Math.floor(drawFrame / drawCfg.cols);
+    const padPx = drawCfg.footPad * (dH / drawCfg.ch);
+    const flipX = (drawCfg === sheets.turn) ? h.targetFacing : h.facing;
+
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.scale(flipX * h.squashX, h.squashY);
+    ctx.drawImage(
+      drawCfg.img,
+      col * drawCfg.cw, row * drawCfg.ch, drawCfg.cw, drawCfg.ch,
+      -dW * drawCfg.anchorX, -dH + padPx, dW, dH
+    );
+    ctx.restore();
+  }
+
+  // Sumi-e Ink Slashes (rendered over hero for bold brush silhouette)
+  for (const sl of state.slashes) {
+    drawSumiSlash(ctx, sl);
+  }
+
+  // Generated Combat & Impact VFX Sprites (fxHitStar, fxPogoRing, fxInkSplash)
+  for (const vf of state.vfx) {
+    const p = 1 - (vf.life / vf.maxLife);
+    const sc = vf.scale0 + (vf.scale1 - vf.scale0) * (1 - Math.pow(1 - p, 2));
+    const alpha = p < 0.15 ? (p / 0.15) : Math.pow(1 - (p - 0.15) / 0.85, 1.15);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.translate(vf.x, vf.y);
+    if (vf.type === 'hitStar' && env.fxHitStar.ready) {
+      ctx.rotate(vf.rot);
+      const w = 148 * sc, hSp = 110 * sc;
+      ctx.drawImage(env.fxHitStar.img, -w / 2, -hSp / 2, w, hSp);
+    } else if (vf.type === 'pogoRing' && env.fxPogoRing.ready) {
+      const w = 152 * sc, hSp = 62 * sc;
+      ctx.drawImage(env.fxPogoRing.img, -w / 2, -hSp / 2, w, hSp);
+    } else if (vf.type === 'inkSplash' && env.fxInkSplash.ready) {
+      ctx.scale(vf.flip || 1, 1);
+      const w = 128 * sc, hSp = 122 * sc;
+      ctx.drawImage(env.fxInkSplash.img, -w / 2, -hSp * 0.88, w, hSp);
+    }
+    ctx.restore();
+  }
+
+  // Ink Droplets
+  for (const p of state.inkDrops) {
+    const a = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = a * 0.92;
+    ctx.translate(p.x, p.y);
+    const ang = Math.atan2(p.vy, p.vx);
+    ctx.rotate(ang);
+    ctx.fillStyle = p.crimson ? '#dc2626' : '#0b0909';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.r * p.stretch, p.r * 0.65, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3-Depth Silksong Glowing Pale Spores & Dark Ink Flakes
+  for (const em of state.embers) {
+    const pFactor = em.depth === 0 ? 0.65 : (em.depth === 1 ? 0.22 : -0.18);
+    const ex = em.x + state.camX * pFactor;
+    const wrappedX = ((ex % state.worldW) + state.worldW) % state.worldW;
+    if (wrappedX < viewLeft - 40 || wrappedX > viewRight + 40) continue;
+    const twinkle = 0.72 + Math.sin(state.elapsed * 2.8 + em.ph) * 0.28;
+    const alpha = em.a * twinkle;
+    if (em.isInk) {
+      ctx.fillStyle = `rgba(18, 16, 15, ${(alpha * 0.85).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(wrappedX, em.y, em.r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const sg = ctx.createRadialGradient(wrappedX, em.y, 0.2, wrappedX, em.y, em.r * 3.1);
+      sg.addColorStop(0.0, `rgba(255, 254, 245, ${alpha.toFixed(3)})`);
+      sg.addColorStop(0.45, `rgba(220, 245, 232, ${(alpha * 0.45).toFixed(3)})`);
+      sg.addColorStop(1.0, 'rgba(200, 235, 220, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(wrappedX, em.y, em.r * 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // ---- LAYER 6b: SOFT DRIFTING LOW MIST RIBBON ----
+  ctx.save();
+  const mistShift = (state.elapsed * 18) % 640;
+  const mGrad = ctx.createLinearGradient(0, GROUND_Y - 58, 0, GROUND_Y + 18);
+  mGrad.addColorStop(0, 'rgba(220, 216, 206, 0)');
+  mGrad.addColorStop(0.65, 'rgba(215, 210, 198, 0.14)');
+  mGrad.addColorStop(1, 'rgba(180, 174, 162, 0)');
+  ctx.fillStyle = mGrad;
+  for (let mx = Math.floor((viewLeft - 640) / 640) * 640; mx < viewRight + 640; mx += 640) {
+    ctx.beginPath();
+    ctx.ellipse(mx + mistShift, GROUND_Y - 12 + Math.sin(state.elapsed * 0.8 + mx) * 6, 290, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // ---- LAYER 7: FOREGROUND BLACK BAMBOO & GRASS SILHOUETTES (1.30x parallax) ----
+  if (env.fg.ready) {
+    const fh = 132;
+    const fw = fh * (env.fg.w / env.fg.h);
+    const fgShift = -state.camX * 0.24;
+    const startFx = Math.floor((viewLeft - fgShift) / fw) * fw;
+    const swayX = Math.sin(state.elapsed * 1.25) * 4;
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    for (let fx = startFx - fw; fx < viewRight - fgShift + fw; fx += fw) {
+      ctx.drawImage(env.fg.img, fx + fgShift + swayX, WORLD_H - fh + 16, fw + 2, fh);
+    }
+    ctx.restore();
+  }
+  // Top overhanging dead branches & ink vines silhouette (outdoor rooms only!)
+  if (!rm.isUnderground && env.fgTop.ready) {
+    const th = 132;
+    const tw = th * (env.fgTop.w / env.fgTop.h);
+    const topShift = -state.camX * 0.34;
+    const startTx = Math.floor((viewLeft - topShift) / tw) * tw;
+    const topSway = Math.sin(state.elapsed * 0.95) * 3.5;
+    ctx.save();
+    ctx.globalAlpha = 0.90;
+    for (let tx = startTx - tw; tx < viewRight - topShift + tw; tx += tw) {
+      ctx.drawImage(env.fgTop.img, tx + topShift + topSway, -6, tw + 2, th);
+    }
+    ctx.restore();
+  }
+
+  // Interactive subtle diegetic cues for Well Shaft (Down/Up) & Fox Shrine (Heal)
+  if (rm.wellDown && h.x >= rm.wellDown.x0 - 20 && h.x <= rm.wellDown.x1 + 20 && Math.abs(h.y - rm.wellDown.y) < 42) {
+    const pulse = 0.65 + Math.sin(state.elapsed * 4.2) * 0.3;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 248, 225, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const cy = rm.wellDown.y - 108 + Math.sin(state.elapsed * 4.2) * 4;
+    ctx.beginPath();
+    ctx.moveTo(831, cy); ctx.lineTo(840, cy + 10); ctx.lineTo(849, cy);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (rm.wellUp && h.x >= rm.wellUp.x0 - 25 && h.x <= rm.wellUp.x1 + 25 && Math.abs(h.y - rm.wellUp.y) < 55) {
+    const pulse = 0.65 + Math.sin(state.elapsed * 4.2) * 0.3;
+    ctx.save();
+    ctx.strokeStyle = `rgba(230, 255, 240, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const cy = GROUND_Y - 125 - Math.sin(state.elapsed * 4.2) * 4;
+    ctx.beginPath();
+    ctx.moveTo(831, cy + 10); ctx.lineTo(840, cy); ctx.lineTo(849, cy + 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (rm.shrine && Math.abs(h.x - rm.shrine.x) < 70 && Math.abs(h.y - rm.shrine.y) < 35) {
+    const pulse = 0.65 + Math.sin(state.elapsed * 3.6) * 0.3;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 232, 168, ${(pulse * 0.28).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(rm.shrine.x, rm.shrine.y - 68, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle warm golden rim glow on Hero when passing beneath the active room's hanging paper lantern
+  const distLantern = rm.lantern ? Math.abs(h.x - rm.lantern.x) : 9999;
+  if (distLantern < 190) {
+    const lw = (1 - distLantern / 190) * 0.24;
+    const hg = ctx.createRadialGradient(h.x, h.y - 68, 8, h.x, h.y - 68, 92);
+    hg.addColorStop(0, `rgba(255, 224, 152, ${lw.toFixed(3)})`);
+    hg.addColorStop(1, 'rgba(255, 210, 130, 0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y - 68, 92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Atmospheric Right-Edge Room Transition Mist Cue (Room 1 -> Room 2, or Room 2 -> future Room 3)
+  if (viewRight > state.worldW - 300) {
+    const ex0 = state.worldW - 245;
+    const exGrad = ctx.createLinearGradient(ex0, 0, state.worldW + 20, 0);
+    exGrad.addColorStop(0, 'rgba(224, 220, 210, 0)');
+    exGrad.addColorStop(0.65, 'rgba(218, 214, 204, 0.45)');
+    exGrad.addColorStop(1, 'rgba(205, 200, 190, 0.88)');
+    ctx.fillStyle = exGrad;
+    ctx.fillRect(ex0, 0, 280, GROUND_Y + 30);
+    if (rm.exitRight !== null) {
+      const chevA = 0.42 + Math.sin(state.elapsed * 2.6) * 0.22;
+      const chevX = state.worldW - 88 + Math.sin(state.elapsed * 2.6) * 5;
+      ctx.save();
+      ctx.strokeStyle = `rgba(24, 20, 18, ${chevA.toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(chevX - 8, GROUND_Y - 76);
+      ctx.lineTo(chevX + 6, GROUND_Y - 62);
+      ctx.lineTo(chevX - 8, GROUND_Y - 48);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // Atmospheric Left-Edge Return Mist Cue (Room 2 -> Room 1)
+  if (rm.exitLeft !== null && viewLeft < 280) {
+    const lxGrad = ctx.createLinearGradient(240, 0, -20, 0);
+    lxGrad.addColorStop(0, 'rgba(224, 220, 210, 0)');
+    lxGrad.addColorStop(0.65, 'rgba(218, 214, 204, 0.45)');
+    lxGrad.addColorStop(1, 'rgba(205, 200, 190, 0.88)');
+    ctx.fillStyle = lxGrad;
+    ctx.fillRect(-20, 0, 260, GROUND_Y + 30);
+    const chevA = 0.42 + Math.sin(state.elapsed * 2.6) * 0.22;
+    const chevX = 88 - Math.sin(state.elapsed * 2.6) * 5;
+    ctx.save();
+    ctx.strokeStyle = `rgba(24, 20, 18, ${chevA.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(chevX + 8, GROUND_Y - 76);
+    ctx.lineTo(chevX - 6, GROUND_Y - 62);
+    ctx.lineTo(chevX + 8, GROUND_Y - 48);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // ---- SILKSONG-STYLE TOP-LEFT HUD: ANIMATED INK VESSEL + 5 WHITE FOX HEALTH MASKS ----
+  // Positioned cleanly to the right of the top-left Canvas close button (X)
+  {
+    const isCompact = state.vw < 720;
+    const hudX = isCompact ? 92 : 114;
+    const hudY = isCompact ? 14 : 18;
+    const vSize = isCompact ? 54 : 64;
+    const vCx = hudX + vSize / 2;
+    const vCy = hudY + vSize / 2;
+    const innerR = vSize * 0.365;
+
+    // 1. Dark glass backing + animated sloshing pitch-black & crimson liquid ink inside vessel
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(vCx, vCy, innerR, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Translucent parchment/dark interior
+    ctx.fillStyle = 'rgba(24, 21, 19, 0.72)';
+    ctx.fillRect(vCx - innerR, vCy - innerR, innerR * 2, innerR * 2);
+
+    // Liquid fill height from hero.inkDisplay (0..100)
+    const fillFrac = Math.max(0, Math.min(1, h.inkDisplay / 100));
+    const surfY = vCy + innerR - fillFrac * (innerR * 2);
+    const waveAmp = 2.4 + h.inkPulse * 3.5;
+
+    // Deep black-crimson ink body
+    const inkGrad = ctx.createLinearGradient(vCx, surfY - 4, vCx, vCy + innerR);
+    inkGrad.addColorStop(0.0, fillFrac >= 0.99 ? '#dc2626' : '#2a1214');
+    inkGrad.addColorStop(0.28, '#110d0d');
+    inkGrad.addColorStop(1.0, '#050404');
+    ctx.fillStyle = inkGrad;
+    ctx.beginPath();
+    ctx.moveTo(vCx - innerR - 2, vCy + innerR + 4);
+    for (let wx = -innerR - 2; wx <= innerR + 2; wx += 4) {
+      const wy = surfY + Math.sin(state.elapsed * 4.2 + wx * 0.14) * waveAmp;
+      ctx.lineTo(vCx + wx, wy);
+    }
+    ctx.lineTo(vCx + innerR + 2, vCy + innerR + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing crimson crest line on ink surface
+    if (fillFrac > 0.03) {
+      ctx.strokeStyle = fillFrac >= 0.99 ? 'rgba(254, 202, 202, 0.9)' : 'rgba(220, 38, 38, 0.85)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let wx = -innerR; wx <= innerR; wx += 4) {
+        const wy = surfY + Math.sin(state.elapsed * 4.2 + wx * 0.14) * waveAmp;
+        if (wx === -innerR) ctx.moveTo(vCx + wx, wy);
+        else ctx.lineTo(vCx + wx, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Ornate hand-drawn Ink Vessel frame on top
+    if (env.hudVessel.ready) {
+      ctx.save();
+      if (h.inkPulse > 0.05 || h.inkDisplay >= 99) {
+        ctx.shadowColor = 'rgba(220, 38, 38, 0.75)';
+        ctx.shadowBlur = 10 + h.inkPulse * 10;
+      } else {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 8;
+      }
+      ctx.drawImage(env.hudVessel.img, hudX, hudY, vSize, vSize);
+      ctx.restore();
+    }
+
+    // 3. Row of 5 White Fox Health Masks right next to the Ink Vessel
+    const mSize = isCompact ? 30 : 36;
+    const mGap = isCompact ? 3 : 5;
+    const mStartX = hudX + vSize + 8;
+    const mY = hudY + (vSize - mSize) * 0.42;
+    for (let i = 0; i < h.maxHp; i++) {
+      const isFull = i < h.hp;
+      const mAsset = isFull ? env.hudFoxFull : env.hudFoxEmpty;
+      if (!mAsset.ready) continue;
+      const mx = mStartX + i * (mSize + mGap);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(mAsset.img, mx, mY, mSize, mSize);
+      ctx.restore();
+    }
+
+    // 3b. Collectible Spirit Shard Counter right below the 5 Fox Masks (Silksong-style!)
+    if (env.fxShard.ready) {
+      const shY = mY + mSize + 6;
+      const shScale = 1 + h.shardPulse * 0.24;
+      const shW = (isCompact ? 15 : 18) * shScale;
+      const shH = (isCompact ? 24 : 28) * shScale;
+      ctx.save();
+      ctx.shadowColor = h.shardPulse > 0.05 ? 'rgba(170, 245, 220, 0.9)' : 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = h.shardPulse > 0.05 ? 10 : 5;
+      ctx.drawImage(env.fxShard.img, mStartX + 2 - (shW - (isCompact ? 15 : 18)) * 0.5, shY - (shH - (isCompact ? 24 : 28)) * 0.5, shW, shH);
+      ctx.font = `700 ${isCompact ? 15 : 17}px Georgia, serif`;
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(12, 10, 10, 0.85)';
+      const countText = String(h.shards);
+      const tx = mStartX + (isCompact ? 23 : 27);
+      const ty = shY + (isCompact ? 13 : 15);
+      ctx.strokeText(countText, tx, ty);
+      ctx.fillStyle = h.shardPulse > 0.05 ? '#e6fff5' : '#f3efe6';
+      ctx.fillText(countText, tx, ty);
+      ctx.restore();
+    }
+
+    // 4. Flying Ink Orbs streaking from smashed props into the Ink Vessel!
+    for (const ob of state.inkOrbs) {
+      const p = ob.t / ob.dur;
+      const ease = p * p * (3 - 2 * p);
+      const worldScreenX = state.vw / 2 + (ob.x - state.camX) * scale;
+      const worldScreenY = state.vh / 2 + (ob.y - focusY) * scale;
+      const curX = worldScreenX + (vCx - worldScreenX) * ease;
+      const curY = worldScreenY + (vCy - worldScreenY) * ease - Math.sin(p * Math.PI) * 34;
+      ctx.save();
+      ctx.fillStyle = '#090808';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(curX, curY, 4.5 * (1 - p * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ---- SILKSONG-STYLE ZONE TITLE CARD ("หมู่บ้านร้างกลางหมอก") ----
+  if (state.titleCardTimer > 0) {
+    const t = state.titleCardTimer;
+    const ta = t > 2.9 ? (3.6 - t) / 0.7 : (t < 0.8 ? t / 0.8 : 1.0);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, ta));
+    ctx.textAlign = 'center';
+    const cy = state.vh * 0.185;
+    ctx.strokeStyle = 'rgba(20, 18, 16, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(state.vw / 2 - 130, cy + 20);
+    ctx.lineTo(state.vw / 2 + 130, cy + 20);
+    ctx.stroke();
+    ctx.fillStyle = '#181513';
+    ctx.font = '700 30px Georgia, serif';
+    ctx.fillText(state.titleName, state.vw / 2, cy + 6);
+    ctx.font = '500 12px sans-serif';
+    ctx.fillStyle = 'rgba(40, 36, 32, 0.82)';
+    ctx.fillText(state.titleSub, state.vw / 2, cy + 38);
+    ctx.restore();
+  }
+
+  // Subtle room depth tint (deeper moody overcast mist in Room 2!)
+  const curRm = currentRoom();
+  if (curRm.mistTint > 0) {
+    ctx.fillStyle = `rgba(18, 22, 24, ${curRm.mistTint.toFixed(2)})`;
+    ctx.fillRect(0, 0, state.vw, state.vh);
+  }
+
+  // Subtle atmospheric ink edge vignette (screen-space)
+  const vig = ctx.createRadialGradient(state.vw / 2, state.vh * 0.48, Math.min(state.vw, state.vh) * 0.32, state.vw / 2, state.vh * 0.5, Math.max(state.vw, state.vh) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(10, 8, 7, 0.58)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, state.vw, state.vh);
+
+  // Smooth Silksong Ink-Black Room Transition Fade
+  if (state.transition) {
+    const tr = state.transition;
+    const p = Math.max(0, Math.min(1, tr.timer / tr.dur));
+    const fadeA = tr.phase === 'out' ? p : (1 - p);
+    ctx.fillStyle = `rgba(8, 7, 7, ${fadeA.toFixed(3)})`;
+    ctx.fillRect(0, 0, state.vw, state.vh);
+  }
+}

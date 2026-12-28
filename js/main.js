@@ -1,0 +1,214 @@
+// =========================================================
+// MAIN ENTRY POINT (CANVAS, FIXED-TIMESTEP LOOP & INPUT)
+// =========================================================
+import { state, FIXED_DT } from './config.js';
+import { unlockAudio } from './audio.js';
+import { initEmbers } from './vfx.js';
+import {
+  requestJumpPress, requestJumpRelease,
+  requestAttackPress, requestDashPress,
+  triggerHeal, triggerHurt, update
+} from './player.js';
+import { render } from './render.js';
+
+const canvas = document.getElementById('stage-canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const app = document.getElementById('app');
+  const rect = app.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  state.vw = Math.max(320, rect.width);
+  state.vh = Math.max(320, rect.height);
+  canvas.width = Math.floor(state.vw * dpr);
+  canvas.height = Math.floor(state.vh * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  render(ctx);
+}
+
+let physicsAccum = 0;
+function loop(now) {
+  const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
+  state.lastTime = now;
+  physicsAccum += rawDt;
+  let steps = 0;
+  while (physicsAccum >= FIXED_DT && steps < 6) {
+    update(FIXED_DT);
+    physicsAccum -= FIXED_DT;
+    steps++;
+  }
+  render(ctx);
+  state.rafId = requestAnimationFrame(loop);
+}
+
+function bindEvents() {
+  window.addEventListener('resize', resize);
+
+  // Keyboard support (desktop fallback)
+  window.addEventListener('keydown', e => {
+    unlockAudio();
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      requestJumpPress();
+    }
+    if ((e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'KeyZ' || e.code === 'KeyX') && !e.repeat) {
+      e.preventDefault();
+      requestAttackPress();
+    }
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL' || e.code === 'KeyC') && !e.repeat) {
+      e.preventDefault();
+      requestDashPress();
+    }
+    if ((e.code === 'KeyH' || e.code === 'KeyE') && !e.repeat) {
+      e.preventDefault();
+      triggerHeal();
+    }
+    if (e.code === 'KeyU' && !e.repeat) {
+      e.preventDefault();
+      triggerHurt(-state.hero.facing);
+    }
+    state.keys[e.code] = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') requestJumpRelease();
+    state.keys[e.code] = false;
+  });
+
+  // 4-Direction Virtual Thumbstick
+  const stickZone = document.getElementById('stick-zone');
+  const stickKnob = document.getElementById('stick-knob');
+  const arrUp = document.getElementById('arr-up');
+  const arrDown = document.getElementById('arr-down');
+  const arrLeft = document.getElementById('arr-left');
+  const arrRight = document.getElementById('arr-right');
+  const maxR = 42;
+
+  function updateStickFromEvent(e) {
+    const rect = stickZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let vx = e.clientX - cx;
+    let vy = e.clientY - cy;
+    const dist = Math.hypot(vx, vy);
+    if (dist > maxR) {
+      vx = (vx / dist) * maxR;
+      vy = (vy / dist) * maxR;
+    }
+    state.stick.dx = vx / maxR;
+    state.stick.dy = vy / maxR;
+    stickKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    arrLeft.classList.toggle('active', state.stick.dx < -0.24);
+    arrRight.classList.toggle('active', state.stick.dx > 0.24);
+    arrUp.classList.toggle('active', state.stick.dy < -0.42);
+    arrDown.classList.toggle('active', state.stick.dy > 0.42);
+  }
+
+  function resetStick() {
+    state.stick.active = false;
+    state.stick.pointerId = null;
+    state.stick.dx = 0;
+    state.stick.dy = 0;
+    stickZone.classList.remove('active');
+    stickKnob.style.transform = 'translate(0px, 0px)';
+    arrLeft.classList.remove('active');
+    arrRight.classList.remove('active');
+    arrUp.classList.remove('active');
+    arrDown.classList.remove('active');
+  }
+
+  stickZone.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    unlockAudio();
+    state.stick.active = true;
+    state.stick.pointerId = e.pointerId;
+    stickZone.classList.add('active');
+    try { stickZone.setPointerCapture(e.pointerId); } catch (_) {}
+    updateStickFromEvent(e);
+  });
+  stickZone.addEventListener('pointermove', e => {
+    if (!state.stick.active || e.pointerId !== state.stick.pointerId) return;
+    e.preventDefault();
+    updateStickFromEvent(e);
+  });
+  stickZone.addEventListener('pointerup', e => {
+    if (e.pointerId === state.stick.pointerId) resetStick();
+  });
+  stickZone.addEventListener('pointercancel', e => {
+    if (e.pointerId === state.stick.pointerId) resetStick();
+  });
+
+  // Attack Button
+  const atkBtn = document.getElementById('btn-attack');
+  atkBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    atkBtn.classList.add('active');
+    requestAttackPress();
+  });
+  const atkUp = e => {
+    e.preventDefault();
+    atkBtn.classList.remove('active');
+  };
+  atkBtn.addEventListener('pointerup', atkUp);
+  atkBtn.addEventListener('pointercancel', atkUp);
+  atkBtn.addEventListener('pointerleave', atkUp);
+
+  // Dash Button
+  const dBtn = document.getElementById('btn-dash');
+  dBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    dBtn.classList.add('active');
+    requestDashPress();
+  });
+  const dUp = e => {
+    e.preventDefault();
+    dBtn.classList.remove('active');
+  };
+  dBtn.addEventListener('pointerup', dUp);
+  dBtn.addEventListener('pointercancel', dUp);
+  dBtn.addEventListener('pointerleave', dUp);
+
+  // Jump Button
+  const jBtn = document.getElementById('btn-jump');
+  jBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    jBtn.classList.add('active');
+    requestJumpPress();
+  });
+  const jUp = e => {
+    e.preventDefault();
+    jBtn.classList.remove('active');
+    requestJumpRelease();
+  };
+  jBtn.addEventListener('pointerup', jUp);
+  jBtn.addEventListener('pointercancel', jUp);
+  jBtn.addEventListener('pointerleave', jUp);
+}
+
+canvas.addEventListener('pointerdown', (ev) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = ev.clientX - rect.left;
+  const py = ev.clientY - rect.top;
+  const isCompact = state.vw < 720;
+  const hudX = isCompact ? 92 : 114;
+  const hudY = isCompact ? 14 : 18;
+  const vSize = isCompact ? 54 : 64;
+  if (Math.hypot(px - (hudX + vSize / 2), py - (hudY + vSize / 2)) <= vSize * 0.65) {
+    unlockAudio();
+    triggerHeal();
+  }
+});
+
+function startGame() {
+  initEmbers();
+  bindEvents();
+  resize();
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.lastTime = performance.now();
+  state.rafId = requestAnimationFrame(loop);
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', startGame);
+} else {
+  startGame();
+}
