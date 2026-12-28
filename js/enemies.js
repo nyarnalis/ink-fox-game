@@ -5,18 +5,20 @@
 import { state, GROUND_Y, ARENA_LEFT } from './config.js';
 import {
   playBreakSfx, playBumpSfx, playPogoSfx, playShardChime,
-  playInkSlashSfx, playEnemyHitSfx, playBossRoarSfx
+  playInkSlashSfx, playEnemyHitSfx, playBossRoarSfx,
+  playParrySfx, playTempleBellSfx, playWorldClankSfx
 } from './audio.js';
 import { spawnVfx, addShake, spawnInkDroplets, spawnBurstDust, spawnFootDust } from './vfx.js';
 import { currentRoom } from './rooms.js';
 
-const SAVE_KEY = 'ink_fox_zone1_save_v2';
+const SAVE_KEY = 'ink_fox_zone1_save_v3';
 
 export function saveProgress() {
   try {
     const payload = {
       hasCrimsonSeal: state.hasCrimsonSeal,
       gateUnlocked: state.gateUnlocked,
+      bossGateUnlocked: state.bossGateUnlocked,
       bossDefeated: state.bossDefeated,
       visitedRooms: state.visitedRooms,
       upgrades: state.upgrades,
@@ -34,6 +36,7 @@ export function loadProgress() {
     if (data && typeof data === 'object') {
       if (data.hasCrimsonSeal) state.hasCrimsonSeal = true;
       if (data.gateUnlocked) state.gateUnlocked = true;
+      if (data.bossGateUnlocked) state.bossGateUnlocked = true;
       if (data.bossDefeated) state.bossDefeated = true;
       if (Array.isArray(data.visitedRooms)) state.visitedRooms = data.visitedRooms;
       if (data.upgrades && typeof data.upgrades === 'object') {
@@ -205,8 +208,8 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
   const heroDmg = state.upgrades.brushOil ? 2 : 1;
   const inkMul = state.upgrades.inkBell ? 1.5 : 1.0;
 
-  // 1. Crimson Ink Seal Relic pickup (drops in Room 4 after defeating Mini-Boss!)
-  if (rm.relic && !state.hasCrimsonSeal && (rm.id !== 4 || state.bossDefeated)) {
+  // 1. Crimson Ink Seal Relic pickup (drops in Underground Boss Arena after defeating Mini-Boss!)
+  if (rm.relic && !state.hasCrimsonSeal && (rm.id !== 1 || state.bossDefeated)) {
     const rx = rm.relic.x;
     const ry = rm.relic.y - 44;
     if (Math.hypot(h.x - rx, (h.y - 54) - ry) < 58) {
@@ -224,7 +227,38 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
 
   const atkBox = getHeroAttackBox();
 
-  // 2. Sealed Torii Gate interaction in Room 2
+  // 1b. Underground Unlock Shrine Bell (Left Cavern -> unlocks Boss Gate on the far right!)
+  if (rm.unlockBell && !state.bossGateUnlocked && atkBox && !h.attackHitIds.has('unlock_bell')) {
+    const bx = rm.unlockBell.x;
+    const by = rm.unlockBell.y;
+    if (atkBox.x1 >= bx - 46 && atkBox.x0 <= bx + 46 && atkBox.y1 >= by - 120 && atkBox.y0 <= by) {
+      h.attackHitIds.add('unlock_bell');
+      state.bossGateUnlocked = true;
+      rm.lockedBossGate = null;
+      state.hitstopTimer = 0.085;
+      addShake(8.5, 0.32);
+      playTempleBellSfx();
+      spawnVfx('pogoRing', bx, by - 58, { scale0: 0.45, scale1: 2.2, dur: 0.55 });
+      spawnVfx('hitStar', bx, by - 58, { scale0: 0.6, scale1: 1.5, dur: 0.28 });
+      showBanner('เสียงระฆังก้องทั่วถ้ำใต้ดิน', 'ประตูโถงผู้พิทักษ์ฝั่งขวาเปิดออกแล้ว', 4.2);
+      saveProgress();
+    }
+  }
+
+  // 1c. Locked Underground Boss Gate (clanks loudly with sparks when slashed — must ring bell first!)
+  if (rm.lockedBossGate && !state.bossGateUnlocked && atkBox && !h.attackHitIds.has('locked_boss_gate')) {
+    const gx = rm.lockedBossGate.x;
+    if (atkBox.x1 >= gx - 36 && atkBox.x0 <= gx + 36 && atkBox.y1 >= GROUND_Y - 220 && atkBox.y0 <= GROUND_Y) {
+      h.attackHitIds.add('locked_boss_gate');
+      addShake(4.2, 0.11);
+      playWorldClankSfx('metal');
+      spawnVfx('hitStar', gx - 12, h.y - 54, { scale0: 0.42, scale1: 0.92, dur: 0.18 });
+      if (h.onGround) h.vx -= h.facing * 95;
+      showBanner('ประตูเหล็กล็อกแน่น', 'ลองออกสำรวจถ้ำฝั่งซ้ายเพื่อหาระฆังปลดล็อก', 3.2);
+    }
+  }
+
+  // 2. Sealed Torii Gate interaction (Surface Courtyard)
   if (rm.sealedGate && !state.gateUnlocked && atkBox && !h.attackHitIds.has('torii_gate')) {
     const gx = rm.sealedGate.x;
     const gy = rm.sealedGate.y;
@@ -266,15 +300,13 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       state.enemyProjectiles.splice(i, 1);
       continue;
     }
-    // Player can deflect/pogo ink orbs with slash!
     if (atkBox && !pr.unparryable && pr.x + pr.r >= atkBox.x0 && pr.x - pr.r <= atkBox.x1 && pr.y + pr.r >= atkBox.y0 && pr.y - pr.r <= atkBox.y1) {
       spawnVfx('hitStar', pr.x, pr.y, { scale0: 0.35, scale1: 0.8, dur: 0.16 });
       spawnInkDroplets(pr.x, pr.y, h.facing === 1 ? 0 : Math.PI, 1.2, 8, 90, 220);
-      playBreakSfx('jar', false);
+      playParrySfx();
       state.enemyProjectiles.splice(i, 1);
       continue;
     }
-    // Hit hero
     if (h.hurtTimer <= 0 && h.deathTimer <= 0 && h.invulnTimer <= 0) {
       if (Math.hypot(h.x - pr.x, (h.y - 52) - pr.y) < pr.r + 24) {
         const kDir = pr.vx >= 0 ? 1 : -1;
@@ -291,7 +323,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
     if (en.dead) continue;
     if (en.hitTimer > 0) en.hitTimer = Math.max(0, en.hitTimer - dt);
 
-    // Hero Attack vs Enemy
+    // Hero Attack vs Enemy (includes Silksong Parry Clash if enemy is lunging!)
     if (atkBox && !h.attackHitIds.has(en.id)) {
       const ex0 = en.x - en.w * 0.55;
       const ex1 = en.x + en.w * 0.55;
@@ -299,13 +331,18 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       const ey1 = en.type === 'lanternWisp' ? en.y + en.h * 0.45 : en.y;
       if (atkBox.x1 >= ex0 && atkBox.x0 <= ex1 && atkBox.y1 >= ey0 && atkBox.y0 <= ey1) {
         h.attackHitIds.add(en.id);
+        const isParry = en.ai === 'lunge';
         en.hp -= heroDmg;
         const isKill = en.hp <= 0;
         en.hitTimer = isKill ? 0.22 : 0.16;
-        state.hitstopTimer = isKill ? 0.115 : 0.058;
-        state.impactFlash = isKill ? 0.14 : 0.07;
+        state.hitstopTimer = isKill ? 0.115 : (isParry ? 0.08 : 0.058);
+        state.impactFlash = isKill ? 0.14 : (isParry ? 0.10 : 0.07);
         state.impactFlashKill = isKill;
-        addShake(isKill ? 11.0 : 5.6, isKill ? 0.24 : 0.13);
+        addShake(isKill ? 11.0 : (isParry ? 7.2 : 5.6), isKill ? 0.24 : 0.14);
+        if (isParry) {
+          playParrySfx();
+          h.invulnTimer = Math.max(h.invulnTimer, 0.38);
+        }
         playEnemyHitSfx(isKill);
 
         const impactX = en.x + (Math.random() - 0.5) * 10;
@@ -491,12 +528,14 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
     }
   }
 
-  // 5. ZONE 1 MINI-BOSS: THE DROWNED WARDEN (Room 4: Sunken Shrine Arena)
+  // 5. ZONE 1 MINI-BOSS: THE DROWNED WARDEN (Underground Boss Arena: x = 3360..5040)
   const boss = state.boss;
   if (boss && !boss.dead) {
     if (boss.hitTimer > 0) boss.hitTimer = Math.max(0, boss.hitTimer - dt);
 
-    if (!boss.active && h.x > 260) {
+    const bossMinX = boss.minX || 3460;
+    const bossMaxX = boss.maxX || (state.arenaRight - 40);
+    if (!boss.active && h.x > (rm.bossArenaMinX || 3360) + 220) {
       boss.active = true;
       boss.ai = 'stalk';
       boss.aiTimer = 0.85;
@@ -505,7 +544,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       showBanner('ผู้พิทักษ์จมหมึก', 'THE DROWNED WARDEN — ผู้เฝ้าตราประทับแห่งหมู่บ้านจมหมึก', 3.4);
     }
 
-    // Hero Attack vs Boss
+    // Hero Attack vs Boss (includes Silksong Parry / Clash during Boss cleave & thrust!)
     if (atkBox && !h.attackHitIds.has(boss.id)) {
       const bx0 = boss.x - boss.w * 0.55;
       const bx1 = boss.x + boss.w * 0.55;
@@ -513,36 +552,46 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       const by1 = boss.y;
       if (atkBox.x1 >= bx0 && atkBox.x0 <= bx1 && atkBox.y1 >= by0 && atkBox.y0 <= by1) {
         h.attackHitIds.add(boss.id);
+        const isParry = (boss.ai === 'cleave' || boss.ai === 'thrust');
         boss.hp -= heroDmg;
         const isKill = boss.hp <= 0;
-        boss.hitTimer = isKill ? 0.30 : 0.14;
-        state.hitstopTimer = isKill ? 0.16 : 0.055;
-        state.impactFlash = isKill ? 0.22 : 0.07;
+        boss.hitTimer = isKill ? 0.30 : (isParry ? 0.22 : 0.14);
+        state.hitstopTimer = isKill ? 0.16 : (isParry ? 0.085 : 0.055);
+        state.impactFlash = isKill ? 0.22 : (isParry ? 0.13 : 0.07);
         state.impactFlashKill = isKill;
-        addShake(isKill ? 14.0 : 5.5, isKill ? 0.45 : 0.13);
-        playEnemyHitSfx(isKill);
+        addShake(isKill ? 14.0 : (isParry ? 8.0 : 5.5), isKill ? 0.45 : (isParry ? 0.18 : 0.13));
+
+        if (isParry && !isKill) {
+          playParrySfx();
+          h.invulnTimer = Math.max(h.invulnTimer, 0.44);
+          boss.vx = -boss.facing * 220;
+          boss.ai = 'stagger';
+          boss.aiTimer = 0.42;
+        } else {
+          playEnemyHitSfx(isKill);
+        }
 
         const ix = boss.x + (Math.random() - 0.5) * 16;
         const iy = boss.y - boss.h * 0.54;
         spawnVfx('hitStar', ix, iy, {
           rot: (Math.random() - 0.5) * 0.8,
-          scale0: isKill ? 1.1 : 0.65,
-          scale1: isKill ? 2.6 : 1.45,
-          dur: isKill ? 0.38 : 0.22
+          scale0: isKill ? 1.1 : (isParry ? 0.92 : 0.65),
+          scale1: isKill ? 2.6 : (isParry ? 2.1 : 1.45),
+          dur: isKill ? 0.38 : (isParry ? 0.30 : 0.22)
         });
         spawnVfx('pogoRing', ix, iy, {
-          scale0: isKill ? 0.6 : 0.4,
-          scale1: isKill ? 2.4 : 1.2,
-          dur: isKill ? 0.45 : 0.22
+          scale0: isKill ? 0.6 : (isParry ? 0.5 : 0.4),
+          scale1: isKill ? 2.4 : (isParry ? 1.8 : 1.2),
+          dur: isKill ? 0.45 : (isParry ? 0.32 : 0.22)
         });
-        spawnInkDroplets(ix, iy, h.facing === 1 ? -0.2 : Math.PI + 0.2, 1.2, isKill ? 42 : 16, 170, 460);
+        spawnInkDroplets(ix, iy, h.facing === 1 ? -0.2 : Math.PI + 0.2, 1.2, isKill ? 42 : (isParry ? 26 : 16), 170, 460);
         applyPogoOrRecoil(boss.x, by0 + 24);
 
-        const inkGain = Math.round((isKill ? 40 : 12) * inkMul);
+        const inkGain = Math.round((isKill ? 40 : (isParry ? 20 : 12)) * inkMul);
         h.ink = Math.min(100, h.ink + inkGain);
         h.inkPulse = 1.0;
 
-        // Phase 2 trigger at 50% HP!
+        // Phase 2 trigger at 50% HP! (no HP bar — visual crimson aura + stagger roar!)
         if (!isKill && boss.phase === 1 && boss.hp <= boss.maxHp * 0.5) {
           boss.phase = 2;
           boss.ai = 'stagger';
@@ -575,13 +624,13 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       if (boss.ai === 'stagger') {
         boss.aiTimer -= dt;
         boss.vx *= Math.pow(0.02, dt);
-        boss.x = Math.max(ARENA_LEFT + 40, Math.min(state.arenaRight - 40, boss.x + boss.vx * dt));
+        boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         if (boss.aiTimer <= 0) { boss.ai = 'stalk'; boss.aiTimer = 0.45; }
       } else if (boss.ai === 'stalk') {
         boss.walkPhase += dt * (p2 ? 8.5 : 6.0);
         boss.facing = dx >= 0 ? 1 : -1;
         boss.vx = boss.facing * (p2 ? 155 : 112);
-        boss.x = Math.max(ARENA_LEFT + 40, Math.min(state.arenaRight - 40, boss.x + boss.vx * dt));
+        boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         boss.aiTimer -= dt;
         if (boss.aiTimer <= 0) {
           const r = Math.random();
@@ -610,7 +659,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         }
       } else if (boss.ai === 'cleave') {
         boss.aiTimer -= dt;
-        boss.x = Math.max(ARENA_LEFT + 40, Math.min(state.arenaRight - 40, boss.x + boss.vx * dt));
+        boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         boss.vx *= Math.pow(0.08, dt);
         if (boss.aiTimer <= 0) { boss.ai = 'stalk'; boss.aiTimer = p2 ? 0.55 : 0.80; }
       } else if (boss.ai === 'telegraph_leap') {
@@ -623,7 +672,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         }
       } else if (boss.ai === 'leap_air') {
         boss.vy = Math.min(1080, boss.vy + 2100 * dt);
-        boss.x = Math.max(ARENA_LEFT + 40, Math.min(state.arenaRight - 40, boss.x + boss.vx * dt));
+        boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         boss.y += boss.vy * dt;
         if (boss.y >= GROUND_Y) {
           boss.y = GROUND_Y;
@@ -654,7 +703,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         }
       } else if (boss.ai === 'thrust') {
         boss.aiTimer -= dt;
-        boss.x = Math.max(ARENA_LEFT + 40, Math.min(state.arenaRight - 40, boss.x + boss.vx * dt));
+        boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         boss.vx *= Math.pow(0.18, dt);
         if (boss.aiTimer <= 0) { boss.ai = 'stalk'; boss.aiTimer = p2 ? 0.55 : 0.85; }
       }

@@ -4,7 +4,7 @@
 import { state, FIXED_DT } from './config.js';
 import { unlockAudio } from './audio.js';
 import { initEmbers } from './vfx.js';
-import { ROOMS } from './rooms.js';
+import { ROOMS, initWorldZero } from './rooms.js';
 import { loadProgress } from './enemies.js';
 import { bindOverlayUI, toggleMiniMap, triggerContextualInteract, closeDialogue, closeShop } from './ui.js';
 import {
@@ -312,8 +312,8 @@ canvas.addEventListener('pointerdown', (ev) => {
 
 function startGame() {
   loadProgress();
-  if (state.gateUnlocked && ROOMS[2]) ROOMS[2].sealedGate = null;
-  state.enemies = ROOMS[0].enemies || [];
+  if (state.bossGateUnlocked && ROOMS[1]) ROOMS[1].lockedBossGate = null;
+  initWorldZero();
   initEmbers();
   bindEvents();
   bindOverlayUI();

@@ -94,11 +94,45 @@ export function render(ctx) {
 
   } // end !isUnderground
 
-  // ---- LAYER 3: ACTIVE ROOM PLAYABLE STREET (2K HiDPI, ZERO SEAMS!) ----
+  // ---- LAYER 3: SEAMLESS MULTI-SEGMENT PLAYABLE WORLD (ZERO CUTS!) ----
   const rm = currentRoom();
-  const streetAsset = env[rm.streetKey];
-  if (streetAsset && streetAsset.ready) {
-    ctx.drawImage(streetAsset.img, 0, 0, streetAsset.w, streetAsset.h);
+  if (rm.streetSegments && rm.streetSegments.length > 0) {
+    for (const seg of rm.streetSegments) {
+      if (seg.x + seg.w < viewLeft - 80 || seg.x > viewRight + 80) continue;
+      const segAsset = env[seg.key];
+      if (!segAsset || !segAsset.ready) continue;
+      if (seg.flipX) {
+        ctx.save();
+        ctx.translate(seg.x + seg.w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(segAsset.img, 0, 0, seg.w + 2, segAsset.h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(segAsset.img, seg.x, 0, seg.w + 2, segAsset.h);
+      }
+    }
+    // Soft atmospheric ink-mist pillar at segment boundaries for seamless visual blending
+    for (let s = 1; s < rm.streetSegments.length; s++) {
+      const seamX = rm.streetSegments[s].x;
+      if (seamX < viewLeft - 200 || seamX > viewRight + 200) continue;
+      const seamGrad = ctx.createLinearGradient(seamX - 110, 0, seamX + 110, 0);
+      if (rm.isUnderground) {
+        seamGrad.addColorStop(0.0, 'rgba(9, 11, 13, 0)');
+        seamGrad.addColorStop(0.5, 'rgba(9, 11, 13, 0.58)');
+        seamGrad.addColorStop(1.0, 'rgba(9, 11, 13, 0)');
+      } else {
+        seamGrad.addColorStop(0.0, 'rgba(222, 218, 208, 0)');
+        seamGrad.addColorStop(0.5, 'rgba(222, 218, 208, 0.48)');
+        seamGrad.addColorStop(1.0, 'rgba(222, 218, 208, 0)');
+      }
+      ctx.fillStyle = seamGrad;
+      ctx.fillRect(seamX - 110, 0, 220, GROUND_Y + 24);
+    }
+  } else {
+    const streetAsset = env[rm.streetKey];
+    if (streetAsset && streetAsset.ready) {
+      ctx.drawImage(streetAsset.img, 0, 0, streetAsset.w, streetAsset.h);
+    }
   }
   ctx.fillStyle = '#040404';
   ctx.fillRect(-160, WORLD_H - 12, state.worldW + 320, 620);
@@ -308,6 +342,32 @@ export function render(ctx) {
     ctx.restore();
   }
 
+  // Interactive loose micro-props on ground (wood splinters, ceramic tiles, pebbles)
+  if (state.microProps && state.microProps.length > 0) {
+    for (const mp of state.microProps) {
+      if (mp.x < viewLeft - 40 || mp.x > viewRight + 40) continue;
+      ctx.save();
+      ctx.translate(mp.x, mp.y);
+      ctx.rotate(mp.rot);
+      const sz = mp.size || 12;
+      if (mp.kind === 'ceramic' && env.fxCeramic.ready) {
+        ctx.drawImage(env.fxCeramic.img, -sz / 2, -sz / 2, sz, sz);
+      } else if (mp.kind === 'wood' && env.fxWood.ready) {
+        ctx.drawImage(env.fxWood.img, -sz / 2, -sz / 2, sz, sz);
+      } else {
+        // Dark ink-stone pebble with bold Sumi-e outline
+        ctx.fillStyle = '#3a3734';
+        ctx.strokeStyle = '#0d0b0a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, sz * 0.45, sz * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   // Dust puffs (generated hand-drawn ink-cloud sprite!)
   for (const d of state.dust) {
     if (!env.fxDustPuff.ready) continue;
@@ -487,8 +547,95 @@ export function render(ctx) {
     }
   }
 
-  // ---- LAYER 3e: CRIMSON INK SEAL RELIC (appears in Room 4 after defeating Mini-Boss!) ----
-  if (rmDraw.relic && !state.hasCrimsonSeal && (rmDraw.id !== 4 || state.bossDefeated) && env.relicSeal.ready) {
+  // ---- LAYER 3d-2: UNDERGROUND UNLOCK SHRINE BELL (Left Cavern) ----
+  if (rmDraw.unlockBell && rmDraw.unlockBell.x > viewLeft - 140 && rmDraw.unlockBell.x < viewRight + 140) {
+    const bx = rmDraw.unlockBell.x;
+    const by = rmDraw.unlockBell.y;
+    const sway = Math.sin(state.elapsed * (state.bossGateUnlocked ? 1.6 : 2.8)) * (state.bossGateUnlocked ? 0.04 : 0.11);
+    ctx.save();
+    // Dark lacquered wooden shrine frame holding the bell
+    ctx.fillStyle = '#1a1514';
+    ctx.strokeStyle = '#090707';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(bx - 38, by - 116, 10, 116);
+    ctx.strokeRect(bx - 38, by - 116, 10, 116);
+    ctx.fillRect(bx + 28, by - 116, 10, 116);
+    ctx.strokeRect(bx + 28, by - 116, 10, 116);
+    ctx.fillRect(bx - 48, by - 122, 96, 14);
+    ctx.strokeRect(bx - 48, by - 122, 96, 14);
+
+    // Aura glow (crimson beckoning when locked, calm jade once rung)
+    const aura = ctx.createRadialGradient(bx, by - 66, 8, bx, by - 66, 62);
+    if (state.bossGateUnlocked) {
+      aura.addColorStop(0.0, 'rgba(134, 239, 172, 0.34)');
+      aura.addColorStop(1.0, 'rgba(134, 239, 172, 0)');
+    } else {
+      aura.addColorStop(0.0, 'rgba(220, 38, 38, 0.45)');
+      aura.addColorStop(1.0, 'rgba(220, 38, 38, 0)');
+    }
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(bx, by - 66, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Hanging Ink Bell sprite
+    if (env.itemInkBell && env.itemInkBell.ready) {
+      ctx.translate(bx, by - 108);
+      ctx.rotate(sway);
+      ctx.drawImage(env.itemInkBell.img, -28, 8, 56, 56);
+    }
+    ctx.restore();
+  }
+
+  // ---- LAYER 3d-3: LOCKED UNDERGROUND BOSS GATE & ACTIVE ARENA INK BARRIER ----
+  if (rmDraw.lockedBossGate && !state.bossGateUnlocked) {
+    const gx = rmDraw.lockedBossGate.x;
+    if (gx > viewLeft - 120 && gx < viewRight + 120) {
+      ctx.save();
+      // Heavy iron-and-ink barred shrine gate
+      ctx.fillStyle = '#121010';
+      ctx.strokeStyle = '#060505';
+      ctx.lineWidth = 2.5;
+      for (let b = -22; b <= 22; b += 11) {
+        ctx.fillRect(gx + b - 3, 180, 6, GROUND_Y - 180);
+        ctx.strokeRect(gx + b - 3, 180, 6, GROUND_Y - 180);
+      }
+      // Horizontal crossbeams
+      ctx.fillStyle = '#1f1816';
+      ctx.fillRect(gx - 30, 260, 60, 14);
+      ctx.strokeRect(gx - 30, 260, 60, 14);
+      ctx.fillRect(gx - 30, 410, 60, 14);
+      ctx.strokeRect(gx - 30, 410, 60, 14);
+      // Glowing crimson lock talisman at center
+      const pulse = 0.72 + Math.sin(state.elapsed * 3.8) * 0.25;
+      ctx.fillStyle = `rgba(220, 38, 38, ${(pulse * 0.85).toFixed(2)})`;
+      ctx.shadowColor = 'rgba(220, 38, 38, 0.9)';
+      ctx.shadowBlur = 14;
+      ctx.fillRect(gx - 12, 318, 24, 54);
+      ctx.strokeStyle = '#f8e6ce';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(gx - 12, 318, 24, 54);
+      ctx.restore();
+    }
+  }
+  if (state.boss && state.boss.active && !state.boss.dead && rmDraw.bossArenaMinX) {
+    const bx = rmDraw.bossArenaMinX - 24;
+    if (bx > viewLeft - 80 && bx < viewRight + 80) {
+      ctx.save();
+      const sealG = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
+      sealG.addColorStop(0, 'rgba(180, 24, 24, 0)');
+      sealG.addColorStop(0.5, 'rgba(185, 28, 28, 0.55)');
+      sealG.addColorStop(1, 'rgba(180, 24, 24, 0)');
+      ctx.fillStyle = sealG;
+      ctx.fillRect(bx - 16, 160, 32, GROUND_Y - 160);
+      ctx.restore();
+    }
+  }
+
+  // ---- LAYER 3e: CRIMSON INK SEAL RELIC (appears in Boss Arena after defeating Mini-Boss!) ----
+  if (rmDraw.relic && !state.hasCrimsonSeal && (rmDraw.id !== 1 || state.bossDefeated) && env.relicSeal.ready) {
     const rx = rmDraw.relic.x;
     const ry = rmDraw.relic.y - 46 + Math.sin(state.elapsed * 3.2) * 7;
     ctx.save();
@@ -608,6 +755,18 @@ export function render(ctx) {
       -dW * bCfg.anchorX, -dH + padPx, dW, dH
     );
     ctx.restore();
+
+    // Giant Separate Crimson-Black Boss Cleave VFX Arc
+    if (boss.ai === 'cleave' && env.fxSlashArc && env.fxSlashArc.ready) {
+      const sp = 1 - Math.max(0, Math.min(1, boss.aiTimer / 0.30));
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - sp * 0.65);
+      ctx.translate(boss.x + boss.facing * 72, boss.y - 88);
+      ctx.scale(boss.facing * 1.65, 1.55);
+      ctx.filter = 'drop-shadow(0 0 14px rgba(220, 38, 38, 0.95))';
+      ctx.drawImage(env.fxSlashArc.img, -95, -62, 190, 124);
+      ctx.restore();
+    }
   }
 
   // ---- LAYER 3h: ENEMY INK PROJECTILES & BOSS SHOCKWAVES ----
@@ -771,6 +930,7 @@ export function render(ctx) {
   // Interactive subtle diegetic cues for Well Shaft (Down/Up) & Fox Shrine (Heal)
   if (rm.wellDown && h.x >= rm.wellDown.x0 - 20 && h.x <= rm.wellDown.x1 + 20 && Math.abs(h.y - rm.wellDown.y) < 42) {
     const pulse = 0.65 + Math.sin(state.elapsed * 4.2) * 0.3;
+    const wCx = (rm.wellDown.x0 + rm.wellDown.x1) / 2;
     ctx.save();
     ctx.strokeStyle = `rgba(255, 248, 225, ${pulse.toFixed(2)})`;
     ctx.lineWidth = 3;
@@ -778,12 +938,13 @@ export function render(ctx) {
     ctx.lineJoin = 'round';
     const cy = rm.wellDown.y - 108 + Math.sin(state.elapsed * 4.2) * 4;
     ctx.beginPath();
-    ctx.moveTo(831, cy); ctx.lineTo(840, cy + 10); ctx.lineTo(849, cy);
+    ctx.moveTo(wCx - 9, cy); ctx.lineTo(wCx, cy + 10); ctx.lineTo(wCx + 9, cy);
     ctx.stroke();
     ctx.restore();
   }
   if (rm.wellUp && h.x >= rm.wellUp.x0 - 25 && h.x <= rm.wellUp.x1 + 25 && Math.abs(h.y - rm.wellUp.y) < 55) {
     const pulse = 0.65 + Math.sin(state.elapsed * 4.2) * 0.3;
+    const wCx = (rm.wellUp.x0 + rm.wellUp.x1) / 2;
     ctx.save();
     ctx.strokeStyle = `rgba(230, 255, 240, ${pulse.toFixed(2)})`;
     ctx.lineWidth = 3;
@@ -791,7 +952,7 @@ export function render(ctx) {
     ctx.lineJoin = 'round';
     const cy = GROUND_Y - 125 - Math.sin(state.elapsed * 4.2) * 4;
     ctx.beginPath();
-    ctx.moveTo(831, cy + 10); ctx.lineTo(840, cy); ctx.lineTo(849, cy + 10);
+    ctx.moveTo(wCx - 9, cy + 10); ctx.lineTo(wCx, cy); ctx.lineTo(wCx + 9, cy + 10);
     ctx.stroke();
     ctx.restore();
   }
@@ -1010,15 +1171,12 @@ export function render(ctx) {
     }
   }
 
-  // ---- SILKSONG-STYLE ZONE TITLE CARD ("หมู่บ้านจมหมึก" / INK-DROWNED VILLAGE) ----
+  // ---- SILKSONG-STYLE ZONE TITLE CARD (SINGLE TITLE: "หมู่บ้านจมหมึก") ----
   if (state.titleCardTimer > 0) {
     const t = state.titleCardTimer;
     const ta = t > 3.1 ? (3.8 - t) / 0.7 : (t < 0.85 ? t / 0.85 : 1.0);
-    const isZoneIntro = state.roomId === 0;
-    const mainTitle = isZoneIntro ? 'หมู่บ้านจมหมึก' : state.titleName;
-    const subTitle = isZoneIntro
-      ? `INK-DROWNED VILLAGE  •  ${state.titleName}`
-      : `หมู่บ้านจมหมึก  •  ${state.titleSub}`;
+    const mainTitle = 'หมู่บ้านจมหมึก';
+    const subTitle = 'INK-DROWNED VILLAGE';
     const isCompactTitle = state.vw < 720;
 
     ctx.save();
@@ -1036,7 +1194,7 @@ export function render(ctx) {
     ctx.fillRect(state.vw / 2 - hazeW * 0.6, cy - 42, hazeW * 1.2, 110);
 
     // Main Thai calligraphy display title
-    const titlePx = isCompactTitle ? (isZoneIntro ? 32 : 26) : (isZoneIntro ? 42 : 34);
+    const titlePx = isCompactTitle ? 32 : 42;
     ctx.font = `400 ${titlePx}px 'Chonburi', 'Noto Serif Thai', Georgia, serif`;
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
@@ -1045,14 +1203,14 @@ export function render(ctx) {
     ctx.fillStyle = '#f6efe2';
     ctx.fillText(mainTitle, state.vw / 2, cy + 4);
 
-    // Hand-drawn Sumi-e ornament flourish divider (no plain geometric line!)
+    // Hand-drawn Sumi-e ornament flourish divider
     if (env.titleOrnament.ready) {
       const ornW = Math.min(state.vw * 0.68, isCompactTitle ? 280 : 370);
       const ornH = ornW * (env.titleOrnament.h / env.titleOrnament.w);
       ctx.drawImage(env.titleOrnament.img, state.vw / 2 - ornW / 2, cy + 8, ornW, ornH);
     }
 
-    // Sub-area / English subtitle
+    // English subtitle
     const subPx = isCompactTitle ? 11 : 13;
     ctx.font = `600 ${subPx}px 'Cinzel', 'Noto Serif Thai', Georgia, serif`;
     ctx.lineWidth = 3;
@@ -1096,7 +1254,7 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // Subtle room depth tint (deeper moody overcast mist in Room 2!)
+  // Subtle room depth tint (deeper moody overcast mist)
   const curRm = currentRoom();
   if (curRm.mistTint > 0) {
     ctx.fillStyle = `rgba(18, 22, 24, ${curRm.mistTint.toFixed(2)})`;
@@ -1110,46 +1268,16 @@ export function render(ctx) {
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, state.vw, state.vh);
 
-  // ---- SILKSONG-STYLE MINI-BOSS HEALTH BAR (BOTTOM-CENTER) ----
-  if (state.boss && state.boss.active && !state.boss.dead) {
-    const b = state.boss;
-    const bw = Math.min(state.vw * 0.56, 420);
-    const bh = 10;
-    const bx = (state.vw - bw) / 2;
-    const by = state.vh - 34;
-    const pct = Math.max(0, b.hp / b.maxHp);
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = "400 15px 'Chonburi', 'Noto Serif Thai', Georgia, serif";
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = 'rgba(10, 8, 8, 0.92)';
-    ctx.strokeText(b.name, state.vw / 2, by - 10);
-    ctx.fillStyle = '#f6e7d4';
-    ctx.fillText(b.name, state.vw / 2, by - 10);
+  // (Silksong-style: No Boss Health Bar! Boss stagger & Phase 2 crimson aura telegraph remaining vitality.)
 
-    // Ink-wash bar trough + crimson HP fill
-    ctx.fillStyle = 'rgba(12, 10, 10, 0.84)';
-    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-    const fillG = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-    fillG.addColorStop(0, '#7f1d1d');
-    fillG.addColorStop(0.6, '#dc2626');
-    fillG.addColorStop(1, '#f87171');
-    ctx.fillStyle = fillG;
-    ctx.fillRect(bx, by, bw * pct, bh);
-    ctx.strokeStyle = 'rgba(235, 220, 200, 0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
-    ctx.restore();
-  }
-
-  // ---- SUMI-E 5-ROOM ZONE 1 MINI-MAP OVERLAY ("หมู่บ้านจมหมึก") ----
+  // ---- SUMI-E SEAMLESS 2-TIER ZONE 1 MINI-MAP OVERLAY ("หมู่บ้านจมหมึก") ----
   if (state.mapOpen) {
     ctx.save();
     ctx.fillStyle = 'rgba(6, 5, 5, 0.72)';
     ctx.fillRect(0, 0, state.vw, state.vh);
 
     const mw = Math.min(state.vw * 0.88, 560);
-    const mh = Math.min(state.vh * 0.78, 300);
+    const mh = Math.min(state.vh * 0.78, 305);
     const mx = (state.vw - mw) / 2;
     const my = (state.vh - mh) / 2;
     if (env.uiDialogueFrame.ready) {
@@ -1161,43 +1289,89 @@ export function render(ctx) {
     ctx.fillStyle = '#f6e8d4';
     ctx.fillText('แผนที่: หมู่บ้านจมหมึก', state.vw / 2, my + 48);
 
-    // 5-room interconnected layout (3 surface rooms + 2 underground rooms)
-    const nodes = [
-      { id: 0, name: 'ชานเมืองร้าง',      x: mx + mw * 0.21, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
-      { id: 1, name: 'ตรอกบ้านร้าง',      x: mx + mw * 0.43, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
-      { id: 2, name: 'ลานบ่อน้ำ (Hub)',   x: mx + mw * 0.65, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
-      { id: 3, name: 'โถงบ่อน้ำใต้ดิน',   x: mx + mw * 0.65, y: my + mh * 0.68, w: mw * 0.17, h: 36 },
-      { id: 4, name: 'โถงศาล (บอส)',     x: mx + mw * 0.83, y: my + mh * 0.68, w: mw * 0.15, h: 36 }
-    ];
-    // Connections
-    ctx.strokeStyle = 'rgba(220, 200, 175, 0.52)';
-    ctx.lineWidth = 2.4;
-    const links = [[0, 1], [1, 2], [2, 3], [3, 4]];
-    for (const [a, b] of links) {
+    const barW = mw * 0.78;
+    const barX = mx + (mw - barW) / 2;
+    const surfY = my + mh * 0.41;
+    const underY = my + mh * 0.67;
+    const barH = 38;
+
+    // Vertical Well Shaft Connector (Surface Well at ~90% of surface -> Underground Well at 50% of underground)
+    const surfWellX = barX + barW * (8074 / 8914);
+    const underWellX = barX + barW * 0.50;
+    ctx.strokeStyle = 'rgba(220, 200, 175, 0.58)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(surfWellX, surfY + barH / 2);
+    ctx.lineTo(surfWellX, (surfY + underY) / 2);
+    ctx.lineTo(underWellX, (surfY + underY) / 2);
+    ctx.lineTo(underWellX, underY - barH / 2);
+    ctx.stroke();
+
+    // 1. Top Continuous Bar: Surface World ("หมู่บ้านจมหมึก" 8,914px)
+    const isSurface = state.roomId === 0;
+    ctx.fillStyle = isSurface ? 'rgba(138, 28, 28, 0.52)' : 'rgba(38, 34, 32, 0.86)';
+    ctx.strokeStyle = isSurface ? '#fca5a5' : 'rgba(230, 214, 192, 0.72)';
+    ctx.lineWidth = isSurface ? 2.2 : 1.4;
+    ctx.fillRect(barX, surfY - barH / 2, barW, barH);
+    ctx.strokeRect(barX, surfY - barH / 2, barW, barH);
+
+    // Subtle landmark dividers inside continuous Surface bar
+    ctx.strokeStyle = 'rgba(230, 214, 192, 0.22)';
+    ctx.lineWidth = 1;
+    for (const frac of [4024 / 8914, 7234 / 8914]) {
       ctx.beginPath();
-      ctx.moveTo(nodes[a].x, nodes[a].y);
-      ctx.lineTo(nodes[b].x, nodes[b].y);
+      ctx.moveTo(barX + barW * frac, surfY - barH / 2 + 4);
+      ctx.lineTo(barX + barW * frac, surfY + barH / 2 - 4);
+      ctx.stroke();
+    }
+    ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
+    ctx.fillStyle = '#f6efe4';
+    ctx.fillText('ชานเมืองร้าง', barX + barW * 0.22, surfY + 4);
+    ctx.fillText('ตรอกบ้านร้าง', barX + barW * 0.63, surfY + 4);
+    ctx.fillText('ลานบ่อน้ำ', barX + barW * 0.90, surfY + 4);
+
+    // 2. Bottom Continuous Bar: Underground World (5,040px)
+    const visitedUnder = state.visitedRooms.includes(1);
+    const isUnder = state.roomId === 1;
+    ctx.fillStyle = isUnder ? 'rgba(138, 28, 28, 0.52)' : (visitedUnder ? 'rgba(38, 34, 32, 0.86)' : 'rgba(16, 14, 14, 0.65)');
+    ctx.strokeStyle = isUnder ? '#fca5a5' : (visitedUnder ? 'rgba(230, 214, 192, 0.72)' : 'rgba(140, 130, 120, 0.35)');
+    ctx.lineWidth = isUnder ? 2.2 : 1.4;
+    ctx.fillRect(barX, underY - barH / 2, barW, barH);
+    ctx.strokeRect(barX, underY - barH / 2, barW, barH);
+
+    // Subtle dividers inside continuous Underground bar (1/3 Left Cavern, 1/3 Well Cistern, 1/3 Boss Arena)
+    ctx.strokeStyle = 'rgba(230, 214, 192, 0.22)';
+    ctx.lineWidth = 1;
+    for (const frac of [1 / 3, 2 / 3]) {
+      ctx.beginPath();
+      ctx.moveTo(barX + barW * frac, underY - barH / 2 + 4);
+      ctx.lineTo(barX + barW * frac, underY + barH / 2 - 4);
+      ctx.stroke();
+    }
+    // Locked Boss Gate crimson mark at 2/3 if not yet unlocked
+    if (!state.bossGateUnlocked) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(barX + barW * (2 / 3), underY - barH / 2);
+      ctx.lineTo(barX + barW * (2 / 3), underY + barH / 2);
       ctx.stroke();
     }
 
-    for (const nd of nodes) {
-      const visited = state.visitedRooms.includes(nd.id);
-      const isCur = state.roomId === nd.id;
-      ctx.save();
-      ctx.fillStyle = isCur ? 'rgba(153, 27, 27, 0.72)' : (visited ? 'rgba(38, 34, 32, 0.88)' : 'rgba(16, 14, 14, 0.65)');
-      ctx.strokeStyle = isCur ? '#fca5a5' : (visited ? 'rgba(230, 214, 192, 0.72)' : 'rgba(140, 130, 120, 0.35)');
-      ctx.lineWidth = isCur ? 2.2 : 1.4;
-      ctx.fillRect(nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
-      ctx.strokeRect(nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
-      ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
-      ctx.fillStyle = visited ? '#f6efe4' : 'rgba(180, 170, 160, 0.48)';
-      ctx.fillText(visited ? nd.name : '???', nd.x, nd.y + 4);
-      if (isCur && env.hudFoxFull.ready) {
-        const pulse = 1 + Math.sin(state.elapsed * 6) * 0.12;
-        const fSz = 22 * pulse;
-        ctx.drawImage(env.hudFoxFull.img, nd.x - fSz / 2, nd.y - nd.h / 2 - fSz * 0.7, fSz, fSz);
-      }
-      ctx.restore();
+    ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
+    ctx.fillStyle = visitedUnder ? '#f6efe4' : 'rgba(180, 170, 160, 0.48)';
+    ctx.fillText(visitedUnder ? (state.bossGateUnlocked ? 'ถ้ำซ้าย (ระฆัง ✓)' : 'ถ้ำซ้าย (ระฆัง)') : '???', barX + barW * (1 / 6), underY + 4);
+    ctx.fillText(visitedUnder ? 'บ่อน้ำใต้ดิน' : '???', barX + barW * 0.50, underY + 4);
+    ctx.fillText(visitedUnder ? (state.bossDefeated ? 'โถงผู้พิทักษ์ ✓' : (state.bossGateUnlocked ? 'โถงผู้พิทักษ์' : 'โถงล็อก')) : '???', barX + barW * (5 / 6), underY + 4);
+
+    // Live Fox-Mask Hero Position Marker!
+    if (env.hudFoxFull.ready) {
+      const frac = Math.max(0.02, Math.min(0.98, h.x / Math.max(1, state.worldW)));
+      const fx = barX + barW * frac;
+      const fy = isSurface ? surfY : underY;
+      const pulse = 1 + Math.sin(state.elapsed * 6) * 0.12;
+      const fSz = 22 * pulse;
+      ctx.drawImage(env.hudFoxFull.img, fx - fSz / 2, fy - barH / 2 - fSz * 0.68, fSz, fSz);
     }
 
     ctx.font = "500 11px 'Noto Serif Thai', sans-serif";

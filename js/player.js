@@ -968,8 +968,11 @@ export function update(dt) {
   }
   if (state.shrineCooldown > 0) state.shrineCooldown = Math.max(0, state.shrineCooldown - dt);
 
-  // Horizontal movement + Bidirectional Room Transitions + Wall-Bump on closed edges & sealed Torii barrier
-  const maxRight = rm.sealedGate ? Math.min(state.arenaRight, rm.sealedGate.x - 42) : state.arenaRight;
+  // Horizontal movement + Wall-Bump on closed edges, Sealed Torii, Locked Boss Gate, and Active Boss Arena Lock
+  const minLeft = (state.boss && state.boss.active && !state.boss.dead && rm.bossArenaMinX) ? rm.bossArenaMinX : ARENA_LEFT;
+  let maxRight = state.arenaRight;
+  if (rm.sealedGate) maxRight = Math.min(maxRight, rm.sealedGate.x - 42);
+  if (rm.lockedBossGate && !state.bossGateUnlocked) maxRight = Math.min(maxRight, rm.lockedBossGate.x - 40);
   const nextX = h.x + h.vx * dt;
   if (rm.exitRight !== null && !rm.sealedGate && nextX >= state.arenaRight - 2 && h.vx > 0) {
     startRoomTransition(rm.exitRight, 'left');
@@ -980,23 +983,23 @@ export function update(dt) {
     return;
   }
   if (h.onGround && h.anim === 'run' && Math.abs(h.vx) > 210) {
-    if (nextX <= ARENA_LEFT && h.facing === -1) {
-      h.x = ARENA_LEFT;
+    if (nextX <= minLeft && h.facing === -1) {
+      h.x = minLeft;
       startWallBump(-1);
     } else if (nextX >= maxRight && h.facing === 1) {
       h.x = maxRight;
       startWallBump(1);
     } else {
-      h.x = Math.max(ARENA_LEFT, Math.min(maxRight, nextX));
+      h.x = Math.max(minLeft, Math.min(maxRight, nextX));
     }
   } else {
-    if (h.diveActive && (nextX <= ARENA_LEFT || nextX >= maxRight)) {
+    if (h.diveActive && (nextX <= minLeft || nextX >= maxRight)) {
       h.diveActive = false;
       h.vx = -h.facing * 120;
       addShake(4.0, 0.08);
       playBumpSfx();
     }
-    h.x = Math.max(ARENA_LEFT, Math.min(maxRight, nextX));
+    h.x = Math.max(minLeft, Math.min(maxRight, nextX));
   }
 
   // Step looping animations (idle 9fps, velocity-synced run 13-23fps to eliminate foot skating!)
@@ -1214,6 +1217,57 @@ export function update(dt) {
     lb.y += lb.vy * dt;
     lb.rot += lb.vrot * dt;
     if (lb.y >= GROUND_Y) { lb.y = GROUND_Y; lb.vy = 0; lb.vx *= 0.4; lb.vrot *= 0.4; }
+  }
+
+  // Interactive loose micro-props (wood splinters, ceramic tiles, pebbles) that kick & clatter on steps/dashes/slashes!
+  if (state.microProps && state.microProps.length > 0) {
+    const heroSpeed = Math.abs(h.vx);
+    const heroSlashing = (h.attackTimer > 0 && h.attackDuration > 0) || h.diveActive || h.diveSlamTimer > 0;
+    const slashX = h.x + h.facing * 62;
+    for (const mp of state.microProps) {
+      // Kick from hero running / dashing past
+      if (h.onGround && heroSpeed > 90 && Math.abs(mp.x - h.x) < 30 && Math.abs(mp.y - h.y) < 32 && Math.abs(mp.vx) < 40) {
+        const dir = h.vx >= 0 ? 1 : -1;
+        const boost = h.dashTimer > 0 ? 1.85 : 1.0;
+        mp.vx = dir * (85 + Math.random() * 115) * boost + (Math.random() - 0.5) * 40;
+        mp.vy = -(75 + Math.random() * 95) * boost;
+        mp.vrot = dir * (6 + Math.random() * 10);
+        mp.grounded = false;
+      }
+      // Hard kick from hero slash / dive slam
+      if (heroSlashing && Math.abs(mp.x - slashX) < 76 && Math.abs(mp.y - (h.y - 38)) < 80 && Math.abs(mp.vx) < 90) {
+        const dir = h.facing;
+        mp.vx = dir * (190 + Math.random() * 180);
+        mp.vy = -(160 + Math.random() * 140);
+        mp.vrot = dir * (11 + Math.random() * 14);
+        mp.grounded = false;
+        if (Math.random() < 0.35) playShardBounceSfx();
+      }
+
+      if (!mp.grounded) {
+        mp.vy = Math.min(920, mp.vy + 1280 * dt);
+        mp.x += mp.vx * dt;
+        mp.y += mp.vy * dt;
+        mp.rot += mp.vrot * dt;
+        if (mp.y >= GROUND_Y - 2) {
+          mp.y = GROUND_Y - 2;
+          if (Math.abs(mp.vy) > 95) {
+            mp.vy = -Math.abs(mp.vy) * 0.38;
+            mp.vx *= 0.72;
+            mp.vrot *= 0.75;
+          } else {
+            mp.vy = 0;
+            mp.grounded = true;
+          }
+        }
+      } else if (Math.abs(mp.vx) > 2) {
+        mp.x += mp.vx * dt;
+        mp.rot += mp.vx * dt * 0.06;
+        mp.vx *= Math.pow(0.06, dt);
+        if (Math.abs(mp.vx) < 4) { mp.vx = 0; mp.vrot = 0; }
+      }
+      mp.x = Math.max(ARENA_LEFT - 10, Math.min(state.arenaRight + 10, mp.x));
+    }
   }
 
   // Smooth 360° Mid-Air Tuck Flip on high/fast falls (wall-slide already resolved pre-physics!)
