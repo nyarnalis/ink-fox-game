@@ -76,12 +76,12 @@ export function hasSupportAt(x, y) {
 export function findShadowY(x, y) {
   let best = null;
   for (const seg of state.groundSegments) {
-    if (x >= seg.x0 - 6 && x <= seg.x1 + 6 && seg.y >= y - 4) {
+    if (x >= seg.x0 - 12 && x <= seg.x1 + 12 && seg.y >= y - 4) {
       if (best === null || seg.y < best) best = seg.y;
     }
   }
   for (const p of state.platforms) {
-    if (x >= p.x - 4 && x <= p.x + p.w + 4 && p.y >= y - 4) {
+    if (x >= p.x - 10 && x <= p.x + p.w + 10 && p.y >= y - 4) {
       if (best === null || p.y < best) best = p.y;
     }
   }
@@ -327,15 +327,24 @@ export function switchRoom(targetId, enterSide) {
     h.safeX = h.x;
     h.safeY = GROUND_Y;
     h.facing = enterSide === 'left' ? 1 : -1;
+    h.targetFacing = h.facing;
     h.vx = h.facing * 240;
     h.vy = 0;
     h.onGround = true;
+    h.anim = 'run';
+    h.frame = 0;
+    h.frameTimer = 0;
   }
   h.diveActive = false;
+  h.diveSlamTimer = 0;
   h.dashTimer = 0;
   h.attackTimer = 0;
-  h.anim = 'run';
-  h.frame = 0;
+  h.attackType = null;
+  h.wallSlideDir = 0;
+  h.dropThroughTimer = 0;
+  h.flipTimer = 0;
+  h.flipUsedThisFall = false;
+  h.airPeakY = h.y;
 
   // Snap camera cleanly to new room entrance
   const isPortrait = state.vh > state.vw;

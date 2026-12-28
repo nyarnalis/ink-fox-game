@@ -63,10 +63,17 @@ export function triggerAttack() {
   const h = state.hero;
   const aim = getAimInput();
 
-  // Update facing if player pushes left/right while attacking
+  // Update facing if player pushes left/right while attacking (and resolve in-progress turn cleanly)
   if (aim.dirX !== 0 && !h.diveActive) {
     h.facing = aim.dirX;
     h.targetFacing = aim.dirX;
+  } else if (h.anim === 'turn') {
+    h.facing = h.targetFacing;
+  }
+  if (h.onGround && (h.anim === 'turn' || h.anim === 'skid' || h.anim === 'stop' || h.anim === 'bump')) {
+    h.anim = Math.abs(h.vx) > 40 ? 'run' : 'idle';
+    h.frame = 0;
+    h.frameTimer = 0;
   }
   h.attackHitIds.clear();
   for (const g of state.grass) {
@@ -133,7 +140,7 @@ export function startSkid(reverse, newDir) {
   h.targetFacing = newDir;
   h.frame = 0;
   h.frameTimer = 0;
-  spawnFootDust(h.x + h.facing * 12, -h.facing, reverse ? 7 : 4, reverse ? 1.25 : 0.8);
+  spawnFootDust(h.x + h.facing * 12, -h.facing, reverse ? 7 : 4, reverse ? 1.25 : 0.8, h.y - 1);
   if (reverse) playSkidSfx();
 }
 
@@ -146,7 +153,7 @@ export function startWallBump(wallDir) {
   h.frame = 0;
   h.frameTimer = 0;
   h.recentRunTimer = 0;
-  spawnFootDust(h.x + wallDir * 14, -wallDir, 9, 1.35);
+  spawnFootDust(h.x + wallDir * 14, -wallDir, 9, 1.35, h.y - 1);
   addShake(3.0, 0.09);
   playBumpSfx();
 }
@@ -155,7 +162,7 @@ export function triggerJump() {
   const h = state.hero;
   const aim = getAimInput();
   if (h.onGround && aim.dirY === 1 && h.y < GROUND_Y - 12) {
-    h.dropThroughTimer = 0.24;
+    h.dropThroughTimer = 0.16;
     h.onGround = false;
     h.y += 6;
     h.vy = 95;
@@ -182,7 +189,7 @@ export function triggerJump() {
   h.fallDir = 1;
   h.frame = 0;
   h.frameTimer = 0;
-  spawnBurstDust(h.x, 6);
+  spawnBurstDust(h.x, 6, h.y - 1);
   playJumpSfx();
 }
 
@@ -222,10 +229,11 @@ export function triggerDash(dirX) {
   h.dashBuffer = 0;
   h.diveActive = false;
   h.attackTimer = 0;
+  h.attackType = null;
   h.vy = 0;
   h.vx = d * 740;
   if (!h.onGround) h.airDashUsed = true;
-  else spawnFootDust(h.x - d * 10, d, 8, 1.45);
+  else spawnFootDust(h.x - d * 10, d, 8, 1.45, h.y - 1);
   spawnInkDroplets(h.x - d * 18, h.y - 46, d === 1 ? Math.PI : 0, 0.5, 10, 120, 290);
   addShake(3.2, 0.08);
   playDashSfx();
@@ -290,10 +298,21 @@ export function checkPropHits() {
       // Silksong-style Pogo Bounce when hitting a prop mid-air with dive/down-slash!
       if (!h.onGround && (h.diveActive || h.attackType === 'dive')) {
         h.diveActive = false;
+        h.diveSlamTimer = 0;
+        h.attackTimer = 0;
+        h.attackType = null;
         h.vy = -610;
         h.airDashUsed = false;
+        h.airPeakY = h.y;
+        h.flipTimer = 0;
+        h.flipUsedThisFall = false;
+        h.anim = 'jump';
+        h.jumpPhase = 'rise';
+        h.frame = 0;
+        h.frameTimer = 0;
         h.squashX = 0.86;
         h.squashY = 1.16;
+        state.slashes = state.slashes.filter(sl => sl.type !== 'dive');
         playPogoSfx();
         spawnVfx('pogoRing', pr.x, pr.y - pr.h * 0.58, { scale0: 0.42, scale1: 1.12, dur: 0.28 });
       }
@@ -314,7 +333,7 @@ export function checkPropHits() {
         pr.broken = true;
         spawnPropDebris(pr, h.facing);
       } else {
-        spawnBurstDust(pr.x, 5);
+        spawnBurstDust(pr.x, 5, pr.y - 1);
       }
     }
   }
@@ -348,8 +367,13 @@ export function update(dt) {
     const tr = state.transition;
     tr.timer += dt;
     state.elapsed += dt;
+    const isWell = tr.enterSide === 'wellTop' || tr.enterSide === 'wellBottom';
     if (tr.phase === 'out') {
-      state.hero.x += state.hero.facing * 140 * dt;
+      if (isWell) {
+        state.hero.y += (tr.enterSide === 'wellTop' ? 140 : -180) * dt;
+      } else {
+        state.hero.x += state.hero.facing * 140 * dt;
+      }
       if (tr.timer >= tr.dur) {
         switchRoom(tr.targetRoom, tr.enterSide);
         tr.phase = 'in';
@@ -358,7 +382,11 @@ export function update(dt) {
       }
       return;
     } else {
-      state.hero.x += state.hero.facing * 155 * dt;
+      if (isWell) {
+        state.hero.y += (tr.enterSide === 'wellTop' ? 120 : -90) * dt;
+      } else {
+        state.hero.x += state.hero.facing * 155 * dt;
+      }
       if (tr.timer >= tr.dur) {
         state.transition = null;
       }
@@ -450,8 +478,89 @@ export function update(dt) {
     if (h.comboResetTimer === 0) h.comboStep = 0;
   }
 
+  if (h.deathTimer > 0) {
+    h.deathTimer = Math.max(0, h.deathTimer - dt);
+    h.jumpBuffer = 0;
+    h.dashBuffer = 0;
+    h.attackBuffer = 0;
+    h.vx *= Math.pow(0.02, dt);
+    h.vy = 0;
+    if (h.deathTimer === 0) {
+      h.hp = h.maxHp;
+      h.ink = 45;
+      h.x = h.safeX;
+      h.y = h.safeY;
+      h.onGround = true;
+      h.anim = 'idle';
+      h.frame = 0;
+      state.respawnFlash = 0.45;
+    }
+    return;
+  }
+  if (h.healTimer > 0) {
+    h.healTimer = Math.max(0, h.healTimer - dt);
+    h.jumpBuffer = 0;
+    h.dashBuffer = 0;
+    h.attackBuffer = 0;
+    h.vx = 0;
+    h.vy = 0;
+    if (h.healTimer === 0) {
+      h.anim = h.onGround ? 'idle' : 'jump';
+      h.frame = h.onGround ? 0 : 14;
+    }
+    return;
+  }
+  if (h.hurtTimer > 0) {
+    h.hurtTimer = Math.max(0, h.hurtTimer - dt);
+    h.jumpBuffer = 0;
+    h.dashBuffer = 0;
+    h.attackBuffer = 0;
+    h.vx *= Math.pow(0.08, dt);
+    if (!h.onGround) {
+      const prevY = h.y;
+      h.vy = Math.min(900, h.vy + 1400 * dt);
+      h.y += h.vy * dt;
+      const landY = h.vy >= 0 ? findSurfaceBelow(h.x, prevY, h.y) : null;
+      if (landY !== null) {
+        h.y = landY;
+        h.vy = 0;
+        h.onGround = true;
+      }
+    }
+    const rmHurt = currentRoom();
+    const maxHurtX = rmHurt.sealedGate ? Math.min(state.arenaRight, rmHurt.sealedGate.x - 42) : state.arenaRight;
+    h.x = Math.max(ARENA_LEFT, Math.min(maxHurtX, h.x + h.vx * dt));
+    return;
+  }
+
   const aim = getAimInput();
   const dir = aim.dirX;
+  const curRmEarly = currentRoom();
+  const maxRightEarly = curRmEarly.sealedGate ? Math.min(state.arenaRight, curRmEarly.sealedGate.x - 42) : state.arenaRight;
+
+  // Detect Wall-Slide BEFORE jump buffer & airborne gravity so there is zero 1-frame lag!
+  h.wallSlideDir = 0;
+  if (!h.onGround && !h.diveActive && h.dashTimer <= 0) {
+    if (curRmEarly.exitLeft === null && h.x <= ARENA_LEFT + 6 && aim.dirX === -1 && h.vy > -40) {
+      h.wallSlideDir = -1;
+      h.facing = -1;
+      h.vy = Math.min(h.vy, 145);
+      h.airDashUsed = false;
+      h.airPeakY = h.y;
+      h.flipTimer = 0;
+      h.flipUsedThisFall = false;
+      if (Math.random() < 0.25) spawnFootDust(h.x - 10, -1, 1, 0.5, h.y - 42);
+    } else if ((curRmEarly.exitRight === null || curRmEarly.sealedGate) && h.x >= maxRightEarly - 6 && aim.dirX === 1 && h.vy > -40) {
+      h.wallSlideDir = 1;
+      h.facing = 1;
+      h.vy = Math.min(h.vy, 145);
+      h.airDashUsed = false;
+      h.airPeakY = h.y;
+      h.flipTimer = 0;
+      h.flipUsedThisFall = false;
+      if (Math.random() < 0.25) spawnFootDust(h.x + 10, 1, 1, 0.5, h.y - 42);
+    }
+  }
 
   // Execute buffered Jump
   if (h.jumpBuffer > 0 && (h.coyoteTimer > 0 || h.wallSlideDir !== 0)) {
@@ -459,8 +568,9 @@ export function update(dt) {
     if (fromWall) {
       h.vx = -h.wallSlideDir * 410;
       h.facing = -h.wallSlideDir;
+      h.targetFacing = h.facing;
       h.wallSlideDir = 0;
-      spawnBurstDust(h.x, 7);
+      spawnBurstDust(h.x, 7, h.y - 36);
     }
     triggerJump();
     if (fromWall) {
@@ -479,47 +589,14 @@ export function update(dt) {
     triggerAttack();
   }
 
-  if (h.deathTimer > 0) {
-    h.deathTimer = Math.max(0, h.deathTimer - dt);
-    h.vx *= Math.pow(0.02, dt);
-    h.vy = 0;
-    if (h.deathTimer === 0) {
-      h.hp = h.maxHp;
-      h.ink = 45;
-      h.x = h.safeX;
-      h.y = h.safeY;
-      h.onGround = true;
-      h.anim = 'idle';
-      h.frame = 0;
-      state.respawnFlash = 0.45;
-    }
-    return;
-  }
-  if (h.healTimer > 0) {
-    h.healTimer = Math.max(0, h.healTimer - dt);
-    h.vx = 0;
-    h.vy = 0;
-    if (h.healTimer === 0) {
-      h.anim = h.onGround ? 'idle' : 'jump';
-      h.frame = h.onGround ? 0 : 14;
-    }
-    return;
-  }
-  if (h.hurtTimer > 0) {
-    h.hurtTimer = Math.max(0, h.hurtTimer - dt);
-    h.vx *= Math.pow(0.08, dt);
-    if (!h.onGround) {
-      h.vy = Math.min(900, h.vy + 1400 * dt);
-      h.y += h.vy * dt;
-      if (h.y >= GROUND_Y) { h.y = GROUND_Y; h.vy = 0; h.onGround = true; }
-    }
-    h.x = Math.max(ARENA_LEFT, Math.min(state.arenaRight, h.x + h.vx * dt));
-    return;
-  }
-
   if (h.dashTimer > 0) {
     h.dashTimer = Math.max(0, h.dashTimer - dt);
     const dp = 1 - (h.dashTimer / h.dashDuration);
+    if (h.dashIsGround && !hasSupportAt(h.x, h.y)) {
+      // Dashed off a platform edge -> transition cleanly to airborne dash
+      h.onGround = false;
+      h.dashIsGround = false;
+    }
     if (h.dashIsGround) {
       h.vx = h.dashDir * (dp < 0.16 ? 120 : (dp < 0.72 ? 800 : 340 * (1 - (dp - 0.72) / 0.28)));
     } else {
@@ -606,7 +683,7 @@ export function update(dt) {
       if (wasFlipping) {
         h.squashX = 1.20;
         h.squashY = 0.80;
-        spawnBurstDust(h.x, 7);
+        spawnBurstDust(h.x, 7, hitY - 1);
       }
       h.airDashUsed = false;
       h.safeX = h.x;
@@ -619,7 +696,7 @@ export function update(dt) {
         h.attackTimer = 0;
         h.diveSlamTimer = 0.26;
         state.slashes = state.slashes.filter(sl => sl.type !== 'dive');
-        spawnBurstDust(h.x, 12);
+        spawnBurstDust(h.x, 12, hitY - 1);
         spawnInkDroplets(h.x + h.facing * 26, hitY - 6, -Math.PI / 2, 2.2, 24, 140, 360);
         addShake(6.0, 0.14);
         playBumpSfx();
@@ -629,7 +706,7 @@ export function update(dt) {
         h.frameTimer = 0;
         h.squashX = 1.13;
         h.squashY = 0.88;
-        spawnBurstDust(h.x, 8);
+        spawnBurstDust(h.x, 8, hitY - 1);
         const landMat = getSurfaceMaterial(h.x, h.y);
         playLandSfx(landMat);
         if (landMat === 'ink') {
@@ -710,20 +787,20 @@ export function update(dt) {
         }
       }
     } else if (h.anim === 'turn') {
-      h.vx *= Math.pow(0.0008, dt);
-      const turnDur = 1 / 38;
+      h.vx *= Math.pow(0.004, dt);
+      const turnDur = 1 / 48;
       h.frameTimer += dt;
       while (h.frameTimer >= turnDur) {
         h.frameTimer -= turnDur;
         h.frame++;
-        if (dir === h.targetFacing && h.frame >= 7) {
+        if (dir === h.targetFacing && h.frame >= 4) {
           h.facing = h.targetFacing;
-          h.anim = 'run'; h.frame = 0; h.vx = h.facing * 250; break;
+          h.anim = 'run'; h.frame = 0; h.vx = h.facing * 265; break;
         }
         if (h.frame >= sheets.turn.frames) {
           h.facing = h.targetFacing;
           if (dir === h.facing) {
-            h.anim = 'run'; h.frame = 0; h.vx = h.facing * 240;
+            h.anim = 'run'; h.frame = 0; h.vx = h.facing * 250;
           } else {
             h.anim = 'idle'; h.frame = 0;
           }
@@ -762,7 +839,7 @@ export function update(dt) {
           if (h.anim === 'skid') {
             h.frame++;
             if (h.frame === 2 || h.frame === 5) {
-              spawnFootDust(h.x + h.facing * 8, -h.facing, 3, 0.9);
+              spawnFootDust(h.x + h.facing * 8, -h.facing, 3, 0.9, h.y - 1);
             }
             if (h.frame >= 9) {
               h.vx = 0;
@@ -816,9 +893,10 @@ export function update(dt) {
   }
   if (state.shrineCooldown > 0) state.shrineCooldown = Math.max(0, state.shrineCooldown - dt);
 
-  // Horizontal movement + Bidirectional Room Transitions + Wall-Bump on closed edges
+  // Horizontal movement + Bidirectional Room Transitions + Wall-Bump on closed edges & sealed Torii barrier
+  const maxRight = rm.sealedGate ? Math.min(state.arenaRight, rm.sealedGate.x - 42) : state.arenaRight;
   const nextX = h.x + h.vx * dt;
-  if (rm.exitRight !== null && nextX >= state.arenaRight - 2 && h.vx > 0) {
+  if (rm.exitRight !== null && !rm.sealedGate && nextX >= state.arenaRight - 2 && h.vx > 0) {
     startRoomTransition(rm.exitRight, 'left');
     return;
   }
@@ -830,20 +908,20 @@ export function update(dt) {
     if (nextX <= ARENA_LEFT && h.facing === -1) {
       h.x = ARENA_LEFT;
       startWallBump(-1);
-    } else if (nextX >= state.arenaRight && h.facing === 1) {
-      h.x = state.arenaRight;
+    } else if (nextX >= maxRight && h.facing === 1) {
+      h.x = maxRight;
       startWallBump(1);
     } else {
-      h.x = Math.max(ARENA_LEFT, Math.min(state.arenaRight, nextX));
+      h.x = Math.max(ARENA_LEFT, Math.min(maxRight, nextX));
     }
   } else {
-    if (h.diveActive && (nextX <= ARENA_LEFT || nextX >= state.arenaRight)) {
+    if (h.diveActive && (nextX <= ARENA_LEFT || nextX >= maxRight)) {
       h.diveActive = false;
       h.vx = -h.facing * 120;
       addShake(4.0, 0.08);
       playBumpSfx();
     }
-    h.x = Math.max(ARENA_LEFT, Math.min(state.arenaRight, nextX));
+    h.x = Math.max(ARENA_LEFT, Math.min(maxRight, nextX));
   }
 
   // Step looping animations (idle 9fps, run 20fps)
@@ -856,7 +934,7 @@ export function update(dt) {
       h.frameTimer -= frameDur;
       h.frame = (h.frame + 1) % cfg.frames;
       if (h.anim === 'run' && (h.frame === 3 || h.frame === 13)) {
-        spawnFootDust(h.x, h.facing, 3, 1.0);
+        spawnFootDust(h.x, h.facing, 3, 1.0, h.y - 1);
         const stepMat = getSurfaceMaterial(h.x, h.y);
         playFootstep(stepMat);
         if (stepMat === 'ink') {
@@ -901,8 +979,9 @@ export function update(dt) {
     db.x += db.vx * dt;
     db.y += db.vy * dt;
     db.rot += db.vrot * dt;
-    if (db.y >= GROUND_Y - 2) {
-      db.y = GROUND_Y - 2;
+    const dbFloor = (db.floorY || GROUND_Y) - 2;
+    if (db.y >= dbFloor) {
+      db.y = dbFloor;
       db.vy = -db.vy * 0.36;
       db.vx *= 0.65;
       db.vrot *= 0.6;
@@ -967,8 +1046,9 @@ export function update(dt) {
       sh.vy += 1180 * dt;
       sh.x += sh.vx * dt;
       sh.y += sh.vy * dt;
-      if (sh.y >= GROUND_Y - 10) {
-        sh.y = GROUND_Y - 10;
+      const shFloor = (sh.floorY || GROUND_Y) - 10;
+      if (sh.y >= shFloor) {
+        sh.y = shFloor;
         sh.vy = -Math.abs(sh.vy) * 0.42;
         sh.vx *= 0.72;
       }
@@ -1012,29 +1092,8 @@ export function update(dt) {
     if (lb.y >= GROUND_Y) { lb.y = GROUND_Y; lb.vy = 0; lb.vx *= 0.4; lb.vrot *= 0.4; }
   }
 
-  // Wall Slide against closed room walls + smooth 360° Mid-Air Tuck Flip on high/fast falls!
-  const curRmW = currentRoom();
-  h.wallSlideDir = 0;
+  // Smooth 360° Mid-Air Tuck Flip on high/fast falls (wall-slide already resolved pre-physics!)
   if (!h.onGround && !h.diveActive && h.dashTimer <= 0) {
-    if (curRmW.exitLeft === null && h.x <= ARENA_LEFT + 6 && aim.dirX === -1 && h.vy > -40) {
-      h.wallSlideDir = -1;
-      h.facing = -1;
-      h.vy = Math.min(h.vy, 145);
-      h.airDashUsed = false;
-      h.airPeakY = h.y;
-      h.flipTimer = 0;
-      h.flipUsedThisFall = false;
-      if (Math.random() < 0.25) spawnFootDust(h.x - 10, -1, 1, 0.5);
-    } else if (curRmW.exitRight === null && h.x >= state.arenaRight - 6 && aim.dirX === 1 && h.vy > -40) {
-      h.wallSlideDir = 1;
-      h.facing = 1;
-      h.vy = Math.min(h.vy, 145);
-      h.airDashUsed = false;
-      h.airPeakY = h.y;
-      h.flipTimer = 0;
-      h.flipUsedThisFall = false;
-      if (Math.random() < 0.25) spawnFootDust(h.x + 10, 1, 1, 0.5);
-    }
     if (h.y < h.airPeakY) h.airPeakY = h.y;
     const fallDist = h.y - h.airPeakY;
     if (h.flipTimer > 0) {

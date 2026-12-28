@@ -41,11 +41,11 @@ export function addShake(mag, dur) {
   state.shakeTime = Math.max(state.shakeTime, dur);
 }
 
-export function spawnFootDust(x, dir, count, speedMul) {
+export function spawnFootDust(x, dir, count, speedMul, y = GROUND_Y - 1) {
   for (let i = 0; i < count; i++) {
     state.dust.push({
       x: x - dir * (4 + Math.random() * 10),
-      y: GROUND_Y - 1,
+      y,
       vx: -dir * (30 + Math.random() * 60) * speedMul,
       vy: -14 - Math.random() * 34 * speedMul,
       r: 2.0 + Math.random() * 3.2,
@@ -55,12 +55,12 @@ export function spawnFootDust(x, dir, count, speedMul) {
   }
 }
 
-export function spawnBurstDust(x, count) {
+export function spawnBurstDust(x, count, y = GROUND_Y - 1) {
   for (let i = 0; i < count; i++) {
     const s = i % 2 === 0 ? 1 : -1;
     state.dust.push({
       x: x + s * (4 + Math.random() * 10),
-      y: GROUND_Y - 1,
+      y,
       vx: s * (45 + Math.random() * 75),
       vy: -12 - Math.random() * 26,
       r: 2.2 + Math.random() * 3.4,
@@ -132,6 +132,7 @@ export function spawnPropDebris(pr, dir) {
       vrot: (Math.random() - 0.5) * 14,
       size: isJar ? (14 + Math.random() * 12) : (16 + Math.random() * 14),
       kind: isJar ? 'ceramic' : 'wood',
+      floorY: pr.y,
       life: 0.75 + Math.random() * 0.55,
       maxLife: 1.3
     });
@@ -140,7 +141,7 @@ export function spawnPropDebris(pr, dir) {
     spawnVfx('inkSplash', pr.x, pr.y, { scale0: 0.42, scale1: 0.96, dur: 0.34, flip: dir || 1 });
     spawnInkDroplets(pr.x, pr.y - pr.h * 0.5, -Math.PI / 2, 2.2, 14, 90, 260);
   } else {
-    spawnBurstDust(pr.x, 8);
+    spawnBurstDust(pr.x, 8, pr.y - 1);
   }
   // Drop collectible Spirit Shards (2-4 shards that bounce and swoop into the fox!)
   const shardCount = (pr.type === 'crate' || pr.type === 'barrel') ? 3 : 2;
@@ -153,6 +154,7 @@ export function spawnPropDebris(pr, dir) {
       vx: Math.cos(sAng) * sSpd,
       vy: Math.sin(sAng) * sSpd - 90,
       rot: (Math.random() - 0.5) * 0.6,
+      floorY: pr.y,
       age: 0,
       delay: 0.28 + k * 0.07
     });
