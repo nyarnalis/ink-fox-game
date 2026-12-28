@@ -233,10 +233,10 @@ export const state = {
     { id: 3,  type: 'sign',   x: 1188, y: GROUND_Y, w: 54, h: 86, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 4,  type: 'barrel', x: 1472, y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
     { id: 5,  type: 'jar',    x: 1852, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 6,  type: 'jar',    x: 2060, y: 502,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+    { id: 6,  type: 'jar',    x: 2060, y: GROUND_Y, w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 7,  type: 'crate',  x: 2642, y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
     { id: 8,  type: 'jar',    x: 2708, y: GROUND_Y, w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 9,  type: 'jar',    x: 3180, y: 348,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+    { id: 9,  type: 'jar',    x: 3180, y: GROUND_Y, w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 10, type: 'sign',   x: 3655, y: GROUND_Y, w: 54, h: 86, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 11, type: 'barrel', x: 3812, y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false }
   ],
@@ -258,20 +258,9 @@ export const state = {
   leafBits: [],
   footprints: [],
   ripples: [],
-  inkEmitters: [
-    { x: 2322, y: 344, groundY: GROUND_Y, timer: 0.9,  period: 2.3, swell: 0 },
-    { x: 3205, y: 246, groundY: 392,      timer: 1.4,  period: 2.8, swell: 0 },
-    { x: 3008, y: 396, groundY: GROUND_Y, timer: 0.4,  period: 2.6, swell: 0 },
-    { x: 3285, y: 396, groundY: GROUND_Y, timer: 1.9,  period: 3.1, swell: 0 },
-    { x: 3538, y: 332, groundY: GROUND_Y, timer: 0.7,  period: 2.2, swell: 0 },
-    { x: 3632, y: 358, groundY: GROUND_Y, timer: 1.6,  period: 2.9, swell: 0 }
-  ],
+  inkEmitters: [],
   inkDrips: [],
-  talismans: [
-    { x: 408,  y: 352, len: 34, w: 12, angle: 0, angVel: 0, phase: 0.4 },
-    { x: 1678, y: 346, len: 42, w: 14, angle: 0, angVel: 0, phase: 1.9, isLantern: true },
-    { x: 3148, y: 316, len: 32, w: 11, angle: 0, angVel: 0, phase: 3.1 }
-  ],
+  talismans: [],
   hero: {
     x: 438,
     y: GROUND_Y,

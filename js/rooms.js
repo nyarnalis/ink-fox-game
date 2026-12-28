@@ -128,29 +128,17 @@ function makeMicroProps(worldW, count, seedOffset = 0) {
 }
 
 const SURFACE_PLATFORMS = [
-  // Outskirts (0..4024): clean, readable Silksong ledges & mossy roof eaves (zero overlaps!)
-  { x: 350,  y: 432, w: 210, mat: 'tile'  },
-  { x: 1410, y: 425, w: 230, mat: 'wood'  },
-  { x: 1710, y: 300, w: 220, mat: 'tile'  },
-  { x: 2320, y: 430, w: 210, mat: 'stone' },
-  { x: 2840, y: 425, w: 230, mat: 'tile'  },
-  { x: 3550, y: 425, w: 220, mat: 'wood'  },
+  // Outskirts (0..4024): open-bay platforms strictly clear of Torii(200), Lanterns(520,1880,3440), Houses(1140,3020)
+  { x: 1480, y: 428, w: 220, mat: 'wood'  },
+  { x: 2420, y: 430, w: 210, mat: 'stone' },
+  { x: 3580, y: 425, w: 220, mat: 'wood'  },
 
-  // Ruined Alley (4024..7234): crisp 2-tier rooftop & wooden bridge parkour (135px vertical clearance!)
+  // Ruined Alley (4024..7234): clean 2-tier rooftop & wooden bridge parkour in open bays!
   ...[
-    { x: 360,  y: 432, w: 210, mat: 'stone' },
-    { x: 650,  y: 300, w: 250, mat: 'tile'  },
-    { x: 1080, y: 428, w: 460, mat: 'wood'  },
-    { x: 1680, y: 300, w: 260, mat: 'tile'  },
-    { x: 2040, y: 428, w: 380, mat: 'wood'  },
-    { x: 2540, y: 305, w: 250, mat: 'tile'  }
-  ].map(p => ({ ...p, x: p.x + OFF_ALLEY })),
-
-  // Well Courtyard Hub (7234..8914): open courtyard framing the Well, Shrine & Torii cleanly!
-  ...[
-    { x: 110,  y: 432, w: 220, mat: 'stone' },
-    { x: 1180, y: 432, w: 220, mat: 'stone' }
-  ].map(p => ({ ...p, x: p.x + OFF_WELL }))
+    { x: 1100, y: 428, w: 440, mat: 'wood'  },
+    { x: 1660, y: 300, w: 240, mat: 'tile'  },
+    { x: 2020, y: 428, w: 360, mat: 'wood'  }
+  ].map(p => ({ ...p, x: p.x + OFF_ALLEY }))
 ];
 
 const SURFACE_PUDDLES = [
@@ -199,27 +187,8 @@ const SURFACE_GRASS = [
   }))
 ];
 
-const SURFACE_EMITTERS = [
-  ...state.inkEmitters,
-  ...[
-    { x: 525,  y: 378, groundY: GROUND_Y, timer: 0.8, period: 2.4, swell: 0 },
-    { x: 970,  y: 344, groundY: GROUND_Y, timer: 1.5, period: 2.7, swell: 0 },
-    { x: 1365, y: 344, groundY: GROUND_Y, timer: 0.4, period: 2.2, swell: 0 },
-    { x: 2050, y: 378, groundY: GROUND_Y, timer: 1.1, period: 2.6, swell: 0 },
-    { x: 2630, y: 332, groundY: GROUND_Y, timer: 0.6, period: 2.3, swell: 0 },
-    { x: 2745, y: 356, groundY: GROUND_Y, timer: 1.8, period: 2.9, swell: 0 }
-  ].map(e => ({ ...e, x: e.x + OFF_ALLEY })),
-  ...[
-    { x: 960,  y: 298, groundY: GROUND_Y, timer: 0.9, period: 2.3, swell: 0 },
-    { x: 1470, y: 318, groundY: GROUND_Y, timer: 1.5, period: 2.8, swell: 0 }
-  ].map(e => ({ ...e, x: e.x + OFF_WELL }))
-];
-
-const SURFACE_TALISMANS = [
-  ...state.talismans,
-  { x: 1148 + OFF_ALLEY, y: 362, len: 42, w: 14, angle: 0, angVel: 0, phase: 1.2, isLantern: true },
-  { x: 2150 + OFF_ALLEY, y: 334, len: 34, w: 12, angle: 0, angVel: 0, phase: 2.4 }
-];
+const SURFACE_EMITTERS = [];
+const SURFACE_TALISMANS = [];
 
 export const ROOMS = [
   {
@@ -234,7 +203,7 @@ export const ROOMS = [
       { key: 'street2', x: OFF_ALLEY, w: 3210, yOff: -10 },
       { key: 'street3', x: OFF_WELL,  w: 1680, yOff: -12 }
     ],
-    lantern: { x: 1678, y: 380 },
+    lantern: { x: 1880, y: 380 },
     shrine: { x: 618 + OFF_WELL, y: GROUND_Y },
     wellDown: { x0: 755 + OFF_WELL, x1: 925 + OFF_WELL, y: GROUND_Y, targetRoom: 1 },
     sealedGate: { x: 1485 + OFF_WELL, y: 440 },
@@ -279,17 +248,14 @@ export const ROOMS = [
       }
     ],
     worldTargets: [
-      { id: 'r0_w1', x: 355,  y: GROUND_Y, w: 34, h: 210, mat: 'wood' },
-      { id: 'r0_w2', x: 525,  y: GROUND_Y, w: 34, h: 210, mat: 'wood' },
-      { id: 'r0_w3', x: 1678, y: GROUND_Y, w: 28, h: 195, mat: 'lantern' },
-      { id: 'r0_w4', x: 2050, y: GROUND_Y, w: 42, h: 190, mat: 'wood' },
-      { id: 'r0_w5', x: 3005, y: GROUND_Y, w: 44, h: 200, mat: 'wood' },
-      { id: 'r1_w1', x: 520  + OFF_ALLEY, y: GROUND_Y, w: 38, h: 200, mat: 'wood' },
-      { id: 'r1_w2', x: 1148 + OFF_ALLEY, y: GROUND_Y, w: 28, h: 190, mat: 'lantern' },
-      { id: 'r1_w3', x: 2020 + OFF_ALLEY, y: GROUND_Y, w: 40, h: 200, mat: 'wood' },
-      { id: 'r2_w1', x: 618  + OFF_WELL,  y: GROUND_Y, w: 56, h: 120, mat: 'stone' },
-      { id: 'r2_w2', x: 745  + OFF_WELL,  y: GROUND_Y, w: 30, h: 210, mat: 'wood' },
-      { id: 'r2_w3', x: 935  + OFF_WELL,  y: GROUND_Y, w: 30, h: 210, mat: 'wood' }
+      { id: 'r0_w1', x: 200,  y: GROUND_Y, w: 60, h: 240, mat: 'wood' },
+      { id: 'r0_w2', x: 520,  y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
+      { id: 'r0_w3', x: 1880, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
+      { id: 'r0_w4', x: 3440, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
+      { id: 'r1_w1', x: 4460, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
+      { id: 'r1_w2', x: 5340, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
+      { id: 'r2_w1', x: 618  + OFF_WELL,  y: GROUND_Y, w: 56, h: 150, mat: 'stone' },
+      { id: 'r2_w2', x: 840  + OFF_WELL,  y: GROUND_Y, w: 80, h: 210, mat: 'wood' }
     ],
     enemies: [
       createEnemy('r0_e1', 1020, GROUND_Y, 820,  1360, -1, 'inkHusk'),
@@ -303,7 +269,7 @@ export const ROOMS = [
     ]
   },
   {
-    // WORLD 1: SEAMLESS UNDERGROUND (Left Cavern 0..1680 | Well Cistern 1680..3360 | Locked Gate -> Boss Arena 3360..5040)
+    // WORLD 1: SEAMLESS UNDERGROUND (Left Cavern 0..1680 | Well Cistern 1680..3360 | Boss Arena 3360..5040)
     id: 1,
     name: 'หมู่บ้านจมหมึก',
     sub: 'UNDERGROUND CISTERN',
@@ -325,25 +291,16 @@ export const ROOMS = [
     exitLeft: null,
     exitRight: null,
     platforms: [
-      // Left Cavern (0..1680): winding climb to the Unlock Shrine Bell at (280, 312)
-      { x: 1210, y: 468, w: 175, mat: 'stone' },
-      { x: 965,  y: 382, w: 190, mat: 'stone' },
-      { x: 680,  y: 448, w: 180, mat: 'stone' },
-      { x: 460,  y: 382, w: 175, mat: 'stone' },
-      { x: 160,  y: 312, w: 250, mat: 'tile'  },
-      // Center Well Cistern (1680..3360)
-      ...[
-        { x: 148,  y: 348, w: 288, mat: 'tile'  },
-        { x: 565,  y: 468, w: 145, mat: 'stone' },
-        { x: 425,  y: 382, w: 175, mat: 'stone' },
-        { x: 300,  y: 308, w: 155, mat: 'stone' },
-        { x: 965,  y: 468, w: 155, mat: 'stone' },
-        { x: 1055, y: 382, w: 185, mat: 'stone' },
-        { x: 1210, y: 312, w: 175, mat: 'stone' }
-      ].map(p => ({ ...p, x: p.x + U_MID })),
-      // Boss Arena (3360..5040)
-      { x: 240  + U_BOSS, y: 420, w: 190, mat: 'stone' },
-      { x: 1250 + U_BOSS, y: 420, w: 190, mat: 'stone' }
+      // Left Cavern (0..1680): clean climbing path to Unlock Shrine Bell at (280, 312), strictly clear of u_bw_alcove(760) & u_bw_waterfall(1320)
+      { x: 1010, y: 446, w: 170, mat: 'stone' },
+      { x: 460,  y: 432, w: 170, mat: 'stone' },
+      { x: 170,  y: 312, w: 220, mat: 'stone' },
+      // Center Well Cistern (1680..3360): clean open bays flanking daylight Well Shaft(2520) & clear of u_bw_temple(2060) & u_boss_arch(3360)
+      { x: 1740, y: 442, w: 165, mat: 'stone' },
+      { x: 2740, y: 438, w: 165, mat: 'stone' },
+      // Boss Arena (3360..5040): symmetrical combat ledges clear of central temple
+      { x: 210  + U_BOSS, y: 424, w: 175, mat: 'stone' },
+      { x: 1295 + U_BOSS, y: 424, w: 175, mat: 'stone' }
     ],
     inkPuddles: [
       { x0: 360, x1: 520 },
@@ -357,10 +314,9 @@ export const ROOMS = [
       { id: 501, type: 'jar',    x: 1380, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
       { id: 502, type: 'crate',  x: 840,  y: GROUND_Y, w: 60, h: 64, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
       { id: 503, type: 'jar',    x: 420,  y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-      { id: 301, type: 'jar',    x: 520  + U_MID, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-      { id: 302, type: 'crate',  x: 626  + U_MID, y: 468,      w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-      { id: 303, type: 'jar',    x: 1044 + U_MID, y: 468,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-      { id: 304, type: 'barrel', x: 1162 + U_MID, y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
+      { id: 301, type: 'jar',    x: 2220, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+      { id: 302, type: 'crate',  x: 2820, y: GROUND_Y, w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
+      { id: 304, type: 'barrel', x: 3080, y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
       { id: 401, type: 'jar',    x: 210  + U_BOSS, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
       { id: 402, type: 'jar',    x: 1470 + U_BOSS, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
     ],

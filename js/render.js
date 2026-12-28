@@ -509,55 +509,59 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // ---- LAYER 3d-3: LOCKED UNDERGROUND BOSS GATE (SUMI-E CURSED INK SEAL BARRIER) ----
+  // ---- LAYER 3d-3: LOCKED UNDERGROUND BOSS GATE (CONFINED INSIDE STONE ARCHWAY!) ----
   if (rmDraw.lockedBossGate && !state.bossGateUnlocked) {
     const gx = rmDraw.lockedBossGate.x;
     if (gx > viewLeft - 140 && gx < viewRight + 140) {
       ctx.save();
       const pulse = 0.78 + Math.sin(state.elapsed * 3.4) * 0.22;
+      const archTop = GROUND_Y - 220; // strictly inside u_boss_arch opening!
 
-      // Soft dark ink-veil column concealing the sealed chamber
-      const veilG = ctx.createLinearGradient(gx - 58, 0, gx + 58, 0);
+      // Soft dark ink-veil strictly inside the stone archway opening
+      const veilG = ctx.createLinearGradient(gx - 46, 0, gx + 46, 0);
       veilG.addColorStop(0.0, 'rgba(6, 5, 6, 0)');
-      veilG.addColorStop(0.32, 'rgba(8, 6, 7, 0.74)');
-      veilG.addColorStop(0.50, 'rgba(18, 8, 10, 0.88)');
-      veilG.addColorStop(0.68, 'rgba(8, 6, 7, 0.74)');
+      veilG.addColorStop(0.32, 'rgba(10, 6, 8, 0.72)');
+      veilG.addColorStop(0.50, 'rgba(28, 8, 10, 0.85)');
+      veilG.addColorStop(0.68, 'rgba(10, 6, 8, 0.72)');
       veilG.addColorStop(1.0, 'rgba(6, 5, 6, 0)');
       ctx.fillStyle = veilG;
-      ctx.fillRect(gx - 58, 120, 116, GROUND_Y - 120);
+      ctx.beginPath();
+      ctx.ellipse(gx, GROUND_Y - 110, 44, 114, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Organic flowing Sumi-e brush-stroke ink tendrils stretching floor to ceiling
+      // Organic flowing Sumi-e crimson & black ink tendrils inside the arch
       for (let t = -2; t <= 2; t++) {
-        const baseX = gx + t * 14;
-        const sway = Math.sin(state.elapsed * 2.2 + t * 1.3) * 6;
-        ctx.strokeStyle = t === 0 ? `rgba(185, 28, 28, ${(0.72 * pulse).toFixed(2)})` : 'rgba(12, 10, 11, 0.92)';
-        ctx.lineWidth = t === 0 ? 4.5 : (5.5 - Math.abs(t) * 0.9);
+        const baseX = gx + t * 13;
+        const sway = Math.sin(state.elapsed * 2.2 + t * 1.3) * 5;
+        ctx.strokeStyle = t === 0 ? `rgba(205, 32, 32, ${(0.82 * pulse).toFixed(2)})` : 'rgba(14, 10, 11, 0.90)';
+        ctx.lineWidth = t === 0 ? 4.0 : (4.8 - Math.abs(t) * 0.8);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(baseX, 130);
+        ctx.moveTo(baseX, archTop + Math.abs(t) * 14);
         ctx.bezierCurveTo(
-          baseX + sway * 1.4, 260,
-          baseX - sway * 1.4, 420,
-          baseX + sway * 0.5, GROUND_Y + 2
+          baseX + sway * 1.3, archTop + 75,
+          baseX - sway * 1.3, GROUND_Y - 75,
+          baseX + sway * 0.4, GROUND_Y + 2
         );
         ctx.stroke();
       }
 
       // Crimson seal aura + hand-drawn Crimson Ink Seal emblem (z1_relic_seal.webp)
-      const glow = ctx.createRadialGradient(gx, 368, 8, gx, 368, 76);
+      const sealY = GROUND_Y - 122;
+      const glow = ctx.createRadialGradient(gx, sealY, 8, gx, sealY, 64);
       glow.addColorStop(0.0, `rgba(220, 38, 38, ${(0.52 * pulse).toFixed(2)})`);
       glow.addColorStop(0.55, `rgba(185, 28, 28, ${(0.20 * pulse).toFixed(2)})`);
       glow.addColorStop(1.0, 'rgba(185, 28, 28, 0)');
       ctx.globalCompositeOperation = 'screen';
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(gx, 368, 76, 0, Math.PI * 2);
+      ctx.arc(gx, sealY, 64, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
 
       if (env.relicSeal && env.relicSeal.ready) {
-        const sz = 66 + Math.sin(state.elapsed * 3.4) * 3;
-        ctx.translate(gx, 368);
+        const sz = 60 + Math.sin(state.elapsed * 3.4) * 3;
+        ctx.translate(gx, sealY);
         ctx.rotate(Math.sin(state.elapsed * 1.5) * 0.05);
         ctx.drawImage(env.relicSeal.img, -sz / 2, -sz / 2, sz, sz);
       }
