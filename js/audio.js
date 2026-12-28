@@ -136,7 +136,21 @@ export function playShardChime(step = 0) {
   osc.stop(now + 0.36); over.stop(now + 0.36);
 }
 let iosUnlocked = false;
+let silentAudioEl = null;
 export function unlockAudio() {
+  // iOS 17+ Safari: switch audioSession to 'playback' so game sound works even when hardware Silent switch is ON!
+  if (typeof navigator !== 'undefined' && navigator.audioSession) {
+    try { navigator.audioSession.type = 'playback'; } catch (_) {}
+  }
+  if (!silentAudioEl) {
+    try {
+      silentAudioEl = document.createElement('audio');
+      silentAudioEl.setAttribute('playsinline', '');
+      // 1-frame silent WAV data URI to wake up iOS media audio channel
+      silentAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      silentAudioEl.volume = 0.01;
+    } catch (_) {}
+  }
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
@@ -144,6 +158,10 @@ export function unlockAudio() {
   if (!audioCtx) return;
   if (!iosUnlocked) {
     try {
+      if (silentAudioEl) {
+        const pr = silentAudioEl.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
       const b = audioCtx.createBuffer(1, 1, 22050);
       const s = audioCtx.createBufferSource();
       s.buffer = b;
@@ -553,4 +571,96 @@ export function playEnemyHitSfx(isKill = false) {
     ring.start(now);
     ring.stop(now + 0.28);
   }
+}
+
+// Tactile world architecture clank (slashing wooden pillars, stone shrines, metal lanterns)
+export function playWorldClankSfx(mat = 'wood') {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  if (mat === 'metal' || mat === 'lantern') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1180 + Math.random() * 180, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  } else if (mat === 'stone') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420 + Math.random() * 80, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+  } else {
+    // Hollow wood thud
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240 + Math.random() * 50, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.10);
+    g.gain.setValueAtTime(0.20, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  }
+  osc.connect(g).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+// Delicate jade/metal clink when Spirit Shards bounce on stone/wood
+export function playShardBounceSfx() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'sine';
+  const f = 1450 + Math.random() * 480;
+  osc.frequency.setValueAtTime(f, now);
+  osc.frequency.exponentialRampToValueAtTime(f * 0.78, now + 0.06);
+  g.gain.setValueAtTime(0.065, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+  osc.connect(g).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.08);
+}
+
+// Mini-boss menacing ink roar
+export function playBossRoarSfx() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc.frequency.setValueAtTime(135, now);
+  osc.frequency.exponentialRampToValueAtTime(52, now + 0.65);
+  osc2.frequency.setValueAtTime(210, now);
+  osc2.frequency.exponentialRampToValueAtTime(68, now + 0.65);
+  const flt = audioCtx.createBiquadFilter();
+  flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(720, now);
+  flt.frequency.exponentialRampToValueAtTime(180, now + 0.65);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.24, now + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+  osc.connect(flt); osc2.connect(flt);
+  flt.connect(g).connect(audioCtx.destination);
+  osc.start(now); osc2.start(now);
+  osc.stop(now + 0.75); osc2.stop(now + 0.75);
+}
+
+// Shop purchase bell chime
+export function playShopBuySfx() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, now + idx * 0.055);
+    g.gain.setValueAtTime(0.001, now + idx * 0.055);
+    g.gain.linearRampToValueAtTime(0.11, now + idx * 0.055 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.32);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now + idx * 0.055);
+    osc.stop(now + idx * 0.055 + 0.34);
+  });
 }

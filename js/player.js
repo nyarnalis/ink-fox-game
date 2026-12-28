@@ -11,7 +11,7 @@ import {
   unlockAudio, playShardChime, playFootstep, playGrassCutSfx,
   playInkDripSfx, playPogoSfx, playSkidSfx, playJumpSfx,
   playLandSfx, playBumpSfx, playInkSlashSfx, playBreakSfx, playDashSfx,
-  playFoxVoice
+  playFoxVoice, playWorldClankSfx, playShardBounceSfx
 } from './audio.js';
 import {
   spawnVfx, addShake, spawnFootDust, spawnBurstDust,
@@ -27,23 +27,21 @@ export function triggerHeal() {
   const h = state.hero;
   if (h.healTimer > 0 || h.hurtTimer > 0 || h.deathTimer > 0 || h.dashTimer > 0) return;
   if (h.ink < 30 || h.hp >= h.maxHp) return;
-  h.ink = Math.max(0, h.ink - 30);
-  h.inkPulse = 1.0;
   h.healTimer = h.healDuration;
+  h.healPending = true;
   h.vx = 0;
   h.vy = 0;
   h.diveActive = false;
   h.flipTimer = 0; h.flipUsedThisFall = false;
-  h.hp = Math.min(h.maxHp, h.hp + 1);
-  playShardChime(5);
   playFoxVoice('heal');
-  spawnVfx('pogoRing', h.x, h.y - 52, { scale0: 0.4, scale1: 1.15, dur: 0.38 });
+  spawnVfx('pogoRing', h.x, h.y - 52, { scale0: 1.15, scale1: 0.35, dur: 0.55 });
 }
 
 export function triggerHurt(knockDir = -1) {
   const h = state.hero;
   if (h.hurtTimer > 0 || h.deathTimer > 0) return;
   h.healTimer = 0;
+  h.healPending = false;
   h.diveActive = false;
   h.dashTimer = 0;
   h.flipTimer = 0; h.flipUsedThisFall = false;
@@ -371,9 +369,41 @@ export function checkPropHits() {
       }
     }
   }
+  // Tactile non-destructible world architecture (pillars, beams, shrines, lantern posts)
+  const rmW = currentRoom();
+  if (rmW.worldTargets) {
+    for (const wt of rmW.worldTargets) {
+      if (h.attackHitIds.has(wt.id)) continue;
+      const wx0 = wt.x - wt.w * 0.5, wx1 = wt.x + wt.w * 0.5;
+      const wy0 = wt.y - wt.h, wy1 = wt.y;
+      if (hx1 >= wx0 && hx0 <= wx1 && hy1 >= wy0 && hy0 <= wy1) {
+        h.attackHitIds.add(wt.id);
+        const hitX = Math.max(wx0, Math.min(wx1, h.x + h.facing * 42));
+        const hitY = Math.max(wy0 + 20, Math.min(wy1 - 18, h.y - 54));
+        playWorldClankSfx(wt.mat || 'wood');
+        addShake(2.2, 0.06);
+        spawnVfx('hitStar', hitX, hitY, {
+          rot: (Math.random() - 0.5) * 0.9,
+          scale0: 0.30,
+          scale1: 0.68,
+          dur: 0.15
+        });
+        spawnBurstDust(hitX, 4, hitY + 8);
+        if (h.onGround) h.vx -= h.facing * 55;
+        // Swing any nearby hanging lanterns/talismans!
+        for (const tl of state.talismans) {
+          if (Math.abs(tl.x - wt.x) < 120) tl.angVel += h.facing * 4.5;
+        }
+      }
+    }
+  }
 }
 
 export function update(dt) {
+  if (state.dialogue || state.shopOpen || state.mapOpen) {
+    state.elapsed += dt;
+    return;
+  }
   if (state.transition) {
     const tr = state.transition;
     tr.timer += dt;
@@ -520,7 +550,20 @@ export function update(dt) {
     h.attackBuffer = 0;
     h.vx = 0;
     h.vy = 0;
+    if (Math.random() < 0.35) {
+      const ang = Math.random() * Math.PI * 2;
+      spawnInkDroplets(h.x + Math.cos(ang) * 42, h.y - 52 + Math.sin(ang) * 32, ang + Math.PI, 0.35, 1, 50, 95);
+    }
     if (h.healTimer === 0) {
+      if (h.healPending && h.ink >= 30 && h.hp < h.maxHp) {
+        h.ink = Math.max(0, h.ink - 30);
+        h.inkPulse = 1.0;
+        h.hp = Math.min(h.maxHp, h.hp + 1);
+        playShardChime(5);
+        spawnVfx('pogoRing', h.x, h.y - 52, { scale0: 0.35, scale1: 1.35, dur: 0.42 });
+        addShake(3.2, 0.08);
+      }
+      h.healPending = false;
       h.anim = h.onGround ? 'idle' : 'jump';
       h.frame = h.onGround ? 0 : 14;
     }
@@ -1071,38 +1114,85 @@ export function update(dt) {
     state.vfx[i].life -= dt;
     if (state.vfx[i].life <= 0) state.vfx.splice(i, 1);
   }
-  // Collectible Spirit Shards (arc bounce -> magnetic pull into hero!)
+  // Collectible Spirit Shards (realistic gravity + bounce + momentum roll! Magnet pull ONLY with Jade Magnet Charm!)
   if (h.shardPulse > 0) h.shardPulse = Math.max(0, h.shardPulse - dt * 3.8);
   for (let i = state.shards.length - 1; i >= 0; i--) {
     const sh = state.shards[i];
-    sh.age += dt;
-    if (sh.age < sh.delay) {
-      sh.vy += 1180 * dt;
-      sh.x += sh.vx * dt;
-      sh.y += sh.vy * dt;
-      const shFloor = (sh.floorY || GROUND_Y) - 10;
-      if (sh.y >= shFloor) {
-        sh.y = shFloor;
-        sh.vy = -Math.abs(sh.vy) * 0.42;
-        sh.vx *= 0.72;
-      }
-    } else {
-      const tx = h.x, ty = h.y - 56;
+    sh.age = (sh.age || 0) + dt;
+    const prevY = sh.y;
+
+    if (state.upgrades.magnetCharm && sh.age > 0.35) {
+      const tx = h.x, ty = h.y - 52;
       const dx = tx - sh.x, dy = ty - sh.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const pull = Math.min(920, 420 + (sh.age - sh.delay) * 1100);
-      sh.vx = (dx / dist) * pull;
-      sh.vy = (dy / dist) * pull;
-      sh.x += sh.vx * dt;
-      sh.y += sh.vy * dt;
-      if (dist < 28) {
-        h.shards += 1;
-        h.shardPulse = 1.0;
-        playShardChime(h.shards);
-        state.shards.splice(i, 1);
-        continue;
+      if (dist < 240) {
+        const pull = Math.min(780, 340 + (240 - dist) * 2.2);
+        sh.vx += ((dx / dist) * pull - sh.vx) * Math.min(1, dt * 8);
+        sh.vy += ((dy / dist) * pull - sh.vy) * Math.min(1, dt * 8);
+        sh.grounded = false;
       }
     }
+
+    if (!sh.grounded) {
+      sh.vy = Math.min(980, sh.vy + 1240 * dt);
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.rot += sh.vx * dt * 0.032;
+      const surfY = sh.vy >= 0 ? findSurfaceBelow(sh.x, prevY, sh.y + 10) : null;
+      const floorLimit = surfY !== null ? (surfY - 10) : ((sh.floorY || GROUND_Y) - 10);
+      if (sh.y >= floorLimit) {
+        sh.y = floorLimit;
+        if (Math.abs(sh.vy) > 95) {
+          sh.vy = -Math.abs(sh.vy) * 0.44;
+          sh.vx *= 0.78;
+          sh.bounces = (sh.bounces || 0) + 1;
+          if (sh.bounces <= 2) playShardBounceSfx();
+        } else {
+          sh.vy = 0;
+          sh.grounded = true;
+        }
+      }
+    } else {
+      // Roll along the stone/wood surface with realistic friction!
+      sh.x += sh.vx * dt;
+      sh.rot += sh.vx * dt * 0.045;
+      sh.vx *= Math.pow(0.18, dt);
+      if (Math.abs(sh.vx) < 6) sh.vx = 0;
+      if (!hasSupportAt(sh.x, sh.y + 10)) {
+        sh.grounded = false;
+      }
+    }
+    sh.x = Math.max(ARENA_LEFT - 20, Math.min(state.arenaRight + 20, sh.x));
+
+    // Walk/jump over shard to collect!
+    const distToHero = Math.hypot(h.x - sh.x, (h.y - 42) - sh.y);
+    if (sh.age > 0.14 && distToHero < 42) {
+      h.shards += 1;
+      h.shardPulse = 1.0;
+      playShardChime(h.shards);
+      state.shards.splice(i, 1);
+      continue;
+    }
+  }
+
+  // Contextual Interact Target Detection (NPC -> Shrine -> Well Down -> Well Up)
+  state.nearInteract = null;
+  if (rm.npcs) {
+    for (const npc of rm.npcs) {
+      if (Math.abs(h.x - npc.x) < 86 && Math.abs(h.y - npc.y) < 42) {
+        state.nearInteract = { kind: 'npc', npc, label: npc.hasShop ? 'คุย / ร้านค้า' : 'คุย' };
+        break;
+      }
+    }
+  }
+  if (!state.nearInteract && rm.shrine && Math.abs(h.x - rm.shrine.x) < 68 && Math.abs(h.y - rm.shrine.y) < 30) {
+    state.nearInteract = { kind: 'shrine', label: 'พัก / เซฟ' };
+  }
+  if (!state.nearInteract && rm.wellDown && h.x >= rm.wellDown.x0 && h.x <= rm.wellDown.x1 && Math.abs(h.y - rm.wellDown.y) < 22) {
+    state.nearInteract = { kind: 'wellDown', label: 'ลงบ่อน้ำ' };
+  }
+  if (!state.nearInteract && rm.wellUp && h.x >= rm.wellUp.x0 && h.x <= rm.wellUp.x1 && Math.abs(h.y - rm.wellUp.y) < 32) {
+    state.nearInteract = { kind: 'wellUp', label: 'ขึ้นบ่อน้ำ' };
   }
   for (let i = state.ripples.length - 1; i >= 0; i--) {
     const rp = state.ripples[i];

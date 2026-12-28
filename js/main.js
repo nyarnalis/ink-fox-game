@@ -6,6 +6,7 @@ import { unlockAudio } from './audio.js';
 import { initEmbers } from './vfx.js';
 import { ROOMS } from './rooms.js';
 import { loadProgress } from './enemies.js';
+import { bindOverlayUI, toggleMiniMap, triggerContextualInteract, closeDialogue, closeShop } from './ui.js';
 import {
   requestJumpPress, requestJumpRelease,
   requestAttackPress, requestDashPress,
@@ -41,6 +42,7 @@ function resize() {
 
 let physicsAccum = 0;
 let healBtnEl = null;
+let interactBtnEl = null;
 function loop(now) {
   syncCanvasSize(false);
   const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
@@ -56,6 +58,10 @@ function loop(now) {
   if (healBtnEl) {
     const canHeal = state.hero.ink >= 30 && state.hero.hp < state.hero.maxHp && state.hero.deathTimer <= 0;
     healBtnEl.classList.toggle('heal-ready', canHeal);
+  }
+  if (!interactBtnEl) interactBtnEl = document.getElementById('btn-interact');
+  if (interactBtnEl) {
+    interactBtnEl.classList.toggle('visible', !!state.nearInteract && !state.dialogue && !state.shopOpen && !state.mapOpen);
   }
   render(ctx);
   state.rafId = requestAnimationFrame(loop);
@@ -75,11 +81,32 @@ function bindEvents() {
     new ResizeObserver(() => resize()).observe(appEl);
   }
   window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('touchend', unlockAudio, { passive: true });
   window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('click', unlockAudio, { passive: true });
 
   // Keyboard support (desktop fallback)
   window.addEventListener('keydown', e => {
     unlockAudio();
+    if (e.code === 'KeyM' || e.code === 'Tab') {
+      e.preventDefault();
+      toggleMiniMap();
+      return;
+    }
+    if (e.code === 'Escape') {
+      if (state.mapOpen) state.mapOpen = false;
+      if (state.shopOpen) closeShop();
+      if (state.dialogue) closeDialogue();
+      return;
+    }
+    if ((e.code === 'KeyF' || e.code === 'Enter') && !e.repeat) {
+      if (state.nearInteract || state.dialogue) {
+        e.preventDefault();
+        triggerContextualInteract();
+        return;
+      }
+    }
+    if (state.dialogue || state.shopOpen || state.mapOpen) return;
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
       requestJumpPress();
@@ -233,9 +260,44 @@ function bindEvents() {
     healBtn.addEventListener('pointercancel', hUp);
     healBtn.addEventListener('pointerleave', hUp);
   }
+
+  // Contextual Interact Button (NPC / Shrine / Well)
+  const iBtn = document.getElementById('btn-interact');
+  if (iBtn) {
+    iBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      unlockAudio();
+      iBtn.classList.add('active');
+      triggerContextualInteract();
+    });
+    const iUp = e => { e.preventDefault(); iBtn.classList.remove('active'); };
+    iBtn.addEventListener('pointerup', iUp);
+    iBtn.addEventListener('pointercancel', iUp);
+    iBtn.addEventListener('pointerleave', iUp);
+  }
+
+  // Top-Right Mini-Map Button
+  const mBtn = document.getElementById('btn-map');
+  if (mBtn) {
+    mBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      unlockAudio();
+      mBtn.classList.add('active');
+      toggleMiniMap();
+    });
+    const mUp = e => { e.preventDefault(); mBtn.classList.remove('active'); };
+    mBtn.addEventListener('pointerup', mUp);
+    mBtn.addEventListener('pointercancel', mUp);
+    mBtn.addEventListener('pointerleave', mUp);
+  }
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
+  unlockAudio();
+  if (state.mapOpen) {
+    state.mapOpen = false;
+    return;
+  }
   const rect = canvas.getBoundingClientRect();
   const px = ev.clientX - rect.left;
   const py = ev.clientY - rect.top;
@@ -244,7 +306,6 @@ canvas.addEventListener('pointerdown', (ev) => {
   const hudY = isCompact ? 14 : 18;
   const vSize = isCompact ? 54 : 64;
   if (Math.hypot(px - (hudX + vSize / 2), py - (hudY + vSize / 2)) <= vSize * 0.65) {
-    unlockAudio();
     triggerHeal();
   }
 });
@@ -255,6 +316,7 @@ function startGame() {
   state.enemies = ROOMS[0].enemies || [];
   initEmbers();
   bindEvents();
+  bindOverlayUI();
   resize();
   if (state.rafId) cancelAnimationFrame(state.rafId);
   state.lastTime = performance.now();

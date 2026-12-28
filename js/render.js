@@ -452,44 +452,78 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // ---- LAYER 3d: CRIMSON INK SEAL RELIC (Room 3 collectible) ----
+  // ---- LAYER 3d: NPCs (Wandering Pilgrim & Shrine Keeper) ----
   const rmDraw = currentRoom();
-  if (rmDraw.relic && !state.hasCrimsonSeal && env.relicSeal.ready) {
+  if (rmDraw.npcs && rmDraw.npcs.length > 0) {
+    for (const npc of rmDraw.npcs) {
+      const sp = env[npc.spriteKey];
+      if (!sp || !sp.ready) continue;
+      const breathe = 1 + Math.sin(state.elapsed * 2.2 + npc.x) * 0.018;
+      const nH = npc.id === 'shrine_keeper' ? 124 : 132;
+      const nW = nH * (sp.w / sp.h);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(npc.x, npc.y + 2, nW * 0.36, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(npc.x, npc.y + 2);
+      ctx.scale(npc.facing, breathe);
+      ctx.drawImage(sp.img, -nW / 2, -nH, nW, nH);
+      ctx.restore();
+
+      // Subtle floating Thai prompt when hero stands near NPC
+      if (state.nearInteract && state.nearInteract.kind === 'npc' && state.nearInteract.npc.id === npc.id) {
+        const py = npc.y - nH - 14 + Math.sin(state.elapsed * 4) * 3;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = "600 12px 'Noto Serif Thai', sans-serif";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(10, 8, 8, 0.9)';
+        ctx.strokeText(state.nearInteract.label, npc.x, py);
+        ctx.fillStyle = '#f8e6ce';
+        ctx.fillText(state.nearInteract.label, npc.x, py);
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---- LAYER 3e: CRIMSON INK SEAL RELIC (appears in Room 4 after defeating Mini-Boss!) ----
+  if (rmDraw.relic && !state.hasCrimsonSeal && (rmDraw.id !== 4 || state.bossDefeated) && env.relicSeal.ready) {
     const rx = rmDraw.relic.x;
     const ry = rmDraw.relic.y - 46 + Math.sin(state.elapsed * 3.2) * 7;
     ctx.save();
-    const glow = ctx.createRadialGradient(rx, ry, 6, rx, ry, 58);
-    glow.addColorStop(0.0, 'rgba(220, 38, 38, 0.36)');
-    glow.addColorStop(0.55, 'rgba(248, 113, 113, 0.14)');
+    const glow = ctx.createRadialGradient(rx, ry, 6, rx, ry, 64);
+    glow.addColorStop(0.0, 'rgba(220, 38, 38, 0.42)');
+    glow.addColorStop(0.55, 'rgba(248, 113, 113, 0.16)');
     glow.addColorStop(1.0, 'rgba(220, 38, 38, 0)');
     ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(rx, ry, 58, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 64, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
     ctx.translate(rx, ry);
     ctx.rotate(Math.sin(state.elapsed * 1.8) * 0.08);
-    ctx.drawImage(env.relicSeal.img, -34, -34, 68, 68);
+    ctx.drawImage(env.relicSeal.img, -36, -36, 72, 72);
     ctx.restore();
   }
 
-  // ---- LAYER 3e: INK-CORRUPTED ENEMIES (Ink Husk) ----
-  if (sheets.inkHusk.ready && state.enemies && state.enemies.length > 0) {
-    const eCfg = sheets.inkHusk;
+  // ---- LAYER 3f: INK-CORRUPTED ENEMIES (Ink Husk, Lantern Wisp, Ink Crawler) ----
+  if (state.enemies && state.enemies.length > 0) {
     for (const en of state.enemies) {
       if (en.dead) continue;
-      if (en.x < viewLeft - 140 || en.x > viewRight + 140) continue;
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
-      ctx.beginPath();
-      ctx.ellipse(en.x, en.y + 2, 26, 5.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (en.x < viewLeft - 150 || en.x > viewRight + 150) continue;
+      const eCfg = en.type === 'lanternWisp' ? sheets.lanternWisp : (en.type === 'inkCrawler' ? sheets.inkCrawler : sheets.inkHusk);
+      if (!eCfg || !eCfg.ready) continue;
 
-      // Choose cell frame: 0=idle, 1=walk, 2=lunge swipe, 3=hurt
-      let ef = 0;
-      let bobY = 0;
-      let shakeX = 0;
+      if (en.type !== 'lanternWisp') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
+        ctx.beginPath();
+        ctx.ellipse(en.x, en.y + 2, en.type === 'inkCrawler' ? 32 : 26, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      let ef = 0, bobY = 0, shakeX = 0;
       if (en.ai === 'hurt' || en.hitTimer > 0) {
         ef = 3;
         shakeX = Math.sin(state.elapsed * 65) * 3.5;
@@ -497,13 +531,13 @@ export function render(ctx) {
         ef = 2;
       } else if (en.ai === 'telegraph') {
         ef = 0;
-        shakeX = Math.sin(state.elapsed * 55) * 2.8;
+        shakeX = Math.sin(state.elapsed * 55) * 3.0;
       } else if (en.ai === 'patrol') {
         ef = Math.floor(en.walkPhase) % 2;
-        bobY = Math.abs(Math.sin(en.walkPhase * Math.PI * 0.5)) * -3.5;
+        if (en.type !== 'lanternWisp') bobY = Math.abs(Math.sin(en.walkPhase * Math.PI * 0.5)) * -3.5;
       }
 
-      const dH = 128;
+      const dH = en.type === 'lanternWisp' ? 114 : (en.type === 'inkCrawler' ? 84 : 128);
       const dW = dH * (eCfg.cw / eCfg.ch);
       const col = ef % eCfg.cols;
       const row = Math.floor(ef / eCfg.cols);
@@ -515,15 +549,86 @@ export function render(ctx) {
       if (en.hitTimer > 0) {
         ctx.filter = 'brightness(1.85)';
       } else if (en.ai === 'telegraph') {
-        ctx.filter = 'drop-shadow(0 0 8px rgba(220, 38, 38, 0.85))';
+        ctx.filter = 'drop-shadow(0 0 10px rgba(220, 38, 38, 0.92))';
       }
+      const drawY = en.type === 'lanternWisp' ? (-dH * 0.5) : (-dH + padPx);
       ctx.drawImage(
         eCfg.img,
         col * eCfg.cw, row * eCfg.ch, eCfg.cw, eCfg.ch,
-        -dW * eCfg.anchorX, -dH + padPx, dW, dH
+        -dW * eCfg.anchorX, drawY, dW, dH
       );
       ctx.restore();
     }
+  }
+
+  // ---- LAYER 3g: ZONE 1 MINI-BOSS (THE DROWNED WARDEN) ----
+  const boss = state.boss;
+  if (boss && !boss.dead && sheets.drownedWarden.ready) {
+    const bCfg = sheets.drownedWarden;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
+    ctx.beginPath();
+    ctx.ellipse(boss.x, GROUND_Y + 2, 54, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    let bf = 0, shakeX = 0, bobY = 0;
+    if (boss.ai === 'stagger' || boss.hitTimer > 0) {
+      bf = 3;
+      shakeX = Math.sin(state.elapsed * 65) * 4.5;
+    } else if (boss.ai === 'cleave' || boss.ai === 'thrust') {
+      bf = 1;
+    } else if (boss.ai === 'leap_air' || boss.ai === 'slam_recover') {
+      bf = 2;
+    } else if (boss.ai.startsWith('telegraph')) {
+      bf = 0;
+      shakeX = Math.sin(state.elapsed * 60) * 4.0;
+    } else {
+      bf = 0;
+      bobY = Math.sin(boss.walkPhase) * -4;
+    }
+
+    const dH = 216;
+    const dW = dH * (bCfg.cw / bCfg.ch);
+    const col = bf % bCfg.cols;
+    const row = Math.floor(bf / bCfg.cols);
+    const padPx = bCfg.footPad * (dH / bCfg.ch);
+
+    ctx.save();
+    ctx.translate(boss.x + shakeX, boss.y + bobY);
+    ctx.scale(boss.facing, 1);
+    if (boss.hitTimer > 0) {
+      ctx.filter = 'brightness(1.95)';
+    } else if (boss.ai.startsWith('telegraph') || boss.phase === 2) {
+      ctx.filter = boss.ai.startsWith('telegraph')
+        ? 'drop-shadow(0 0 14px rgba(220, 38, 38, 0.95))'
+        : 'drop-shadow(0 0 8px rgba(185, 28, 28, 0.6))';
+    }
+    ctx.drawImage(
+      bCfg.img,
+      col * bCfg.cw, row * bCfg.ch, bCfg.cw, bCfg.ch,
+      -dW * bCfg.anchorX, -dH + padPx, dW, dH
+    );
+    ctx.restore();
+  }
+
+  // ---- LAYER 3h: ENEMY INK PROJECTILES & BOSS SHOCKWAVES ----
+  for (const pr of state.enemyProjectiles) {
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    if (pr.kind === 'wave' && env.fxInkSplash.ready) {
+      ctx.scale(pr.vx >= 0 ? 1 : -1, 1);
+      ctx.drawImage(env.fxInkSplash.img, -36, -54, 72, 68);
+    } else {
+      ctx.fillStyle = '#090707';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = 'rgba(220, 38, 38, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   if (drawCfg.ready) {
@@ -1004,6 +1109,102 @@ export function render(ctx) {
   vig.addColorStop(1, 'rgba(10, 8, 7, 0.58)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, state.vw, state.vh);
+
+  // ---- SILKSONG-STYLE MINI-BOSS HEALTH BAR (BOTTOM-CENTER) ----
+  if (state.boss && state.boss.active && !state.boss.dead) {
+    const b = state.boss;
+    const bw = Math.min(state.vw * 0.56, 420);
+    const bh = 10;
+    const bx = (state.vw - bw) / 2;
+    const by = state.vh - 34;
+    const pct = Math.max(0, b.hp / b.maxHp);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = "400 15px 'Chonburi', 'Noto Serif Thai', Georgia, serif";
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(10, 8, 8, 0.92)';
+    ctx.strokeText(b.name, state.vw / 2, by - 10);
+    ctx.fillStyle = '#f6e7d4';
+    ctx.fillText(b.name, state.vw / 2, by - 10);
+
+    // Ink-wash bar trough + crimson HP fill
+    ctx.fillStyle = 'rgba(12, 10, 10, 0.84)';
+    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+    const fillG = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    fillG.addColorStop(0, '#7f1d1d');
+    fillG.addColorStop(0.6, '#dc2626');
+    fillG.addColorStop(1, '#f87171');
+    ctx.fillStyle = fillG;
+    ctx.fillRect(bx, by, bw * pct, bh);
+    ctx.strokeStyle = 'rgba(235, 220, 200, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
+    ctx.restore();
+  }
+
+  // ---- SUMI-E 5-ROOM ZONE 1 MINI-MAP OVERLAY ("หมู่บ้านจมหมึก") ----
+  if (state.mapOpen) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 5, 5, 0.72)';
+    ctx.fillRect(0, 0, state.vw, state.vh);
+
+    const mw = Math.min(state.vw * 0.88, 560);
+    const mh = Math.min(state.vh * 0.78, 300);
+    const mx = (state.vw - mw) / 2;
+    const my = (state.vh - mh) / 2;
+    if (env.uiDialogueFrame.ready) {
+      ctx.drawImage(env.uiDialogueFrame.img, mx, my, mw, mh);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = "400 20px 'Chonburi', 'Noto Serif Thai', Georgia, serif";
+    ctx.fillStyle = '#f6e8d4';
+    ctx.fillText('แผนที่: หมู่บ้านจมหมึก', state.vw / 2, my + 48);
+
+    // 5-room interconnected layout (3 surface rooms + 2 underground rooms)
+    const nodes = [
+      { id: 0, name: 'ชานเมืองร้าง',      x: mx + mw * 0.21, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
+      { id: 1, name: 'ตรอกบ้านร้าง',      x: mx + mw * 0.43, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
+      { id: 2, name: 'ลานบ่อน้ำ (Hub)',   x: mx + mw * 0.65, y: my + mh * 0.44, w: mw * 0.17, h: 36 },
+      { id: 3, name: 'โถงบ่อน้ำใต้ดิน',   x: mx + mw * 0.65, y: my + mh * 0.68, w: mw * 0.17, h: 36 },
+      { id: 4, name: 'โถงศาล (บอส)',     x: mx + mw * 0.83, y: my + mh * 0.68, w: mw * 0.15, h: 36 }
+    ];
+    // Connections
+    ctx.strokeStyle = 'rgba(220, 200, 175, 0.52)';
+    ctx.lineWidth = 2.4;
+    const links = [[0, 1], [1, 2], [2, 3], [3, 4]];
+    for (const [a, b] of links) {
+      ctx.beginPath();
+      ctx.moveTo(nodes[a].x, nodes[a].y);
+      ctx.lineTo(nodes[b].x, nodes[b].y);
+      ctx.stroke();
+    }
+
+    for (const nd of nodes) {
+      const visited = state.visitedRooms.includes(nd.id);
+      const isCur = state.roomId === nd.id;
+      ctx.save();
+      ctx.fillStyle = isCur ? 'rgba(153, 27, 27, 0.72)' : (visited ? 'rgba(38, 34, 32, 0.88)' : 'rgba(16, 14, 14, 0.65)');
+      ctx.strokeStyle = isCur ? '#fca5a5' : (visited ? 'rgba(230, 214, 192, 0.72)' : 'rgba(140, 130, 120, 0.35)');
+      ctx.lineWidth = isCur ? 2.2 : 1.4;
+      ctx.fillRect(nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
+      ctx.strokeRect(nd.x - nd.w / 2, nd.y - nd.h / 2, nd.w, nd.h);
+      ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
+      ctx.fillStyle = visited ? '#f6efe4' : 'rgba(180, 170, 160, 0.48)';
+      ctx.fillText(visited ? nd.name : '???', nd.x, nd.y + 4);
+      if (isCur && env.hudFoxFull.ready) {
+        const pulse = 1 + Math.sin(state.elapsed * 6) * 0.12;
+        const fSz = 22 * pulse;
+        ctx.drawImage(env.hudFoxFull.img, nd.x - fSz / 2, nd.y - nd.h / 2 - fSz * 0.7, fSz, fSz);
+      }
+      ctx.restore();
+    }
+
+    ctx.font = "500 11px 'Noto Serif Thai', sans-serif";
+    ctx.fillStyle = 'rgba(235, 220, 200, 0.78)';
+    ctx.fillText('แตะที่ใดก็ได้เพื่อปิดแผนที่', state.vw / 2, my + mh - 24);
+    ctx.restore();
+  }
 
   // Crisp Silksong Hit / Kill Impact Flash
   if (state.impactFlash > 0) {

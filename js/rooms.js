@@ -5,7 +5,7 @@ import {
   state, VIEW_W, WORLD_H, GROUND_Y,
   INITIAL_PLATFORMS, INITIAL_INK_PUDDLES
 } from './config.js';
-import { createEnemy } from './enemies.js';
+import { createEnemy, createDrownedWarden } from './enemies.js';
 
 export function isInInkPuddle(x, y) {
   if (Math.abs(y - GROUND_Y) > 12) return false;
@@ -115,10 +115,33 @@ export const ROOMS = [
     grass: state.grass,
     inkEmitters: state.inkEmitters,
     talismans: state.talismans,
+    npcs: [
+      {
+        id: 'pilgrim',
+        name: 'นักเดินทางหน้ากากแตก',
+        spriteKey: 'npcPilgrim',
+        x: 590,
+        y: GROUND_Y,
+        facing: 1,
+        hasShop: false,
+        lines: [
+          'เจ้าจิ้งจอก... หมู่บ้านนี้ถูกหมึกดำกลืนกินไปนานแล้ว ระวังเหล่าวิญญาณชาวบ้านข้างหน้าให้ดี',
+          'หากเจอศัตรูหรือโคมไฟผีลอยอยู่ ลองกระโดดแล้วกด ลง + โจมตี เพื่อฟันเฉียงดีดตัวขึ้นฟ้าได้นะ',
+          'ผู้เฝ้าศาลเจ้ายังรออยู่ที่ลานบ่อน้ำกลางหมู่บ้าน... แวะไปแลกเปลี่ยนของวิเศษกับท่านได้'
+        ]
+      }
+    ],
+    worldTargets: [
+      { id: 'r0_w1', x: 355,  y: GROUND_Y, w: 34, h: 210, mat: 'wood' },
+      { id: 'r0_w2', x: 525,  y: GROUND_Y, w: 34, h: 210, mat: 'wood' },
+      { id: 'r0_w3', x: 1678, y: GROUND_Y, w: 28, h: 195, mat: 'lantern' },
+      { id: 'r0_w4', x: 2050, y: GROUND_Y, w: 42, h: 190, mat: 'wood' },
+      { id: 'r0_w5', x: 3005, y: GROUND_Y, w: 44, h: 200, mat: 'wood' }
+    ],
     enemies: [
-      createEnemy('r0_e1', 1020, GROUND_Y, 820, 1360, -1),
-      createEnemy('r0_e2', 2380, GROUND_Y, 2120, 2600, -1),
-      createEnemy('r0_e3', 3480, GROUND_Y, 3260, 3760, -1)
+      createEnemy('r0_e1', 1020, GROUND_Y, 820,  1360, -1, 'inkHusk'),
+      createEnemy('r0_e2', 2380, GROUND_Y, 2120, 2600, -1, 'inkHusk'),
+      createEnemy('r0_e3', 3480, GROUND_Y, 3260, 3760, -1, 'inkHusk')
     ]
   },
   {
@@ -132,15 +155,13 @@ export const ROOMS = [
     exitLeft: 0,
     exitRight: 2,
     platforms: [
-      // House 1 Left Stone Steps -> Lower Eave -> Continuous Balcony-Bridge-Balcony -> Roof Eaves (pixel-exact!)
       { x: 304,  y: 514, w: 42,   mat: 'stone' },
       { x: 328,  y: 476, w: 46,   mat: 'stone' },
       { x: 352,  y: 434, w: 44,   mat: 'stone' },
       { x: 378,  y: 396, w: 34,   mat: 'stone' },
       { x: 392,  y: 368, w: 546,  mat: 'tile'  },
-      { x: 448,  y: 326, w: 1952, mat: 'wood'  }, // Continuous House 1 Balcony -> Wooden Footbridge -> House 2 Balcony!
+      { x: 448,  y: 326, w: 1952, mat: 'wood'  },
       { x: 446,  y: 206, w: 430,  mat: 'tile'  },
-      // House 2 Left Stacked Crates & Barrel -> Lower Eave -> Upper Eave
       { x: 1918, y: 482, w: 64,   mat: 'wood'  },
       { x: 1936, y: 444, w: 48,   mat: 'wood'  },
       { x: 1898, y: 368, w: 556,  mat: 'tile'  },
@@ -154,7 +175,6 @@ export const ROOMS = [
       { x0: 2560, x1: 2740 }
     ],
     props: [
-      // Grounded cleanly on open cobblestone & flat intact bridge deck (ZERO overlap with fences/pillars/banners!)
       { id: 101, type: 'crate',  x: 262,  y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
       { id: 102, type: 'jar',    x: 1228, y: 326,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
       { id: 103, type: 'barrel', x: 960,  y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
@@ -183,10 +203,17 @@ export const ROOMS = [
       { x: 1148, y: 362, len: 42, w: 14, angle: 0, angVel: 0, phase: 1.2, isLantern: true },
       { x: 2150, y: 334, len: 34, w: 12, angle: 0, angVel: 0, phase: 2.4 }
     ],
+    npcs: [],
+    worldTargets: [
+      { id: 'r1_w1', x: 520,  y: GROUND_Y, w: 38, h: 200, mat: 'wood' },
+      { id: 'r1_w2', x: 1148, y: GROUND_Y, w: 28, h: 190, mat: 'lantern' },
+      { id: 'r1_w3', x: 2020, y: GROUND_Y, w: 40, h: 200, mat: 'wood' }
+    ],
     enemies: [
-      createEnemy('r1_e1', 780,  GROUND_Y, 540,  1120, -1),
-      createEnemy('r1_e2', 1580, 326,      1020, 1860, -1),
-      createEnemy('r1_e3', 2320, GROUND_Y, 2060, 2760, -1)
+      createEnemy('r1_e1', 780,  GROUND_Y, 540,  1120, -1, 'inkHusk'),
+      createEnemy('r1_e2', 1480, 235,      1080, 1820, -1, 'lanternWisp'),
+      createEnemy('r1_e3', 1620, 326,      1180, 1880,  1, 'inkCrawler'),
+      createEnemy('r1_e4', 2380, GROUND_Y, 2080, 2820, -1, 'inkHusk')
     ]
   },
   {
@@ -204,7 +231,7 @@ export const ROOMS = [
     exitRight: null,
     platforms: [
       { x: 105,  y: 452, w: 325, mat: 'stone' },
-      { x: 740,  y: 462, w: 202, mat: 'stone' }, // Open well mouth (Down to descend!)
+      { x: 740,  y: 462, w: 202, mat: 'stone' },
       { x: 690,  y: 316, w: 304, mat: 'wood'  },
       { x: 605,  y: 264, w: 472, mat: 'tile'  },
       { x: 1218, y: 506, w: 120, mat: 'stone' },
@@ -232,8 +259,29 @@ export const ROOMS = [
       { x: 1470, y: 318, groundY: 474,      timer: 1.5, period: 2.8, swell: 0 }
     ],
     talismans: [],
+    npcs: [
+      {
+        id: 'shrine_keeper',
+        name: 'ผู้เฝ้าศาลเจ้าจิ้งจอก',
+        spriteKey: 'npcShrineKeeper',
+        x: 345,
+        y: GROUND_Y,
+        facing: 1,
+        hasShop: true,
+        lines: [
+          'ยินดีต้อนรับสู่ลานบ่อน้ำกลางหมู่บ้านจมหมึก เจ้าหนู... ประตูโทริอิฝั่งขวาถูกผนึกด้วยคำสาปหมึกดำ',
+          'จงลงบ่อน้ำกลางลานสู่โถงใต้ดิน โค่น "ผู้พิทักษ์จมหมึก" และชิงตราประทับหมึกชาดกลับมา',
+          'หากเก็บเศษหยกวิญญาณ (Spirit Shards) มาได้ ลองดูของวิเศษในร้านของข้าก่อนออกเดินทางเถิด'
+        ]
+      }
+    ],
+    worldTargets: [
+      { id: 'r2_w1', x: 618,  y: GROUND_Y, w: 56, h: 120, mat: 'stone' },
+      { id: 'r2_w2', x: 745,  y: GROUND_Y, w: 30, h: 210, mat: 'wood' },
+      { id: 'r2_w3', x: 935,  y: GROUND_Y, w: 30, h: 210, mat: 'wood' }
+    ],
     enemies: [
-      createEnemy('r2_e1', 1180, GROUND_Y, 980, 1360, -1)
+      createEnemy('r2_e1', 1180, GROUND_Y, 980, 1360, -1, 'inkHusk')
     ]
   },
   {
@@ -245,10 +293,9 @@ export const ROOMS = [
     isUnderground: true,
     lantern: { x: 840, y: 260 },
     wellUp: { x0: 765, x1: 915, y: GROUND_Y, targetRoom: 2 },
-    relic: { x: 292, y: 348 },
     mistTint: 0.0,
     exitLeft: null,
-    exitRight: null,
+    exitRight: 4,
     platforms: [
       { x: 148,  y: 348, w: 288, mat: 'tile'  },
       { x: 565,  y: 468, w: 145, mat: 'stone' },
@@ -277,11 +324,53 @@ export const ROOMS = [
       { x: 1345, y: 318, groundY: GROUND_Y, timer: 0.5, period: 2.2, swell: 0 }
     ],
     talismans: [],
+    npcs: [],
+    worldTargets: [
+      { id: 'r3_w1', x: 260,  y: GROUND_Y, w: 46, h: 210, mat: 'stone' },
+      { id: 'r3_w2', x: 1450, y: GROUND_Y, w: 46, h: 210, mat: 'stone' }
+    ],
     enemies: [
-      createEnemy('r3_e1', 420,  GROUND_Y, 180,  680,  1),
-      createEnemy('r3_e2', 1240, GROUND_Y, 1020, 1490, -1),
-      createEnemy('r3_e3', 280,  348,      175,  405,  1)
+      createEnemy('r3_e1', 420,  GROUND_Y, 180,  680,   1, 'inkCrawler'),
+      createEnemy('r3_e2', 1240, GROUND_Y, 1020, 1490, -1, 'inkHusk'),
+      createEnemy('r3_e3', 1120, 260,      920,  1400, -1, 'lanternWisp')
     ]
+  },
+  {
+    id: 4,
+    name: 'โถงศาลใต้ดิน',
+    sub: 'SUNKEN SHRINE ARENA',
+    worldW: 1680,
+    streetKey: 'street5',
+    isUnderground: true,
+    lantern: { x: 840, y: 240 },
+    relic: { x: 840, y: GROUND_Y },
+    mistTint: 0.0,
+    exitLeft: 3,
+    exitRight: null,
+    platforms: [
+      { x: 240,  y: 420, w: 190, mat: 'stone' },
+      { x: 1250, y: 420, w: 190, mat: 'stone' }
+    ],
+    inkPuddles: [
+      { x0: 710, x1: 970 }
+    ],
+    props: [
+      { id: 401, type: 'jar', x: 210,  y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+      { id: 402, type: 'jar', x: 1470, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
+    ],
+    grass: [],
+    inkEmitters: [
+      { x: 420,  y: 260, groundY: GROUND_Y, timer: 0.8, period: 2.6, swell: 0 },
+      { x: 1260, y: 260, groundY: GROUND_Y, timer: 1.5, period: 2.8, swell: 0 }
+    ],
+    talismans: [],
+    npcs: [],
+    worldTargets: [
+      { id: 'r4_w1', x: 165,  y: GROUND_Y, w: 48, h: 220, mat: 'stone' },
+      { id: 'r4_w2', x: 1515, y: GROUND_Y, w: 48, h: 220, mat: 'stone' }
+    ],
+    enemies: [],
+    boss: createDrownedWarden()
   }
 ];
 
@@ -291,6 +380,7 @@ export function switchRoom(targetId, enterSide) {
   const rm = ROOMS[targetId];
   if (!rm) return;
   if (state.gateUnlocked && rm.id === 2) rm.sealedGate = null;
+  if (!state.visitedRooms.includes(targetId)) state.visitedRooms.push(targetId);
   state.roomId = targetId;
   state.worldW = rm.worldW;
   state.arenaRight = state.worldW - 76;
@@ -302,9 +392,11 @@ export function switchRoom(targetId, enterSide) {
   state.inkEmitters = rm.inkEmitters;
   state.talismans = rm.talismans;
   state.enemies = rm.enemies || [];
+  state.enemyProjectiles = [];
+  state.boss = (rm.boss && !state.bossDefeated) ? rm.boss : null;
   state.titleName = rm.name;
   state.titleSub = rm.sub;
-  state.titleCardTimer = 3.1;
+  state.titleCardTimer = 3.2;
 
   // Clear transient particles cleanly
   state.debris = [];

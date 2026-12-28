@@ -9,6 +9,7 @@ export const env = {
   street2: { img: new Image(), ready: false, w: 3210, h: 720 },
   street3: { img: new Image(), ready: false, w: 1680, h: 720 },
   street4: { img: new Image(), ready: false, w: 1680, h: 720 },
+  street5: { img: new Image(), ready: false, w: 1680, h: 720 },
   fg:     { img: new Image(), ready: false, w: 1024, h: 235 },
   fgTop:  { img: new Image(), ready: false, w: 1560, h: 224 },
   crate:  { img: new Image(), ready: false, w: 138,  h: 150 },
@@ -25,10 +26,17 @@ export const env = {
   fxInkSplash: { img: new Image(), ready: false, w: 160, h: 152 },
   fxShard:     { img: new Image(), ready: false, w: 75,  h: 120 },
   fxDustPuff:  { img: new Image(), ready: false, w: 140, h: 133 },
-  fxWood:      { img: new Image(), ready: false, w: 105, h: 110 },
+  fxWood:        { img: new Image(), ready: false, w: 105, h: 110 },
   fxCeramic:     { img: new Image(), ready: false, w: 107, h: 110 },
   relicSeal:     { img: new Image(), ready: false, w: 220, h: 220 },
-  titleOrnament: { img: new Image(), ready: false, w: 640, h: 88  }
+  titleOrnament: { img: new Image(), ready: false, w: 640, h: 88  },
+  npcShrineKeeper: { img: new Image(), ready: false, w: 300, h: 300 },
+  npcPilgrim:      { img: new Image(), ready: false, w: 280, h: 280 },
+  uiDialogueFrame: { img: new Image(), ready: false, w: 920, h: 360 },
+  itemBrushOil:    { img: new Image(), ready: false, w: 160, h: 160 },
+  itemFoxMask:     { img: new Image(), ready: false, w: 160, h: 160 },
+  itemMagnetCharm: { img: new Image(), ready: false, w: 160, h: 160 },
+  itemInkBell:     { img: new Image(), ready: false, w: 160, h: 160 }
 };
 Object.keys(env).forEach(k => { env[k].img.onload = () => { env[k].ready = true; }; });
 env.far.img.src    = "./assets/rooms/z1_v2_far.webp";
@@ -37,6 +45,7 @@ env.street.img.src  = "./assets/rooms/z1_v2_street.webp";
 env.street2.img.src = "./assets/rooms/z1_r2_street.webp";
 env.street3.img.src = "./assets/rooms/z1_r3_street.webp";
 env.street4.img.src = "./assets/rooms/z1_r4_street.webp";
+env.street5.img.src = "./assets/rooms/z1_r5_boss.webp";
 env.fg.img.src     = "./assets/rooms/env_fg_grass.webp";
 env.fgTop.img.src  = "./assets/rooms/z1_v2_fg_top.webp";
 env.crate.img.src  = "./assets/rooms/z1_v2_prop_crate.webp";
@@ -53,10 +62,17 @@ env.fxDiveLance.img.src = "./assets/vfx/fx_dive_lance.webp";
 env.fxInkSplash.img.src = "./assets/vfx/fx_ink_splash.webp";
 env.fxShard.img.src     = "./assets/vfx/fx_shard.webp";
 env.fxDustPuff.img.src  = "./assets/vfx/fx_dust_puff.webp";
-env.fxWood.img.src      = "./assets/vfx/fx_wood_splinter.webp";
+env.fxWood.img.src        = "./assets/vfx/fx_wood_splinter.webp";
 env.fxCeramic.img.src     = "./assets/vfx/fx_ceramic_shard.webp";
 env.relicSeal.img.src     = "./assets/rooms/z1_relic_seal.webp";
 env.titleOrnament.img.src = "./assets/ui/ui_title_ornament.webp";
+env.npcShrineKeeper.img.src = "./assets/sprites/npc_shrine_keeper.webp";
+env.npcPilgrim.img.src      = "./assets/sprites/npc_pilgrim.webp";
+env.uiDialogueFrame.img.src = "./assets/ui/ui_dialogue_frame.webp";
+env.itemBrushOil.img.src    = "./assets/ui/item_brush_oil.webp";
+env.itemFoxMask.img.src     = "./assets/ui/item_fox_mask.webp";
+env.itemMagnetCharm.img.src = "./assets/ui/item_magnet_charm.webp";
+env.itemInkBell.img.src     = "./assets/ui/item_ink_bell.webp";
 
 export const sheets = {
   idle: { img: new Image(), ready: false, cols: 6, frames: 36, cw: 247, ch: 280, anchorX: 0.481, footPad: 8 },
@@ -78,7 +94,10 @@ export const sheets = {
   wallSlide:  { img: new Image(), ready: false, cols: 4, frames: 8,  cw: 290, ch: 260, anchorX: 0.620, footPad: 6 },
   death:      { img: new Image(), ready: false, cols: 4, frames: 16, cw: 340, ch: 260, anchorX: 0.500, footPad: 32 },
   flip:       { img: new Image(), ready: false, cols: 4, frames: 8,  cw: 300, ch: 300, anchorX: 0.500, footPad: 15 },
-  inkHusk:    { img: new Image(), ready: false, cols: 2, frames: 4,  cw: 320, ch: 320, anchorX: 0.500, footPad: 10 }
+  inkHusk:       { img: new Image(), ready: false, cols: 2, frames: 4, cw: 320, ch: 320, anchorX: 0.500, footPad: 10 },
+  lanternWisp:   { img: new Image(), ready: false, cols: 2, frames: 4, cw: 300, ch: 300, anchorX: 0.500, footPad: 0  },
+  inkCrawler:    { img: new Image(), ready: false, cols: 2, frames: 4, cw: 320, ch: 260, anchorX: 0.500, footPad: 10 },
+  drownedWarden: { img: new Image(), ready: false, cols: 2, frames: 4, cw: 420, ch: 420, anchorX: 0.500, footPad: 10 }
 };
 
 sheets.idle.img.onload = () => { sheets.idle.ready = true; };
@@ -124,6 +143,12 @@ sheets.flip.img.onload = () => { sheets.flip.ready = true; };
 sheets.flip.img.src = "./assets/sprites/fox_flip_8f_grid.webp";
 sheets.inkHusk.img.onload = () => { sheets.inkHusk.ready = true; };
 sheets.inkHusk.img.src = "./assets/sprites/enemy_ink_husk_grid.webp";
+sheets.lanternWisp.img.onload = () => { sheets.lanternWisp.ready = true; };
+sheets.lanternWisp.img.src = "./assets/sprites/enemy_lantern_wisp_grid.webp";
+sheets.inkCrawler.img.onload = () => { sheets.inkCrawler.ready = true; };
+sheets.inkCrawler.img.src = "./assets/sprites/enemy_ink_crawler_grid.webp";
+sheets.drownedWarden.img.onload = () => { sheets.drownedWarden.ready = true; };
+sheets.drownedWarden.img.src = "./assets/sprites/boss_drowned_warden_grid.webp";
 
 export const VIEW_W = 1280;
 export const WORLD_H = 720;
@@ -297,7 +322,8 @@ export const state = {
     dashIsGround: false,
     airDashUsed: false,
     healTimer: 0,
-    healDuration: 0.72,
+    healDuration: 1.28,
+    healPending: false,
     hurtTimer: 0,
     hurtDuration: 0.36,
     invulnTimer: 0,
@@ -316,6 +342,20 @@ export const state = {
   camRunTimer: 0,
   camRunDir: 0,
   enemies: [],
+  enemyProjectiles: [],
+  boss: null,
+  bossDefeated: false,
+  visitedRooms: [0],
+  mapOpen: false,
+  dialogue: null,
+  shopOpen: false,
+  nearInteract: null,
+  upgrades: {
+    brushOil: false,
+    foxMask: false,
+    magnetCharm: false,
+    inkBell: false
+  },
   hasCrimsonSeal: false,
   gateUnlocked: false,
   bannerTitle: '',

@@ -179,6 +179,151 @@
       filter: drop-shadow(0 0 14px rgba(248, 113, 113, 0.88)) brightness(1.12);
       animation: healPulse 1.6s ease-in-out infinite;
     }
+    #btn-interact {
+      width: 58px;
+      height: 58px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.82);
+      transition: opacity 0.16s ease, transform 0.16s ease, filter 0.14s ease;
+    }
+    #btn-interact.visible {
+      opacity: 0.96;
+      pointer-events: auto;
+      transform: scale(1);
+      filter: drop-shadow(0 0 14px rgba(244, 224, 195, 0.72));
+    }
+    #btn-map {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      width: 50px;
+      height: 50px;
+      pointer-events: auto;
+      z-index: 20;
+    }
+    /* Sumi-e Dialogue & Shop Overlays (framed with ui_dialogue_frame.webp) */
+    #dialogue-overlay, #shop-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      background: rgba(6, 5, 5, 0.42);
+      z-index: 40;
+      pointer-events: auto;
+    }
+    #shop-overlay {
+      align-items: center;
+      background: rgba(6, 5, 5, 0.68);
+    }
+    #dialogue-overlay.open, #shop-overlay.open {
+      display: flex;
+    }
+    .sumi-frame {
+      position: relative;
+      width: min(92vw, 640px);
+      min-height: 158px;
+      padding: 28px 42px 24px 42px;
+      background: url('./assets/ui/ui_dialogue_frame.webp') center / 100% 100% no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      color: #f6efe2;
+    }
+    .dlg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #dlg-name {
+      font-family: 'Chonburi', 'Noto Serif Thai', Georgia, serif;
+      font-size: 18px;
+      color: #f8e5cc;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    #dlg-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #f2ece2;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    }
+    .dlg-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+    #dlg-hint {
+      font-size: 12px;
+      color: rgba(240, 224, 200, 0.78);
+    }
+    .sumi-pill-btn {
+      border: 1px solid rgba(220, 38, 38, 0.75);
+      background: rgba(26, 12, 12, 0.88);
+      color: #fde8d8;
+      font-family: 'Noto Serif Thai', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .shop-frame {
+      width: min(94vw, 660px);
+      max-height: 86dvh;
+      padding: 26px 38px 24px 38px;
+      gap: 10px;
+    }
+    .shop-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .shop-title {
+      font-family: 'Chonburi', 'Noto Serif Thai', Georgia, serif;
+      font-size: 20px;
+      color: #f8e5cc;
+    }
+    .shop-wallet {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #d7fff0;
+    }
+    .shop-wallet img { width: 16px; height: 24px; object-fit: contain; }
+    #shop-items-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .shop-item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: rgba(18, 15, 15, 0.78);
+      border: 1px solid rgba(215, 198, 175, 0.35);
+      border-radius: 8px;
+      color: #f4efe6;
+      text-align: left;
+      cursor: pointer;
+    }
+    .shop-item-row.owned { opacity: 0.6; border-color: rgba(160, 225, 200, 0.45); }
+    .shop-item-row.locked { opacity: 0.58; }
+    .shop-item-icon { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+    .shop-item-info { flex: 1; min-width: 0; }
+    .shop-item-title { font-size: 13px; font-weight: 700; color: #f8e9d6; }
+    .shop-item-desc { font-size: 11px; color: rgba(235, 224, 210, 0.8); line-height: 1.3; }
+    .shop-item-price { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #e2fff4; flex-shrink: 0; }
+    .shop-item-price img { width: 14px; height: 20px; object-fit: contain; }
+    .sold-tag { font-size: 11px; color: #9ee6cc; }
     @keyframes healPulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.06); }
@@ -229,6 +374,10 @@
   <div id="app">
     <canvas id="stage-canvas"></canvas>
 
+    <button id="btn-map" class="action-btn" aria-label="แผนที่">
+      <img src="./assets/ui/ui_btn_map.webp" alt="แผนที่" />
+    </button>
+
     <!-- Minimal Game-Only Controls: Hand-Drawn Sumi-e Joystick & Action Medallions -->
     <div class="hud-layer">
       <div id="stick-zone" aria-label="ควบคุมทิศทาง">
@@ -243,7 +392,10 @@
       </div>
 
       <div class="right-controls">
-        <div class="heal-row">
+        <div class="heal-row" style="gap: 10px;">
+          <button id="btn-interact" class="action-btn" aria-label="โต้ตอบ">
+            <img src="./assets/ui/ui_btn_interact.webp" alt="โต้ตอบ" />
+          </button>
           <button id="btn-heal" class="action-btn" aria-label="ฮีล">
             <img src="./assets/ui/ui_btn_heal.webp" alt="ฮีล" />
           </button>
@@ -259,6 +411,34 @@
             <img src="./assets/ui/ui_btn_jump.webp" alt="โดด" />
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Sumi-e NPC Dialogue Overlay -->
+    <div id="dialogue-overlay">
+      <div class="sumi-frame">
+        <div class="dlg-header">
+          <div id="dlg-name"></div>
+          <button id="dlg-open-shop" type="button" class="sumi-pill-btn">เปิดร้านค้า</button>
+        </div>
+        <div id="dlg-text"></div>
+        <div class="dlg-footer">
+          <span id="dlg-hint">แตะเพื่ออ่านต่อ ▸</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sumi-e Shrine Keeper Shop Overlay -->
+    <div id="shop-overlay">
+      <div class="sumi-frame shop-frame">
+        <div class="shop-top">
+          <div class="shop-title">ร้านผู้เฝ้าศาลเจ้า</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="shop-wallet"><img src="./assets/vfx/fx_shard.webp" alt="" /><span id="shop-shards-count">0</span></div>
+            <button id="shop-close-btn" type="button" class="sumi-pill-btn">ปิด</button>
+          </div>
+        </div>
+        <div id="shop-items-list"></div>
       </div>
     </div>
   </div>
