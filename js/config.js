@@ -193,6 +193,8 @@ export const state = {
   titleCardTimer: 3.4,
   hitstopTimer: 0,
   respawnFlash: 0,
+  impactFlash: 0,
+  impactFlashKill: false,
   shakeTime: 0,
   shakeMag: 0,
   keys: {},

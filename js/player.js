@@ -10,7 +10,8 @@ import {
 import {
   unlockAudio, playShardChime, playFootstep, playGrassCutSfx,
   playInkDripSfx, playPogoSfx, playSkidSfx, playJumpSfx,
-  playLandSfx, playBumpSfx, playInkSlashSfx, playBreakSfx, playDashSfx
+  playLandSfx, playBumpSfx, playInkSlashSfx, playBreakSfx, playDashSfx,
+  playFoxVoice
 } from './audio.js';
 import {
   spawnVfx, addShake, spawnFootDust, spawnBurstDust,
@@ -35,6 +36,7 @@ export function triggerHeal() {
   h.flipTimer = 0; h.flipUsedThisFall = false;
   h.hp = Math.min(h.maxHp, h.hp + 1);
   playShardChime(5);
+  playFoxVoice('heal');
   spawnVfx('pogoRing', h.x, h.y - 52, { scale0: 0.4, scale1: 1.15, dur: 0.38 });
 }
 
@@ -52,11 +54,13 @@ export function triggerHurt(knockDir = -1) {
     h.deathTimer = h.deathDuration;
     h.vx = 0;
     h.vy = 0;
+    playFoxVoice('death');
   } else {
     h.hurtTimer = h.hurtDuration;
     h.vx = knockDir * 290;
     h.vy = -210;
     h.onGround = false;
+    playFoxVoice('hurt');
   }
 }
 
@@ -126,6 +130,7 @@ export function triggerAttack() {
 
   spawnInkSlash(type);
   playInkSlashSfx(type);
+  playFoxVoice(type === 'fwd1' ? 'atk1' : (type === 'fwd2' ? 'atk2' : type));
 }
 
 export function startTurn(newDir) {
@@ -193,6 +198,7 @@ export function triggerJump() {
   h.frameTimer = 0;
   spawnBurstDust(h.x, 6, h.y - 1);
   playJumpSfx();
+  playFoxVoice('jump');
 }
 
 export function requestJumpPress() {
@@ -239,6 +245,7 @@ export function triggerDash(dirX) {
   spawnInkDroplets(h.x - d * 18, h.y - 46, d === 1 ? Math.PI : 0, 0.5, 10, 120, 290);
   addShake(3.2, 0.08);
   playDashSfx();
+  playFoxVoice('dash');
 }
 
 export function getAimInput() {
@@ -400,7 +407,11 @@ export function update(dt) {
   if (state.hitstopTimer > 0) {
     state.hitstopTimer = Math.max(0, state.hitstopTimer - dt);
     if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    if (state.impactFlash > 0) state.impactFlash = Math.max(0, state.impactFlash - dt);
     return;
+  }
+  if (state.impactFlash > 0) {
+    state.impactFlash = Math.max(0, state.impactFlash - dt);
   }
   if (state.hero.dropThroughTimer > 0) {
     state.hero.dropThroughTimer = Math.max(0, state.hero.dropThroughTimer - dt);
@@ -448,8 +459,8 @@ export function update(dt) {
     const sl = state.slashes[i];
     sl.life -= dt;
     if (sl.type === 'dive') {
-      sl.x = h.x;
-      sl.y = h.y - 52;
+      sl.x = h.x + h.facing * 24;
+      sl.y = h.y - 34;
     }
     if (sl.life <= 0) state.slashes.splice(i, 1);
   }

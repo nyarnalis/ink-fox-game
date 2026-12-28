@@ -68,6 +68,8 @@ function bindEvents() {
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => resize()).observe(appEl);
   }
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
 
   // Keyboard support (desktop fallback)
   window.addEventListener('keydown', e => {

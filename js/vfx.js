@@ -105,12 +105,12 @@ export function spawnInkSlash(type) {
   } else if (type === 'dive') {
     state.slashes.push({
       type: 'dive',
-      x: cx,
-      y: cy,
+      x: cx + f * 24,
+      y: cy + 20,
       facing: f,
       radius: 98,
-      life: 0.28,
-      maxLife: 0.28
+      life: 0.42,
+      maxLife: 0.42
     });
     const diveAng = f === 1 ? Math.PI * 0.25 : Math.PI * 0.75;
     spawnInkDroplets(cx + f * 26, cy + 26, diveAng + Math.PI, 0.55, 8, 80, 200);
@@ -163,19 +163,20 @@ export function spawnPropDebris(pr, dir) {
 
 export function drawSumiSlash(ctx, sl) {
   const p = 1 - (sl.life / sl.maxLife); // 0 -> 1
-  const alpha = p < 0.2 ? (p / 0.2) : Math.pow(1 - (p - 0.2) / 0.8, 1.15);
+  const alpha = p < 0.14 ? (p / 0.14) : Math.pow(1 - (p - 0.14) / 0.86, 1.1);
 
   ctx.save();
   ctx.translate(sl.x, sl.y);
 
   if (sl.type === 'dive') {
     if (env.fxDiveLance.ready) {
+      // fx_dive_lance.webp is baked at ~28.6°; rotate +0.29 rad -> ~45-47° matching hero dive trajectory!
       ctx.scale(sl.facing, 1);
-      ctx.rotate(0.18);
-      ctx.globalAlpha = Math.max(0, alpha * 0.96);
-      const sc = 0.88 + 0.28 * Math.min(1, p * 2.4);
-      const dw = 228 * sc, dh = 124 * sc;
-      ctx.drawImage(env.fxDiveLance.img, -dw * 0.45, -dh * 0.5, dw, dh);
+      ctx.rotate(0.29);
+      ctx.globalAlpha = Math.max(0, alpha * 0.92);
+      const sc = 0.82 + 0.18 * Math.min(1, p * 3.0);
+      const dw = 186 * sc, dh = 102 * sc;
+      ctx.drawImage(env.fxDiveLance.img, -dw * 0.34, -dh * 0.44, dw, dh);
     }
     ctx.restore();
     return;

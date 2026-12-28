@@ -2,7 +2,7 @@
 // ENEMIES (INK HUSK), CRIMSON SEAL RELIC & TORII GATE PROGRESSION
 // =========================================================
 import { state, GROUND_Y } from './config.js';
-import { playBreakSfx, playBumpSfx, playPogoSfx, playShardChime, playInkSlashSfx } from './audio.js';
+import { playBreakSfx, playBumpSfx, playPogoSfx, playShardChime, playInkSlashSfx, playEnemyHitSfx } from './audio.js';
 import { spawnVfx, addShake, spawnInkDroplets, spawnBurstDust } from './vfx.js';
 import { currentRoom } from './rooms.js';
 
@@ -158,17 +158,30 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       if (hx1 >= ex0 && hx0 <= ex1 && hy1 >= ey0 && hy0 <= ey1) {
         h.attackHitIds.add(en.id);
         en.hp -= 1;
-        en.hitTimer = 0.15;
-        state.hitstopTimer = 0.045;
-        addShake(en.hp <= 0 ? 6.5 : 3.8, 0.11);
-        playBreakSfx('jar', en.hp <= 0);
-        spawnVfx('hitStar', en.x, en.y - en.h * 0.55, {
-          rot: (Math.random() - 0.5) * 0.7,
-          scale0: 0.56,
-          scale1: en.hp <= 0 ? 1.25 : 0.92,
-          dur: 0.22
+        const isKill = en.hp <= 0;
+        en.hitTimer = isKill ? 0.20 : 0.16;
+        state.hitstopTimer = isKill ? 0.115 : 0.058;
+        state.impactFlash = isKill ? 0.14 : 0.07;
+        state.impactFlashKill = isKill;
+        addShake(isKill ? 11.0 : 5.6, isKill ? 0.24 : 0.13);
+        playEnemyHitSfx(isKill);
+
+        const impactX = en.x + (Math.random() - 0.5) * 10;
+        const impactY = en.y - en.h * 0.54;
+        spawnVfx('hitStar', impactX, impactY, {
+          rot: (Math.random() - 0.5) * 0.8,
+          scale0: isKill ? 0.85 : 0.64,
+          scale1: isKill ? 2.15 : 1.38,
+          dur: isKill ? 0.30 : 0.22
         });
-        spawnInkDroplets(en.x, en.y - en.h * 0.5, h.facing === 1 ? -0.35 : Math.PI + 0.35, 1.0, 10, 110, 280);
+        spawnVfx('pogoRing', impactX, impactY, {
+          scale0: isKill ? 0.52 : 0.38,
+          scale1: isKill ? 1.95 : 1.12,
+          dur: isKill ? 0.36 : 0.22
+        });
+        // High-velocity directional ink spray away from blade (Silksong impact feel!)
+        const sprayAng = h.facing === 1 ? -0.22 : Math.PI + 0.22;
+        spawnInkDroplets(impactX, impactY, sprayAng, 1.15, isKill ? 24 : 16, 180, 440);
 
         // Hero recoil or Silksong Pogo Bounce!
         if (!h.onGround && (h.diveActive || h.attackType === 'dive')) {
@@ -189,16 +202,16 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
           h.squashY = 1.18;
           state.slashes = state.slashes.filter(sl => sl.type !== 'dive');
           playPogoSfx();
-          spawnVfx('pogoRing', en.x, en.y - en.h * 0.72, { scale0: 0.45, scale1: 1.22, dur: 0.28 });
+          spawnVfx('pogoRing', en.x, en.y - en.h * 0.72, { scale0: 0.45, scale1: 1.28, dur: 0.28 });
         } else if (h.onGround) {
-          h.vx -= h.facing * 105;
+          h.vx -= h.facing * 115;
         }
 
         // Ink Vessel refill
-        const inkGain = en.hp <= 0 ? 24 : 12;
+        const inkGain = isKill ? 24 : 12;
         h.ink = Math.min(100, h.ink + inkGain);
         h.inkPulse = 1.0;
-        for (let k = 0; k < (en.hp <= 0 ? 5 : 2); k++) {
+        for (let k = 0; k < (isKill ? 5 : 2); k++) {
           state.inkOrbs.push({
             x: en.x + (Math.random() - 0.5) * 26,
             y: en.y - en.h * 0.55,
@@ -209,11 +222,13 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
           });
         }
 
-        if (en.hp <= 0) {
+        if (isKill) {
           en.dead = true;
-          spawnVfx('inkSplash', en.x, en.y, { scale0: 0.55, scale1: 1.25, dur: 0.38, flip: h.facing });
-          spawnInkDroplets(en.x, en.y - en.h * 0.5, -Math.PI / 2, 2.5, 20, 120, 320);
-          spawnBurstDust(en.x, 8, en.y - 1);
+          // Heavy Silksong-style multi-layer death ink explosion!
+          spawnVfx('inkSplash', en.x - 10, en.y, { scale0: 0.72, scale1: 1.65, dur: 0.42, flip: 1 });
+          spawnVfx('inkSplash', en.x + 10, en.y, { scale0: 0.65, scale1: 1.50, dur: 0.38, flip: -1 });
+          spawnInkDroplets(en.x, en.y - en.h * 0.5, -Math.PI / 2, Math.PI * 1.9, 28, 160, 460);
+          spawnBurstDust(en.x, 12, en.y - 1);
           for (let k = 0; k < 4; k++) {
             const sAng = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.4;
             const sSpd = 130 + Math.random() * 150;
@@ -232,7 +247,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         } else {
           en.ai = 'hurt';
           en.aiTimer = 0.24;
-          en.vx = h.facing * 240;
+          en.vx = h.facing * 265;
           en.facing = -h.facing;
         }
       }

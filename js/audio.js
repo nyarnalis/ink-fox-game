@@ -135,14 +135,26 @@ export function playShardChime(step = 0) {
   osc.start(now); over.start(now);
   osc.stop(now + 0.36); over.stop(now + 0.36);
 }
+let iosUnlocked = false;
 export function unlockAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
+  if (!audioCtx) return;
+  if (!iosUnlocked) {
+    try {
+      const b = audioCtx.createBuffer(1, 1, 22050);
+      const s = audioCtx.createBufferSource();
+      s.buffer = b;
+      s.connect(audioCtx.destination);
+      s.start(0);
+      iosUnlocked = true;
+    } catch (_) {}
+  }
+  if (audioCtx.state === 'suspended') {
     audioCtx.resume().then(() => { startWindAmbience(); startAmbientScore(); }).catch(() => {});
-  } else if (audioCtx && audioCtx.state === 'running') {
+  } else if (audioCtx.state === 'running') {
     startWindAmbience();
     startAmbientScore();
   }
@@ -367,4 +379,178 @@ export function playDashSfx() {
   g.gain.exponentialRampToValueAtTime(0.001, now + dur);
   src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
   src.start(now);
+}
+
+// Protagonist Fox-Warrior stylized vocal cues (Hornet/Silksong-inspired crisp breathy kiai)
+export function playFoxVoice(kind = 'atk1') {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+  const jitter = 0.96 + Math.random() * 0.08;
+
+  // Formant-filtered voice oscillator + breath noise
+  const osc = audioCtx.createOscillator();
+  const sub = audioCtx.createOscillator();
+  const formant = audioCtx.createBiquadFilter();
+  const g = audioCtx.createGain();
+  formant.type = 'bandpass';
+  formant.Q.value = 3.2;
+
+  let dur = 0.12;
+  if (kind === 'atk1' || kind === 'atk2' || kind === 'up') {
+    if (Math.random() > 0.72) return; // Organic frequency like Silksong (not every single swing)
+    const base = (kind === 'up' ? 680 : (kind === 'atk2' ? 610 : 545)) * jitter;
+    dur = 0.11;
+    osc.type = 'sawtooth';
+    sub.type = 'triangle';
+    osc.frequency.setValueAtTime(base * 0.88, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.035);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.72, now + dur);
+    sub.frequency.setValueAtTime(base * 0.5, now);
+    formant.frequency.setValueAtTime(1450 * jitter, now);
+    formant.frequency.exponentialRampToValueAtTime(980, now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.085, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'dive') {
+    const base = 740 * jitter;
+    dur = 0.18;
+    osc.type = 'sawtooth';
+    sub.type = 'triangle';
+    osc.frequency.setValueAtTime(base * 1.05, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.28, now + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.62, now + dur);
+    sub.frequency.setValueAtTime(base * 0.5, now);
+    formant.frequency.setValueAtTime(1720 * jitter, now);
+    formant.frequency.exponentialRampToValueAtTime(860, now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.105, now + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'dash') {
+    const base = 520 * jitter;
+    dur = 0.095;
+    osc.type = 'triangle';
+    sub.type = 'sine';
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + dur);
+    sub.frequency.setValueAtTime(base * 0.5, now);
+    formant.frequency.setValueAtTime(1350, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.06, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'jump') {
+    if (Math.random() > 0.55) return;
+    const base = 590 * jitter;
+    dur = 0.085;
+    osc.type = 'triangle';
+    sub.type = 'sine';
+    osc.frequency.setValueAtTime(base * 0.85, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.24, now + dur);
+    sub.frequency.setValueAtTime(base * 0.5, now);
+    formant.frequency.setValueAtTime(1500, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.048, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'hurt') {
+    const base = 690 * jitter;
+    dur = 0.20;
+    osc.type = 'sawtooth';
+    sub.type = 'triangle';
+    osc.frequency.setValueAtTime(base * 1.15, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.48, now + dur);
+    sub.frequency.setValueAtTime(base * 0.45, now);
+    formant.frequency.setValueAtTime(1600, now);
+    formant.frequency.exponentialRampToValueAtTime(620, now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.115, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'death') {
+    const base = 520 * jitter;
+    dur = 0.48;
+    osc.type = 'sawtooth';
+    sub.type = 'sine';
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(175, now + dur);
+    sub.frequency.setValueAtTime(base * 0.5, now);
+    sub.frequency.exponentialRampToValueAtTime(95, now + dur);
+    formant.frequency.setValueAtTime(1100, now);
+    formant.frequency.exponentialRampToValueAtTime(340, now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.12, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  } else if (kind === 'heal') {
+    const base = 440;
+    dur = 0.42;
+    osc.type = 'sine';
+    sub.type = 'triangle';
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(660, now + dur);
+    sub.frequency.setValueAtTime(base * 1.5, now);
+    formant.frequency.setValueAtTime(1200, now);
+    formant.Q.value = 1.6;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.08, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  }
+
+  const subG = audioCtx.createGain();
+  subG.gain.value = 0.35;
+  osc.connect(formant);
+  sub.connect(subG).connect(formant);
+  formant.connect(g).connect(audioCtx.destination);
+  osc.start(now); sub.start(now);
+  osc.stop(now + dur + 0.02); sub.stop(now + dur + 0.02);
+}
+
+// Heavy Silksong-style enemy hit crack & deep resonant kill explosion!
+export function playEnemyHitSfx(isKill = false) {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+
+  // 1. Sub-bass body impact thump
+  const bass = audioCtx.createOscillator();
+  const bg = audioCtx.createGain();
+  bass.type = 'sine';
+  bass.frequency.setValueAtTime(isKill ? 145 : 120, now);
+  bass.frequency.exponentialRampToValueAtTime(isKill ? 32 : 44, now + (isKill ? 0.32 : 0.14));
+  bg.gain.setValueAtTime(isKill ? 0.32 : 0.20, now);
+  bg.gain.exponentialRampToValueAtTime(0.001, now + (isKill ? 0.34 : 0.15));
+  bass.connect(bg).connect(audioCtx.destination);
+  bass.start(now);
+  bass.stop(now + (isKill ? 0.36 : 0.16));
+
+  // 2. Crisp blade-strike transient noise + wet ink burst
+  const dur = isKill ? 0.28 : 0.12;
+  const len = Math.floor(audioCtx.sampleRate * dur);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / len;
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, isKill ? 1.4 : 2.0);
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const flt = audioCtx.createBiquadFilter();
+  flt.type = 'bandpass';
+  flt.frequency.setValueAtTime(isKill ? 1350 : 1850, now);
+  flt.frequency.exponentialRampToValueAtTime(isKill ? 280 : 620, now + dur);
+  flt.Q.value = 1.1;
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(isKill ? 0.28 : 0.18, now);
+  ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  src.connect(flt).connect(ng).connect(audioCtx.destination);
+  src.start(now);
+
+  // 3. Kill harmonic ring-out (dark porcelain shatter accent)
+  if (isKill) {
+    const ring = audioCtx.createOscillator();
+    const rg = audioCtx.createGain();
+    ring.type = 'triangle';
+    ring.frequency.setValueAtTime(420, now);
+    ring.frequency.exponentialRampToValueAtTime(140, now + 0.24);
+    rg.gain.setValueAtTime(0.11, now);
+    rg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    ring.connect(rg).connect(audioCtx.destination);
+    ring.start(now);
+    ring.stop(now + 0.28);
+  }
 }

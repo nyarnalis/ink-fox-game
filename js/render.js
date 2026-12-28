@@ -976,6 +976,15 @@ export function render(ctx) {
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, state.vw, state.vh);
 
+  // Crisp Silksong Hit / Kill Impact Flash
+  if (state.impactFlash > 0) {
+    const fa = Math.min(1, state.impactFlash / (state.impactFlashKill ? 0.14 : 0.07));
+    ctx.fillStyle = state.impactFlashKill
+      ? `rgba(245, 225, 220, ${(fa * 0.28).toFixed(3)})`
+      : `rgba(255, 250, 242, ${(fa * 0.14).toFixed(3)})`;
+    ctx.fillRect(0, 0, state.vw, state.vh);
+  }
+
   // Smooth Silksong Ink-Black Room Transition Fade
   if (state.transition) {
     const tr = state.transition;
