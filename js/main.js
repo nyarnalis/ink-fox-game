@@ -14,20 +14,32 @@ import { render } from './render.js';
 const canvas = document.getElementById('stage-canvas');
 const ctx = canvas.getContext('2d');
 
-function resize() {
-  const app = document.getElementById('app');
-  const rect = app.getBoundingClientRect();
+const appEl = document.getElementById('app');
+let lastDpr = 0;
+
+function syncCanvasSize(force = false) {
+  const rect = appEl.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  state.vw = Math.max(320, rect.width);
-  state.vh = Math.max(320, rect.height);
-  canvas.width = Math.floor(state.vw * dpr);
-  canvas.height = Math.floor(state.vh * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!force && w === state.vw && h === state.vh && dpr === lastDpr) return false;
+  state.vw = w;
+  state.vh = h;
+  lastDpr = dpr;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  return true;
+}
+
+function resize() {
+  syncCanvasSize(true);
   render(ctx);
 }
 
 let physicsAccum = 0;
 function loop(now) {
+  syncCanvasSize(false);
   const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
   state.lastTime = now;
   physicsAccum += rawDt;
@@ -43,6 +55,17 @@ function loop(now) {
 
 function bindEvents() {
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => {
+    resize();
+    setTimeout(resize, 120);
+    setTimeout(resize, 350);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resize);
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resize()).observe(appEl);
+  }
 
   // Keyboard support (desktop fallback)
   window.addEventListener('keydown', e => {
