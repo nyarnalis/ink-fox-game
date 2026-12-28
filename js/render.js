@@ -900,8 +900,8 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // Atmospheric Right-Edge Room Transition Mist Cue (Room 1 -> Room 2, or Room 2 -> future Room 3)
-  if (viewRight > state.worldW - 300) {
+  // Atmospheric Right-Edge Room Transition Mist Cue (only if an exit exists!)
+  if (rm.exitRight !== null && viewRight > state.worldW - 300) {
     const ex0 = state.worldW - 245;
     const exGrad = ctx.createLinearGradient(ex0, 0, state.worldW + 20, 0);
     exGrad.addColorStop(0, 'rgba(224, 220, 210, 0)');

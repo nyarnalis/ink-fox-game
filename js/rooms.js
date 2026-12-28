@@ -128,29 +128,28 @@ function makeMicroProps(worldW, count, seedOffset = 0) {
 }
 
 const SURFACE_PLATFORMS = [
-  ...INITIAL_PLATFORMS,
-  // Alley (offset +4024)
+  // Outskirts (0..4024): clean, readable Silksong ledges & mossy roof eaves (zero overlaps!)
+  { x: 350,  y: 432, w: 210, mat: 'tile'  },
+  { x: 1410, y: 425, w: 230, mat: 'wood'  },
+  { x: 1710, y: 300, w: 220, mat: 'tile'  },
+  { x: 2320, y: 430, w: 210, mat: 'stone' },
+  { x: 2840, y: 425, w: 230, mat: 'tile'  },
+  { x: 3550, y: 425, w: 220, mat: 'wood'  },
+
+  // Ruined Alley (4024..7234): crisp 2-tier rooftop & wooden bridge parkour (135px vertical clearance!)
   ...[
-    { x: 304,  y: 514, w: 42,   mat: 'stone' },
-    { x: 328,  y: 476, w: 46,   mat: 'stone' },
-    { x: 352,  y: 434, w: 44,   mat: 'stone' },
-    { x: 378,  y: 396, w: 34,   mat: 'stone' },
-    { x: 392,  y: 368, w: 546,  mat: 'tile'  },
-    { x: 448,  y: 326, w: 1952, mat: 'wood'  },
-    { x: 446,  y: 206, w: 430,  mat: 'tile'  },
-    { x: 1918, y: 482, w: 64,   mat: 'wood'  },
-    { x: 1936, y: 444, w: 48,   mat: 'wood'  },
-    { x: 1898, y: 368, w: 556,  mat: 'tile'  },
-    { x: 1972, y: 204, w: 444,  mat: 'tile'  }
+    { x: 360,  y: 432, w: 210, mat: 'stone' },
+    { x: 650,  y: 300, w: 250, mat: 'tile'  },
+    { x: 1080, y: 428, w: 460, mat: 'wood'  },
+    { x: 1680, y: 300, w: 260, mat: 'tile'  },
+    { x: 2040, y: 428, w: 380, mat: 'wood'  },
+    { x: 2540, y: 305, w: 250, mat: 'tile'  }
   ].map(p => ({ ...p, x: p.x + OFF_ALLEY })),
-  // Well Courtyard (offset +7234)
+
+  // Well Courtyard Hub (7234..8914): open courtyard framing the Well, Shrine & Torii cleanly!
   ...[
-    { x: 105,  y: 452, w: 325, mat: 'stone' },
-    { x: 740,  y: 462, w: 202, mat: 'stone' },
-    { x: 690,  y: 316, w: 304, mat: 'wood'  },
-    { x: 605,  y: 264, w: 472, mat: 'tile'  },
-    { x: 1218, y: 506, w: 120, mat: 'stone' },
-    { x: 1320, y: 474, w: 245, mat: 'stone' }
+    { x: 110,  y: 432, w: 220, mat: 'stone' },
+    { x: 1180, y: 432, w: 220, mat: 'stone' }
   ].map(p => ({ ...p, x: p.x + OFF_WELL }))
 ];
 
@@ -174,9 +173,9 @@ const SURFACE_PROPS = [
   ...state.props,
   ...[
     { id: 101, type: 'crate',  x: 262,  y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 102, type: 'jar',    x: 1228, y: 326,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+    { id: 102, type: 'jar',    x: 1228, y: 428,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 103, type: 'barrel', x: 960,  y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 104, type: 'crate',  x: 1388, y: 326,      w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
+    { id: 104, type: 'crate',  x: 1388, y: 428,      w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
     { id: 105, type: 'jar',    x: 1290, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 106, type: 'jar',    x: 1658, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
     { id: 107, type: 'barrel', x: 2546, y: GROUND_Y, w: 60, h: 64, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
@@ -212,7 +211,7 @@ const SURFACE_EMITTERS = [
   ].map(e => ({ ...e, x: e.x + OFF_ALLEY })),
   ...[
     { x: 960,  y: 298, groundY: GROUND_Y, timer: 0.9, period: 2.3, swell: 0 },
-    { x: 1470, y: 318, groundY: 474,      timer: 1.5, period: 2.8, swell: 0 }
+    { x: 1470, y: 318, groundY: GROUND_Y, timer: 1.5, period: 2.8, swell: 0 }
   ].map(e => ({ ...e, x: e.x + OFF_WELL }))
 ];
 
@@ -236,8 +235,8 @@ export const ROOMS = [
       { key: 'street3', x: OFF_WELL,  w: 1680, yOff: -12 }
     ],
     lantern: { x: 1678, y: 380 },
-    shrine: { x: 618 + OFF_WELL, y: 546 },
-    wellDown: { x0: 742 + OFF_WELL, x1: 938 + OFF_WELL, y: 462, targetRoom: 1 },
+    shrine: { x: 618 + OFF_WELL, y: GROUND_Y },
+    wellDown: { x0: 755 + OFF_WELL, x1: 925 + OFF_WELL, y: GROUND_Y, targetRoom: 1 },
     sealedGate: { x: 1485 + OFF_WELL, y: 440 },
     mistTint: 0.04,
     exitLeft: null,
@@ -298,7 +297,7 @@ export const ROOMS = [
       createEnemy('r0_e3', 3480, GROUND_Y, 3260, 3760, -1, 'inkHusk'),
       createEnemy('r1_e1', 780  + OFF_ALLEY, GROUND_Y, 540  + OFF_ALLEY, 1120 + OFF_ALLEY, -1, 'inkHusk'),
       createEnemy('r1_e2', 1480 + OFF_ALLEY, 235,      1080 + OFF_ALLEY, 1820 + OFF_ALLEY, -1, 'lanternWisp'),
-      createEnemy('r1_e3', 1620 + OFF_ALLEY, 326,      1180 + OFF_ALLEY, 1880 + OFF_ALLEY,  1, 'inkCrawler'),
+      createEnemy('r1_e3', 1320 + OFF_ALLEY, 428,      1100 + OFF_ALLEY, 1520 + OFF_ALLEY,  1, 'inkCrawler'),
       createEnemy('r1_e4', 2380 + OFF_ALLEY, GROUND_Y, 2080 + OFF_ALLEY, 2820 + OFF_ALLEY, -1, 'inkHusk'),
       createEnemy('r2_e1', 1180 + OFF_WELL,  GROUND_Y, 980  + OFF_WELL,  1360 + OFF_WELL,  -1, 'inkHusk')
     ]
