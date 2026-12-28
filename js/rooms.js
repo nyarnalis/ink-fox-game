@@ -231,9 +231,9 @@ export const ROOMS = [
     worldW: OFF_WELL + 1680, // 8914
     streetKey: 'street',
     streetSegments: [
-      { key: 'street',  x: 0,         w: 4024 },
-      { key: 'street2', x: OFF_ALLEY, w: 3210 },
-      { key: 'street3', x: OFF_WELL,  w: 1680 }
+      { key: 'street',  x: 0,         w: 4024, yOff: 0   },
+      { key: 'street2', x: OFF_ALLEY, w: 3210, yOff: -10 },
+      { key: 'street3', x: OFF_WELL,  w: 1680, yOff: -12 }
     ],
     lantern: { x: 1678, y: 380 },
     shrine: { x: 618 + OFF_WELL, y: 546 },
@@ -311,15 +311,15 @@ export const ROOMS = [
     worldW: U_BOSS + 1680, // 5040
     streetKey: 'street4',
     streetSegments: [
-      { key: 'street4', x: 0,      w: 1680, flipX: true },
-      { key: 'street4', x: U_MID,  w: 1680 },
-      { key: 'street5', x: U_BOSS, w: 1680 }
+      { key: 'street4', x: 0,      w: 1680, flipX: true, yOff: 0   },
+      { key: 'street4', x: U_MID,  w: 1680,              yOff: 0   },
+      { key: 'street5', x: U_BOSS, w: 1680,              yOff: -10 }
     ],
     isUnderground: true,
     lantern: { x: 840 + U_MID, y: 260 },
     wellUp: { x0: 765 + U_MID, x1: 915 + U_MID, y: GROUND_Y, targetRoom: 0 },
     unlockBell: { x: 280, y: 312 },
-    lockedBossGate: { x: U_BOSS - 50, y: GROUND_Y },
+    lockedBossGate: { x: U_BOSS, y: GROUND_Y },
     bossArenaMinX: U_BOSS + 40,
     relic: { x: U_BOSS + 840, y: GROUND_Y },
     mistTint: 0.0,
