@@ -115,9 +115,10 @@ export function triggerAttack() {
     h.attackDuration = dur;
     h.attackTimer = dur;
     h.attackCooldown = 0.26;
-    // Crisp forward micro-step on ground slashes
+    // Crisp, controlled forward micro-step on ground slashes (never overshoots)
     if (h.onGround && (type === 'fwd1' || type === 'fwd2')) {
-      h.vx += h.facing * 125;
+      const targetLunge = Math.min(MAX_RUN * 0.85, Math.max(Math.abs(h.vx) * 0.75, 160));
+      h.vx = h.facing * targetLunge;
     }
     addShake(2.6, 0.07);
   }
@@ -223,15 +224,15 @@ export function triggerDash(dirX) {
   h.targetFacing = d;
   h.dashDir = d;
   h.dashIsGround = h.onGround;
-  h.dashDuration = h.dashIsGround ? 0.44 : 0.30;
+  h.dashDuration = h.dashIsGround ? 0.32 : 0.28;
   h.dashTimer = h.dashDuration;
-  h.dashCooldown = 0.34;
+  h.dashCooldown = 0.32;
   h.dashBuffer = 0;
   h.diveActive = false;
   h.attackTimer = 0;
   h.attackType = null;
   h.vy = 0;
-  h.vx = d * 740;
+  h.vx = d * 800;
   if (!h.onGround) h.airDashUsed = true;
   else spawnFootDust(h.x - d * 10, d, 8, 1.45, h.y - 1);
   spawnInkDroplets(h.x - d * 18, h.y - 46, d === 1 ? Math.PI : 0, 0.5, 10, 120, 290);
@@ -248,10 +249,12 @@ export function getAimInput() {
   if (state.keys['KeyS'] || state.keys['ArrowDown']) dy += 1;
 
   if (state.stick.active) {
-    if (Math.abs(state.stick.dx) > 0.24) dx = state.stick.dx > 0 ? 1 : -1;
-    // Prioritize clear vertical intent when pushing noticeably up or down
-    if (state.stick.dy < -0.42) dy = -1;
-    else if (state.stick.dy > 0.42) dy = 1;
+    const sx = state.stick.dx;
+    const sy = state.stick.dy;
+    if (Math.abs(sx) > 0.20) dx = sx > 0 ? 1 : -1;
+    // Require clear vertical intent so angled horizontal running never accidentally dive-slashes
+    if (sy < -0.50 && Math.abs(sy) > Math.abs(sx) * 0.72) dy = -1;
+    else if (sy > 0.50 && Math.abs(sy) > Math.abs(sx) * 0.72) dy = 1;
   }
   return { dirX: dx, dirY: dy };
 }
@@ -473,6 +476,7 @@ export function update(dt) {
   if (h.attackBuffer > 0) h.attackBuffer = Math.max(0, h.attackBuffer - dt);
   if (h.dashCooldown > 0) h.dashCooldown = Math.max(0, h.dashCooldown - dt);
   if (h.dashBuffer > 0) h.dashBuffer = Math.max(0, h.dashBuffer - dt);
+  if (h.wallJumpLockTimer > 0) h.wallJumpLockTimer = Math.max(0, h.wallJumpLockTimer - dt);
   if (h.comboResetTimer > 0) {
     h.comboResetTimer = Math.max(0, h.comboResetTimer - dt);
     if (h.comboResetTimer === 0) h.comboStep = 0;
@@ -540,7 +544,7 @@ export function update(dt) {
 
   // Detect Wall-Slide BEFORE jump buffer & airborne gravity so there is zero 1-frame lag!
   h.wallSlideDir = 0;
-  if (!h.onGround && !h.diveActive && h.dashTimer <= 0) {
+  if (!h.onGround && !h.diveActive && h.dashTimer <= 0 && h.wallJumpLockTimer <= 0) {
     if (curRmEarly.exitLeft === null && h.x <= ARENA_LEFT + 6 && aim.dirX === -1 && h.vy > -40) {
       h.wallSlideDir = -1;
       h.facing = -1;
@@ -566,10 +570,11 @@ export function update(dt) {
   if (h.jumpBuffer > 0 && (h.coyoteTimer > 0 || h.wallSlideDir !== 0)) {
     const fromWall = h.wallSlideDir !== 0;
     if (fromWall) {
-      h.vx = -h.wallSlideDir * 410;
+      h.vx = -h.wallSlideDir * 420;
       h.facing = -h.wallSlideDir;
       h.targetFacing = h.facing;
       h.wallSlideDir = 0;
+      h.wallJumpLockTimer = 0.11;
       spawnBurstDust(h.x, 7, h.y - 36);
     }
     triggerJump();
@@ -598,9 +603,11 @@ export function update(dt) {
       h.dashIsGround = false;
     }
     if (h.dashIsGround) {
-      h.vx = h.dashDir * (dp < 0.16 ? 120 : (dp < 0.72 ? 800 : 340 * (1 - (dp - 0.72) / 0.28)));
+      // Instant burst speed from frame 1 (zero stumble!), smooth ease-out on tail
+      const easeOut = dp < 0.72 ? 800 : 800 * (1 - ((dp - 0.72) / 0.28) * 0.52);
+      h.vx = h.dashDir * easeOut;
     } else {
-      h.vx = h.dashDir * (dp < 0.72 ? 760 : 380);
+      h.vx = h.dashDir * (dp < 0.72 ? 780 : 400);
     }
     h.vy = 0; // Zero gravity during horizontal air dash!
     if (Math.random() < 0.45) {
@@ -629,12 +636,14 @@ export function update(dt) {
       h.jumpPhase = 'fall';
       h.frame = 17;
     } else {
-      // Standard Airborne physics
-      if (dir !== 0) {
-        h.facing = dir;
-        h.vx = moveToward(h.vx, dir * MAX_RUN, AIR_ACCEL * dt);
-      } else {
-        h.vx = moveToward(h.vx, 0, AIR_DECEL * dt);
+      // Standard Airborne physics (respect brief wall-jump outward arc lock)
+      if (h.wallJumpLockTimer <= 0) {
+        if (dir !== 0) {
+          h.facing = dir;
+          h.vx = moveToward(h.vx, dir * MAX_RUN, AIR_ACCEL * dt);
+        } else {
+          h.vx = moveToward(h.vx, 0, AIR_DECEL * dt);
+        }
       }
       const grav = Math.abs(h.vy) < 110 ? GRAV_APEX : (h.vy < 0 ? GRAV_RISE : GRAV_FALL);
       h.vy = Math.min(920, h.vy + grav * dt);
@@ -775,84 +784,93 @@ export function update(dt) {
       h.vx = moveToward(h.vx, 0, GROUND_DECEL * dt);
       if (Math.abs(h.vx) < 8) h.vx = 0;
       if (dir !== 0) {
-        if (h.recentRunTimer > 0 && dir === -h.recentRunDir) {
-          h.facing = h.recentRunDir;
-          h.vx = h.recentRunDir * 240;
-          h.recentRunTimer = 0;
-          startSkid(true, dir);
-        } else if (dir !== h.facing) {
+        if (dir !== h.facing) {
           startTurn(dir);
+          h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * dt);
         } else {
           h.anim = 'run'; h.frame = 0; h.frameTimer = 0;
+          h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * dt);
         }
       }
     } else if (h.anim === 'turn') {
-      h.vx *= Math.pow(0.004, dt);
-      const turnDur = 1 / 48;
+      if (dir !== 0) {
+        h.targetFacing = dir;
+        h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * 1.15 * dt);
+      } else {
+        h.vx = moveToward(h.vx, 0, GROUND_DECEL * dt);
+      }
+      const turnDur = 1 / 56;
       h.frameTimer += dt;
       while (h.frameTimer >= turnDur) {
         h.frameTimer -= turnDur;
         h.frame++;
-        if (dir === h.targetFacing && h.frame >= 4) {
+        if (dir === h.targetFacing && h.frame >= 3) {
           h.facing = h.targetFacing;
-          h.anim = 'run'; h.frame = 0; h.vx = h.facing * 265; break;
+          h.anim = 'run'; h.frame = 0; break;
         }
         if (h.frame >= sheets.turn.frames) {
           h.facing = h.targetFacing;
-          if (dir === h.facing) {
-            h.anim = 'run'; h.frame = 0; h.vx = h.facing * 250;
-          } else {
-            h.anim = 'idle'; h.frame = 0;
-          }
+          h.anim = dir === h.facing ? 'run' : 'idle';
+          h.frame = 0;
           break;
         }
       }
     } else if (h.anim === 'run') {
       if (Math.abs(h.vx) > 160) {
         h.recentRunDir = h.facing;
-        h.recentRunTimer = 0.14;
+        h.recentRunTimer = 0.12;
       }
       if (dir !== 0 && dir !== h.facing) {
-        if (Math.abs(h.vx) > 150) {
+        if (Math.abs(h.vx) > 260) {
           h.recentRunTimer = 0;
           startSkid(true, dir);
         } else {
           startTurn(dir);
+          h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * 1.3 * dt);
         }
       } else if (dir === 0) {
-        if (Math.abs(h.vx) > 170) startSkid(false, h.facing);
+        if (Math.abs(h.vx) > 220) startSkid(false, h.facing);
         else { h.anim = 'idle'; h.frame = 0; h.frameTimer = 0; }
       } else {
         h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * dt);
       }
     } else if (h.anim === 'skid' || h.anim === 'stop') {
-      if (h.anim === 'stop' && dir !== 0 && dir !== h.facing && h.recentRunTimer > 0) {
-        h.vx = h.facing * 220;
-        h.recentRunTimer = 0;
-        startSkid(true, dir);
-      } else {
-        h.vx *= Math.pow(h.anim === 'skid' ? 0.008 : 0.003, dt);
-        const skidDur = 1 / 34;
+      if (h.anim === 'skid') {
+        // Active reverse braking: never freezes in place, flips immediately once speed crosses 0 or after 4 crisp frames!
+        const wantDir = dir !== 0 ? dir : h.targetFacing;
+        h.targetFacing = wantDir;
+        h.vx = moveToward(h.vx, wantDir * MAX_RUN, GROUND_ACCEL * 1.65 * dt);
+        const skidDur = 1 / 50;
         h.frameTimer += dt;
         while (h.frameTimer >= skidDur) {
           h.frameTimer -= skidDur;
-          if (h.anim === 'skid') {
-            h.frame++;
-            if (h.frame === 2 || h.frame === 5) {
-              spawnFootDust(h.x + h.facing * 8, -h.facing, 3, 0.9, h.y - 1);
-            }
-            if (h.frame >= 9) {
-              h.vx = 0;
-              if (h.targetFacing !== h.facing) startTurn(h.targetFacing);
-              else { h.anim = 'stop'; h.frame = 10; }
-              break;
-            }
-          } else {
-            if (dir !== 0 && dir !== h.facing) { startTurn(dir); break; }
-            else if (dir === h.facing && h.frame >= 3) { h.anim = 'run'; h.frame = 0; break; }
+          h.frame++;
+          if (h.frame === 2) spawnFootDust(h.x + h.facing * 8, -h.facing, 3, 0.9, h.y - 1);
+          if (h.frame >= 4 || (wantDir !== 0 && Math.sign(h.vx) === wantDir)) {
+            h.facing = wantDir || h.facing;
+            h.anim = dir !== 0 ? 'run' : 'idle';
+            h.frame = 0;
+            h.frameTimer = 0;
+            break;
+          }
+        }
+      } else {
+        // Instant cancel out of stop as soon as player moves again!
+        if (dir !== 0) {
+          if (dir !== h.facing) startTurn(dir);
+          else { h.anim = 'run'; h.frame = 0; h.frameTimer = 0; }
+          h.vx = moveToward(h.vx, dir * MAX_RUN, GROUND_ACCEL * dt);
+        } else {
+          h.vx = moveToward(h.vx, 0, GROUND_DECEL * dt);
+          const stopDur = 1 / 42;
+          h.frameTimer += dt;
+          while (h.frameTimer >= stopDur) {
+            h.frameTimer -= stopDur;
             h.frame++;
             if (h.frame === 6) h.frame = 10;
-            if (h.frame >= sheets.skid.frames) { h.anim = 'idle'; h.frame = 0; break; }
+            if (h.frame >= sheets.skid.frames || Math.abs(h.vx) < 25) {
+              h.anim = 'idle'; h.frame = 0; break;
+            }
           }
         }
       }
@@ -924,10 +942,11 @@ export function update(dt) {
     h.x = Math.max(ARENA_LEFT, Math.min(maxRight, nextX));
   }
 
-  // Step looping animations (idle 9fps, run 20fps)
+  // Step looping animations (idle 9fps, velocity-synced run 13-23fps to eliminate foot skating!)
   if (h.anim === 'idle' || h.anim === 'run') {
     const cfg = sheets[h.anim];
-    const efps = h.anim === 'idle' ? 9 : 20;
+    const speedRatio = Math.min(1.15, Math.abs(h.vx) / MAX_RUN);
+    const efps = h.anim === 'idle' ? 9 : Math.max(13, 12.5 + speedRatio * 10);
     const frameDur = 1 / efps;
     h.frameTimer += dt;
     while (h.frameTimer >= frameDur) {
@@ -1113,13 +1132,20 @@ export function update(dt) {
     h.flipUsedThisFall = false;
   }
 
-  // Smooth wide-map camera follow clamped cleanly to room boundaries
+  // Smooth wide-map camera follow with momentum-based look-ahead (zero whip on quick turns!)
   const isPortrait = state.vh > state.vw;
   const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
   const camScale = baseScale * (isPortrait ? 1.18 : 1.0);
   const halfViewW = Math.min(state.worldW / 2, (state.vw / camScale) / 2);
-  const lookAhead = h.facing * (Math.abs(h.vx) > 60 ? 64 : 28);
-  const desiredCam = h.x + lookAhead;
+  if (Math.abs(h.vx) > 140 && Math.sign(h.vx) === h.facing) {
+    if (state.camRunDir === h.facing) state.camRunTimer = Math.min(1, state.camRunTimer + dt);
+    else { state.camRunDir = h.facing; state.camRunTimer = 0; }
+  } else {
+    state.camRunTimer = Math.max(0, state.camRunTimer - dt * 2.5);
+  }
+  const targetLookAhead = h.facing * (state.camRunTimer > 0.18 ? 78 : 24);
+  state.camLookAhead += (targetLookAhead - state.camLookAhead) * (1 - Math.exp(-5.0 * dt));
+  const desiredCam = h.x + state.camLookAhead;
   const targetCam = Math.max(halfViewW, Math.min(state.worldW - halfViewW, desiredCam));
-  state.camX += (targetCam - state.camX) * Math.min(1, dt * 6.5);
+  state.camX += (targetCam - state.camX) * (1 - Math.exp(-7.5 * dt));
 }

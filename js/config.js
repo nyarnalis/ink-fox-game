@@ -127,15 +127,15 @@ export const WATER_Y = 9999; // No lake in Zone 1
 
 // Unified 120Hz Fixed-Timestep Physics Constants (identical feel on 60Hz & 120Hz ProMotion!)
 export const FIXED_DT = 1 / 120;
-export const MAX_RUN = 380;
-export const GROUND_ACCEL = 3200;
-export const GROUND_DECEL = 3400;
-export const AIR_ACCEL = 2250;
-export const AIR_DECEL = 980;
-export const GRAV_RISE = 1660;
-export const GRAV_APEX = 1220;
-export const GRAV_FALL = 2180;
-export const JUMP_VEL = -715;
+export const MAX_RUN = 400;
+export const GROUND_ACCEL = 4200;
+export const GROUND_DECEL = 4600;
+export const AIR_ACCEL = 3000;
+export const AIR_DECEL = 2400;
+export const GRAV_RISE = 1720;
+export const GRAV_APEX = 1140;
+export const GRAV_FALL = 2350;
+export const JUMP_VEL = -730;
 export function moveToward(cur, target, maxDelta) {
   if (Math.abs(target - cur) <= maxDelta) return target;
   return cur + Math.sign(target - cur) * maxDelta;
@@ -294,6 +294,7 @@ export const state = {
     deathTimer: 0,
     deathDuration: 1.05,
     wallSlideDir: 0,
+    wallJumpLockTimer: 0,
     flipTimer: 0,
     flipDuration: 0.38,
     flipUsedThisFall: false,
@@ -301,6 +302,9 @@ export const state = {
     squashX: 1,
     squashY: 1
   },
+  camLookAhead: 24,
+  camRunTimer: 0,
+  camRunDir: 0,
   slashes: [],
   inkDrops: [],
   afterimages: [],
