@@ -7,92 +7,11 @@ import {
 } from './config.js';
 import { currentRoom, findShadowY } from './rooms.js';
 import { drawSumiSlash } from './vfx.js';
-
-const BLEND_HALF = 130;
-const BLEND_W = BLEND_HALF * 2;
-const seamCache = new Map();
-
-function drawSegmentRaw(c, seg, asset, dx) {
-  const yOff = seg.yOff || 0;
-  if (seg.flipX) {
-    c.save();
-    c.translate(dx + seg.w, yOff);
-    c.scale(-1, 1);
-    c.drawImage(asset.img, 0, 0, seg.w, asset.h);
-    c.restore();
-  } else {
-    c.drawImage(asset.img, dx, yOff, seg.w, asset.h);
-  }
-}
-
-function getSeamPatch(segA, segB) {
-  const assetA = env[segA.key];
-  const assetB = env[segB.key];
-  if (!assetA || !assetA.ready || !assetB || !assetB.ready) return null;
-  const cacheKey = `${segA.key}_${!!segA.flipX}_${segA.yOff || 0}__${segB.key}_${!!segB.flipX}_${segB.yOff || 0}`;
-  if (seamCache.has(cacheKey)) return seamCache.get(cacheKey);
-
-  const makeCanvas = () => {
-    const cv = document.createElement('canvas');
-    cv.width = BLEND_W;
-    cv.height = WORLD_H;
-    return cv;
-  };
-
-  // 1. Build tempA: segA extended smoothly across [0..BLEND_W] by mirroring around x = BLEND_HALF
-  const cvA = makeCanvas();
-  const cA = cvA.getContext('2d');
-  const dxA = BLEND_HALF - segA.w;
-  cA.save();
-  cA.beginPath(); cA.rect(0, 0, BLEND_HALF + 1, WORLD_H); cA.clip();
-  drawSegmentRaw(cA, segA, assetA, dxA);
-  cA.restore();
-  cA.save();
-  cA.beginPath(); cA.rect(BLEND_HALF, 0, BLEND_HALF, WORLD_H); cA.clip();
-  cA.translate(BLEND_W, 0);
-  cA.scale(-1, 1);
-  drawSegmentRaw(cA, segA, assetA, dxA);
-  cA.restore();
-  cA.globalCompositeOperation = 'destination-in';
-  const gA = cA.createLinearGradient(0, 0, BLEND_W, 0);
-  gA.addColorStop(0.0,  'rgba(0,0,0,1)');
-  gA.addColorStop(0.42, 'rgba(0,0,0,1)');
-  gA.addColorStop(0.74, 'rgba(0,0,0,0.58)');
-  gA.addColorStop(1.0,  'rgba(0,0,0,0)');
-  cA.fillStyle = gA;
-  cA.fillRect(0, 0, BLEND_W, WORLD_H);
-
-  // 2. Build tempB: segB extended smoothly across [0..BLEND_W] by mirroring around x = BLEND_HALF
-  const cvB = makeCanvas();
-  const cB = cvB.getContext('2d');
-  cB.save();
-  cB.beginPath(); cB.rect(BLEND_HALF - 1, 0, BLEND_HALF + 1, WORLD_H); cB.clip();
-  drawSegmentRaw(cB, segB, assetB, BLEND_HALF);
-  cB.restore();
-  cB.save();
-  cB.beginPath(); cB.rect(0, 0, BLEND_HALF, WORLD_H); cB.clip();
-  cB.translate(BLEND_W, 0);
-  cB.scale(-1, 1);
-  drawSegmentRaw(cB, segB, assetB, BLEND_HALF);
-  cB.restore();
-  cB.globalCompositeOperation = 'destination-in';
-  const gB = cB.createLinearGradient(0, 0, BLEND_W, 0);
-  gB.addColorStop(0.0,  'rgba(0,0,0,0)');
-  gB.addColorStop(0.24, 'rgba(0,0,0,0.22)');
-  gB.addColorStop(0.50, 'rgba(0,0,0,0.56)');
-  gB.addColorStop(0.76, 'rgba(0,0,0,0.88)');
-  gB.addColorStop(1.0,  'rgba(0,0,0,1)');
-  cB.fillStyle = gB;
-  cB.fillRect(0, 0, BLEND_W, WORLD_H);
-
-  // 3. Composite seamless crossfade bridge
-  const patch = makeCanvas();
-  const pCtx = patch.getContext('2d');
-  pCtx.drawImage(cvA, 0, 0);
-  pCtx.drawImage(cvB, 0, 0);
-  seamCache.set(cacheKey, patch);
-  return patch;
-}
+import {
+  renderModularParallax,
+  renderModularWorld,
+  renderModularForeground
+} from './modular.js';
 
 export function render(ctx) {
   ctx.clearRect(0, 0, state.vw, state.vh);
@@ -131,106 +50,12 @@ export function render(ctx) {
     ctx.translate(-state.camX, -focusY);
   }
 
-  if (!rmTop.isUnderground) {
-  // ---- LAYER 1: FAR MISTY VILLAGE & PAGODA (0.12x seamless parallax!) ----
-  if (env.far.ready) {
-    const fw = env.far.w, fh = env.far.h;
-    const shift = state.camX * 0.88;
-    const startX = Math.floor((viewLeft - shift) / fw) * fw;
-    for (let x = startX - fw; x < viewRight - shift + fw; x += fw) {
-      ctx.drawImage(env.far.img, x + shift, -18, fw + 1, fh);
-    }
-  }
-
-  // ---- LAYER 2: MIDGROUND ABANDONED VILLAGE & DEAD TREES (0.42x seamless parallax!) ----
-  if (env.mid.ready) {
-    const mw = env.mid.w, mh = env.mid.h;
-    const mShift = state.camX * 0.58;
-    const startMx = Math.floor((viewLeft - mShift) / mw) * mw;
-    ctx.save();
-    ctx.globalAlpha = 0.82;
-    for (let x = startMx - mw; x < viewRight - mShift + mw; x += mw) {
-      ctx.drawImage(env.mid.img, x + mShift, -58, mw + 1, mh);
-    }
-    ctx.restore();
-  }
-
-  // Atmospheric pale mist veil separating Midground (0.42x) from Playable Street (1.0x)
-  const depthVeil = ctx.createLinearGradient(0, 120, 0, GROUND_Y + 20);
-  depthVeil.addColorStop(0.0, 'rgba(232, 228, 218, 0.08)');
-  depthVeil.addColorStop(0.68, 'rgba(228, 224, 214, 0.28)');
-  depthVeil.addColorStop(1.0, 'rgba(218, 214, 204, 0.42)');
-  ctx.fillStyle = depthVeil;
-  ctx.fillRect(viewLeft - 60, 120, viewWorldW + 120, GROUND_Y - 100);
-
-  // Slow-drifting mid-layer fog banks behind the buildings
-  ctx.save();
-  const bmShift = (state.elapsed * 16) % 760;
-  const bmGrad = ctx.createLinearGradient(0, GROUND_Y - 150, 0, GROUND_Y + 10);
-  bmGrad.addColorStop(0.0, 'rgba(234, 230, 222, 0)');
-  bmGrad.addColorStop(0.62, 'rgba(230, 226, 218, 0.24)');
-  bmGrad.addColorStop(1.0, 'rgba(215, 210, 200, 0)');
-  ctx.fillStyle = bmGrad;
-  for (let mx = Math.floor((viewLeft - 760) / 760) * 760; mx < viewRight + 760; mx += 760) {
-    ctx.beginPath();
-    ctx.ellipse(mx + bmShift, GROUND_Y - 42 + Math.sin(state.elapsed * 0.5 + mx * 0.01) * 7, 380, 48, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-
-  } // end !isUnderground
-
-  // ---- LAYER 3: SEAMLESS MULTI-SEGMENT PLAYABLE WORLD (OPTICAL CROSSFADE, ZERO CUTS!) ----
+  // ---- LAYERS 1 & 2: SEAMLESS PARALLAX BACKGROUNDS (NO OUTLINES) ----
   const rm = currentRoom();
-  if (rm.streetSegments && rm.streetSegments.length > 0) {
-    const segs = rm.streetSegments;
-    // 1. Draw non-overlapping interior of each segment (leaving BLEND_HALF on touching edges)
-    for (let i = 0; i < segs.length; i++) {
-      const seg = segs[i];
-      if (seg.x + seg.w < viewLeft - 140 || seg.x > viewRight + 140) continue;
-      const segAsset = env[seg.key];
-      if (!segAsset || !segAsset.ready) continue;
-      const clipL = i > 0 ? BLEND_HALF : 0;
-      const clipR = i < segs.length - 1 ? BLEND_HALF : 0;
-      const drawX0 = seg.x + clipL;
-      const drawW  = seg.w - clipL - clipR;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(drawX0, -40, drawW + 1, WORLD_H + 80);
-      ctx.clip();
-      drawSegmentRaw(ctx, seg, segAsset, seg.x);
-      ctx.restore();
-    }
-    // 2. Draw cached 260px smooth optical crossfade bridges at every segment boundary
-    for (let s = 1; s < segs.length; s++) {
-      const seamX = segs[s].x;
-      if (seamX < viewLeft - BLEND_W || seamX > viewRight + BLEND_W) continue;
-      const patch = getSeamPatch(segs[s - 1], segs[s]);
-      if (patch) {
-        ctx.drawImage(patch, seamX - BLEND_HALF, 0);
-      }
-      // Subtle atmospheric ink-mist veil softening the transition further
-      const seamGrad = ctx.createLinearGradient(seamX - 140, 0, seamX + 140, 0);
-      if (rm.isUnderground) {
-        seamGrad.addColorStop(0.0, 'rgba(9, 11, 13, 0)');
-        seamGrad.addColorStop(0.5, 'rgba(9, 11, 13, 0.34)');
-        seamGrad.addColorStop(1.0, 'rgba(9, 11, 13, 0)');
-      } else {
-        seamGrad.addColorStop(0.0, 'rgba(222, 218, 208, 0)');
-        seamGrad.addColorStop(0.5, 'rgba(222, 218, 208, 0.32)');
-        seamGrad.addColorStop(1.0, 'rgba(222, 218, 208, 0)');
-      }
-      ctx.fillStyle = seamGrad;
-      ctx.fillRect(seamX - 140, 0, 280, GROUND_Y + 18);
-    }
-  } else {
-    const streetAsset = env[rm.streetKey];
-    if (streetAsset && streetAsset.ready) {
-      ctx.drawImage(streetAsset.img, 0, 0, streetAsset.w, streetAsset.h);
-    }
-  }
-  ctx.fillStyle = '#040404';
-  ctx.fillRect(-160, WORLD_H - 20, state.worldW + 320, 620);
+  renderModularParallax(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
+
+  // ---- LAYERS 3, 4 & 5: BACK-WALL FRAMING, FLAT 0° TERRAIN, PLATFORMS & PROPS ----
+  renderModularWorld(ctx, rm, state.platforms, viewLeft, viewRight, viewWorldW, state.worldW, state.elapsed);
 
   // Animated warm paper-lantern glow halo aligned to active room lantern
   if (rm.lantern && viewRight > rm.lantern.x - 200 && viewLeft < rm.lantern.x + 200) {
@@ -1017,34 +842,8 @@ export function render(ctx) {
   }
   ctx.restore();
 
-  // ---- LAYER 7: FOREGROUND BLACK BAMBOO & GRASS SILHOUETTES (1.30x parallax) ----
-  if (env.fg.ready) {
-    const fh = 132;
-    const fw = fh * (env.fg.w / env.fg.h);
-    const fgShift = -state.camX * 0.24;
-    const startFx = Math.floor((viewLeft - fgShift) / fw) * fw;
-    const swayX = Math.sin(state.elapsed * 1.25) * 4;
-    ctx.save();
-    ctx.globalAlpha = 0.78;
-    for (let fx = startFx - fw; fx < viewRight - fgShift + fw; fx += fw) {
-      ctx.drawImage(env.fg.img, fx + fgShift + swayX, WORLD_H - fh + 16, fw + 2, fh);
-    }
-    ctx.restore();
-  }
-  // Top overhanging dead branches & ink vines silhouette (outdoor rooms only!)
-  if (!rm.isUnderground && env.fgTop.ready) {
-    const th = 132;
-    const tw = th * (env.fgTop.w / env.fgTop.h);
-    const topShift = -state.camX * 0.34;
-    const startTx = Math.floor((viewLeft - topShift) / tw) * tw;
-    const topSway = Math.sin(state.elapsed * 0.95) * 3.5;
-    ctx.save();
-    ctx.globalAlpha = 0.90;
-    for (let tx = startTx - tw; tx < viewRight - topShift + tw; tx += tw) {
-      ctx.drawImage(env.fgTop.img, tx + topShift + topSway, -6, tw + 2, th);
-    }
-    ctx.restore();
-  }
+  // ---- LAYER 6: FOREGROUND CAMERA FRAMING SILHOUETTES (1.30x parallax) ----
+  renderModularForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
 
   // Interactive subtle diegetic cues for Well Shaft (Down/Up) & Fox Shrine (Heal)
   if (rm.wellDown && h.x >= rm.wellDown.x0 - 20 && h.x <= rm.wellDown.x1 + 20 && Math.abs(h.y - rm.wellDown.y) < 42) {
