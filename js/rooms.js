@@ -389,16 +389,16 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2225, y: 636, h: 92, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top',   x: 240,  y: -16, h: 270, flip: 1 },
-      { key: 'fg_hanging_vine', x: 1380, y: -12, h: 215, flip: -1 },
-      { key: 'fg_hanging_vine', x: 2200, y: -12, h: 210, flip: 1 }
+      { key: 'fg_stalactite_root', x: 240,  y: -14, h: 220, flip: 1 },
+      { key: 'fg_vine_curtain',    x: 1380, y: -12, h: 195, flip: -1 },
+      { key: 'fg_stalactite_root', x: 2180, y: -14, h: 205, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_bamboo_tall', x: 95,   y: 745, h: 470, flip: 1 },
-      { key: 'fg_reeds_low',   x: 420,  y: 726, h: 175, flip: 1 },
-      { key: 'fg_mush_2',      x: 1110, y: 728, h: 220, flip: -1 },
-      { key: 'fg_bamboo_tall', x: 1565, y: 742, h: 430, flip: -1 },
-      { key: 'fg_reeds_low',   x: 2270, y: 726, h: 185, flip: -1 }
+      { key: 'fg_shroom_pair', x: 465,  y: 726, h: 210, flip: 1 },
+      { key: 'fg_moss_frame',  x: 820,  y: 734, h: 145, flip: 1 },
+      { key: 'fg_shroom_pair', x: 1125, y: 726, h: 225, flip: -1 },
+      { key: 'fg_moss_frame',  x: 1580, y: 734, h: 155, flip: -1 },
+      { key: 'fg_shroom_pair', x: 2240, y: 726, h: 215, flip: -1 }
     ]
   },
 
@@ -423,9 +423,10 @@ export const ROOMS = [
     ],
     solidBlocks: [],
     platforms: [
-      { x: 970,  y: 528, w: 535, mat: 'stone', bridge: true },
-      // Ruined mossy stone staircase abutment anchored solidly into right cliff & stream bedrock
-      { x: 1495, y: 636, w: 155, mat: 'stone', steps: true, drawX: 1478, drawY: 578, drawW: 218, drawH: 186 }
+      // Strict 0-degree side-view arched stone bridge spanning cleanly over the centered R8 waterfall sinkhole
+      { x: 965,  y: 528, w: 545, mat: 'stone', bridge: true, drawX: 952, drawY: 518, drawW: 572, drawH: 234 },
+      // Sleek 0-degree tangled root ledge jutting out of right cliff (replaces mismatched 3/4 stairs!)
+      { x: 1522, y: 634, w: 142, mat: 'stone', root: true }
     ],
     inkPuddles: [{ x0: 260, x1: 390 }, { x0: 1920, x1: 2050 }],
     props: [
@@ -446,13 +447,9 @@ export const ROOMS = [
     gates: [],
     levers: [],
     pogoNodes: [],
-    waterPools: [
-      { x0: 980,  x1: 1172, y: 732, surfaceY: 706, glow: false, pourRight: true },
-      { x0: 1308, x1: 1655, y: 732, surfaceY: 706, glow: false, pourLeft: true }
-    ],
+    waterPools: [],
     waterfalls: [
-      { x: 1192, y: 705, w: 108, h: 270, flip: -1 },
-      { x: 1288, y: 705, w: 108, h: 270, flip: 1 }
+      { x: 1240, y: 568, w: 170, h: 405, flip: 1, alpha: 0.72 }
     ],
     secretZones: [],
     pickups: [],
@@ -506,15 +503,15 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2360, y: 606, h: 92, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top',   x: 220,  y: -16, h: 270, flip: 1 },
-      { key: 'fg_hanging_vine', x: 2295, y: -12, h: 220, flip: 1 },
-      { key: 'fg_canopy_top',   x: 2410, y: -16, h: 275, flip: -1 }
+      { key: 'fg_stalactite_root', x: 220,  y: -14, h: 215, flip: 1 },
+      { key: 'fg_vine_curtain',    x: 2295, y: -12, h: 195, flip: 1 },
+      { key: 'fg_stalactite_root', x: 2440, y: -14, h: 220, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_reeds_low',   x: 170,  y: 960, h: 220, flip: 1 },
-      { key: 'fg_bamboo_tall', x: 640,  y: 970, h: 490, flip: 1 },
-      { key: 'fg_reeds_low',   x: 1860, y: 960, h: 210, flip: -1 },
-      { key: 'fg_mush_1',      x: 2450, y: 958, h: 215, flip: -1 }
+      { key: 'fg_shroom_pair', x: 380,  y: 715, h: 210, flip: 1 },
+      { key: 'fg_moss_frame',  x: 740,  y: 720, h: 155, flip: 1 },
+      { key: 'fg_moss_frame',  x: 1890, y: 720, h: 150, flip: -1 },
+      { key: 'fg_shroom_pair', x: 2280, y: 715, h: 215, flip: -1 }
     ]
   },
 
@@ -633,13 +630,13 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2230, y: 628, h: 96, flip: 1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top',   x: 220,  y: -16, h: 265, flip: 1 },
-      { key: 'fg_hanging_vine', x: 1480, y: -12, h: 220, flip: 1 }
+      { key: 'fg_stalactite_root', x: 220,  y: -14, h: 210, flip: 1 },
+      { key: 'fg_vine_curtain',    x: 1480, y: -12, h: 190, flip: 1 }
     ],
     fgBottom: [
-      { key: 'fg_bamboo_tall', x: 95,   y: 880, h: 460, flip: 1 },
-      { key: 'fg_mush_2',      x: 1690, y: 880, h: 230, flip: 1 },
-      { key: 'fg_reeds_low',   x: 2290, y: 880, h: 205, flip: -1 }
+      { key: 'fg_moss_frame',  x: 1090, y: 742, h: 155, flip: 1 },
+      { key: 'fg_shroom_pair', x: 1930, y: 738, h: 215, flip: -1 },
+      { key: 'fg_moss_frame',  x: 2240, y: 742, h: 150, flip: -1 }
     ]
   },
 
@@ -662,9 +659,9 @@ export const ROOMS = [
       { x0: -60, x1: 1660, y0: -120, y1: 100 }
     ],
     solidBlocks: [
-      // Central climbable mossy rock column rendered with solid hand-painted pillar sprite (zero hollow box!)
-      { x0: 675,  x1: 875,  y0: 960,  y1: 1270, wallClimb: true, pillarSprite: true },
-      // Bottom-right secret cavern roof sealing top of sp_secret_rock_veil cleanly
+      // Central 0-degree climbable mossy rock column (pure black core + 0-deg vertical rock walls & moss cushions!)
+      { x0: 675,  x1: 875,  y0: 960,  y1: 1270, wallClimb: true },
+      // Bottom-right secret cavern roof sealing top of Silksong 2D secret cave vine/moss mask cleanly
       { x0: 1215, x1: 1640, y0: 1630, y1: 1808 },
       // Unified summit solid cliff shelf anchoring both lm_lantern (1165) & locked sanctum gate (1320)
       { x0: 1030, x1: 1640, y0: 310,  y1: 465 }
@@ -795,8 +792,8 @@ export const ROOMS = [
     solidBlocks: [],
     platforms: [
       { x: 1070, y: 495, w: 215, mat: 'stone', root: true },
-      // Stepping ledge up to the right-upper treasure vault (clear of ground & lantern!)
-      { x: 1885, y: 456, w: 105, mat: 'stone', size: 'sm' },
+      // Sleek 0-deg mossy root stepping ledge up to the right-upper treasure vault (generous headroom!)
+      { x: 1785, y: 430, w: 128, mat: 'stone', root: true },
       // Optional right-upper treasure alcove guarded by cracked wall under stone ceiling!
       { x: 1965, y: 350, w: 345, mat: 'stone', size: 'lg' }
     ],
@@ -861,7 +858,7 @@ export const ROOMS = [
     landmarks: [
       { key: 'sp_sanctum_pillar', x: 170,  y: 492, h: 205, flip: 1 },
       { key: 'lm_lantern',        x: 405,  y: 492, h: 148, flip: 1, glow: true },
-      { key: 'lm_lantern',        x: 1810, y: 562, h: 142, flip: -1, glow: true }
+      { key: 'lm_lantern',        x: 1975, y: 562, h: 142, flip: -1, glow: true }
     ],
     ceilVines: [
       { x: 140,  y: 132, h: 135, flip: 1 },
@@ -874,12 +871,12 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2210, y: 632, h: 94, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top',   x: 180,  y: -16, h: 265, flip: 1 },
-      { key: 'fg_hanging_vine', x: 2290, y: -12, h: 210, flip: -1 }
+      { key: 'fg_stalactite_root', x: 240,  y: -10, h: 175, flip: 1 },
+      { key: 'fg_vine_curtain',    x: 2180, y: -8,  h: 175, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_bamboo_tall', x: 90,   y: 920, h: 490, flip: 1 },
-      { key: 'fg_reeds_low',   x: 1960, y: 920, h: 210, flip: -1 }
+      { key: 'fg_moss_frame',  x: 210,  y: 690, h: 148, flip: 1 },
+      { key: 'fg_shroom_pair', x: 2150, y: 742, h: 165, flip: -1 }
     ]
   },
 
@@ -905,7 +902,7 @@ export const ROOMS = [
     platforms: [
       { x: 500,  y: 440, w: 210, mat: 'stone', root: true },
       { x: 800,  y: 346, w: 260, mat: 'stone', size: 'lg' },
-      { x: 1145, y: 438, w: 155, mat: 'stone', size: 'sm' }
+      { x: 1145, y: 422, w: 155, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [{ x0: 420, x1: 560 }, { x0: 1020, x1: 1160 }],
     props: [
@@ -982,12 +979,12 @@ export const ROOMS = [
       { key: 'foot_moss_1', x: 1480, y: 620, h: 96, flip: 1 }
     ],
     fgTop: [
-      { key: 'fg_hanging_vine', x: 420,  y: -14, h: 240, flip: 1 },
-      { key: 'fg_hanging_vine', x: 1480, y: -14, h: 235, flip: -1 }
+      { key: 'fg_vine_curtain',    x: 420,  y: -10, h: 178, flip: 1 },
+      { key: 'fg_stalactite_root', x: 1460, y: -10, h: 185, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_mush_1', x: 190,  y: 958, h: 220, flip: 1 },
-      { key: 'fg_mush_2', x: 1020, y: 958, h: 230, flip: -1 }
+      { key: 'fg_shroom_pair', x: 240,  y: 724, h: 165, flip: 1 },
+      { key: 'fg_moss_frame',  x: 1020, y: 726, h: 152, flip: -1 }
     ]
   },
 
@@ -1090,12 +1087,12 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2290, y: 620, h: 92, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top', x: 170,  y: -16, h: 245, flip: 1 },
-      { key: 'fg_canopy_top', x: 2295, y: -16, h: 250, flip: -1 }
+      { key: 'fg_vine_curtain',    x: 210,  y: -10, h: 170, flip: 1 },
+      { key: 'fg_stalactite_root', x: 2240, y: -10, h: 175, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_reeds_low',   x: 165,  y: 726, h: 185, flip: 1 },
-      { key: 'fg_bamboo_tall', x: 2335, y: 742, h: 465, flip: -1 }
+      { key: 'fg_moss_frame',  x: 220,  y: 732, h: 148, flip: 1 },
+      { key: 'fg_shroom_pair', x: 2255, y: 732, h: 168, flip: -1 }
     ]
   },
 
@@ -1226,13 +1223,13 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2420, y: 768, h: 94, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_hanging_vine', x: 580,  y: -14, h: 250, flip: 1 },
-      { key: 'fg_hanging_vine', x: 1350, y: -14, h: 240, flip: -1 }
+      { key: 'fg_vine_curtain',    x: 560,  y: -10, h: 180, flip: 1 },
+      { key: 'fg_stalactite_root', x: 1360, y: -10, h: 185, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_mush_1', x: 160,  y: 958, h: 225, flip: 1 },
-      { key: 'fg_mush_2', x: 1190, y: 958, h: 235, flip: -1 },
-      { key: 'fg_mush_1', x: 2440, y: 958, h: 220, flip: 1 }
+      { key: 'fg_shroom_pair', x: 170,  y: 882, h: 170, flip: 1 },
+      { key: 'fg_moss_frame',  x: 1220, y: 886, h: 156, flip: -1 },
+      { key: 'fg_shroom_pair', x: 2410, y: 882, h: 170, flip: -1 }
     ]
   }
 ];
