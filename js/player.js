@@ -19,7 +19,8 @@ import {
 } from './vfx.js';
 import {
   currentRoom, switchRoom, startRoomTransition,
-  isInInkPuddle, getSurfaceMaterial, findSurfaceBelow, hasSupportAt
+  isInInkPuddle, getSurfaceMaterial, findSurfaceBelow, hasSupportAt,
+  getGroundYAt, isOnSolidGround
 } from './rooms.js';
 import { updateEnemiesAndProgression, saveProgress, showBanner } from './enemies.js';
 
@@ -166,7 +167,7 @@ export function startWallBump(wallDir) {
 export function triggerJump() {
   const h = state.hero;
   const aim = getAimInput();
-  if (h.onGround && aim.dirY === 1 && h.y < GROUND_Y - 12) {
+  if (h.onGround && aim.dirY === 1 && !isOnSolidGround(h.x, h.y)) {
     h.dropThroughTimer = 0.16;
     h.onGround = false;
     h.y += 6;
@@ -732,6 +733,18 @@ export function update(dt) {
       }
     }
 
+    // Solid overhanging ceiling collision (when jumping upward beneath rocky canopies)
+    if (h.vy < 0 && state.ceilingBlocks && state.ceilingBlocks.length > 0) {
+      const headH = 108;
+      for (const cb of state.ceilingBlocks) {
+        if (h.x + 14 > cb.x0 && h.x - 14 < cb.x1 && h.y - headH < cb.y1 && prevY - headH >= cb.y1 - 16) {
+          h.y = cb.y1 + headH;
+          h.vy = 0;
+          break;
+        }
+      }
+    }
+
     // Real multi-tier platform & ground landing check
     const hitY = h.vy >= 0 ? findSurfaceBelow(h.x, prevY, h.y) : null;
     if (hitY !== null) {
@@ -973,7 +986,29 @@ export function update(dt) {
   let maxRight = state.arenaRight;
   if (rm.sealedGate) maxRight = Math.min(maxRight, rm.sealedGate.x - 42);
   if (rm.lockedBossGate && !state.bossGateUnlocked) maxRight = Math.min(maxRight, rm.lockedBossGate.x - 40);
-  const nextX = h.x + h.vx * dt;
+  let nextX = h.x + h.vx * dt;
+  const prevX = h.x;
+  let hitCliffWall = false;
+  if (state.groundSegments && state.groundSegments.length > 1) {
+    const HW = 18;
+    for (const seg of state.groundSegments) {
+      if (h.y > seg.y + 18) {
+        if (prevX <= seg.x0 - HW + 4 && nextX > seg.x0 - HW) {
+          nextX = seg.x0 - HW;
+          hitCliffWall = true;
+          if (h.diveActive) { h.diveActive = false; h.vx = -h.facing * 120; addShake(3.5, 0.08); playBumpSfx(); }
+          else h.vx = 0;
+        } else if (prevX >= seg.x1 + HW - 4 && nextX < seg.x1 + HW) {
+          nextX = seg.x1 + HW;
+          hitCliffWall = true;
+          if (h.diveActive) { h.diveActive = false; h.vx = -h.facing * 120; addShake(3.5, 0.08); playBumpSfx(); }
+          else h.vx = 0;
+        }
+      } else if (h.onGround && h.y > seg.y && h.y - seg.y <= 18 && nextX >= seg.x0 - 8 && nextX <= seg.x1 + 8) {
+        h.y = seg.y;
+      }
+    }
+  }
   if (rm.exitRight !== null && !rm.sealedGate && nextX >= state.arenaRight - 2 && h.vx > 0) {
     startRoomTransition(rm.exitRight, 'left');
     return;
@@ -998,6 +1033,10 @@ export function update(dt) {
       h.vx = -h.facing * 120;
       addShake(4.0, 0.08);
       playBumpSfx();
+    }
+    if (hitCliffWall && h.dashTimer > 0) {
+      h.dashTimer = 0;
+      h.anim = h.onGround ? 'idle' : 'jump';
     }
     h.x = Math.max(minLeft, Math.min(maxRight, nextX));
   }
@@ -1059,7 +1098,7 @@ export function update(dt) {
     db.x += db.vx * dt;
     db.y += db.vy * dt;
     db.rot += db.vrot * dt;
-    const dbFloor = (db.floorY || GROUND_Y) - 2;
+    const dbFloor = (db.floorY || getGroundYAt(db.x)) - 2;
     if (db.y >= dbFloor) {
       db.y = dbFloor;
       db.vy = -db.vy * 0.36;
@@ -1216,7 +1255,8 @@ export function update(dt) {
     lb.x += (lb.vx + Math.sin(state.elapsed * 7 + lb.rot) * 28) * dt;
     lb.y += lb.vy * dt;
     lb.rot += lb.vrot * dt;
-    if (lb.y >= GROUND_Y) { lb.y = GROUND_Y; lb.vy = 0; lb.vx *= 0.4; lb.vrot *= 0.4; }
+    const lbFloor = getGroundYAt(lb.x);
+    if (lb.y >= lbFloor) { lb.y = lbFloor; lb.vy = 0; lb.vx *= 0.4; lb.vrot *= 0.4; }
   }
 
   // Interactive loose micro-props (wood splinters, ceramic tiles, pebbles) that kick & clatter on steps/dashes/slashes!
@@ -1244,13 +1284,15 @@ export function update(dt) {
         if (Math.random() < 0.35) playShardBounceSfx();
       }
 
+      const mpFloor = getGroundYAt(mp.x) - 2;
       if (!mp.grounded) {
         mp.vy = Math.min(920, mp.vy + 1280 * dt);
         mp.x += mp.vx * dt;
         mp.y += mp.vy * dt;
         mp.rot += mp.vrot * dt;
-        if (mp.y >= GROUND_Y - 2) {
-          mp.y = GROUND_Y - 2;
+        const curFloor = getGroundYAt(mp.x) - 2;
+        if (mp.y >= curFloor) {
+          mp.y = curFloor;
           if (Math.abs(mp.vy) > 95) {
             mp.vy = -Math.abs(mp.vy) * 0.38;
             mp.vx *= 0.72;
@@ -1264,7 +1306,12 @@ export function update(dt) {
         mp.x += mp.vx * dt;
         mp.rot += mp.vx * dt * 0.06;
         mp.vx *= Math.pow(0.06, dt);
+        const curFloor = getGroundYAt(mp.x) - 2;
+        if (mp.y < curFloor - 3) mp.grounded = false;
+        else mp.y = curFloor;
         if (Math.abs(mp.vx) < 4) { mp.vx = 0; mp.vrot = 0; }
+      } else if (Math.abs(mp.y - mpFloor) > 2) {
+        mp.y = mpFloor;
       }
       mp.x = Math.max(ARENA_LEFT - 10, Math.min(state.arenaRight + 10, mp.x));
     }

@@ -12,8 +12,32 @@ const OFF_WELL  = 4024 + 3210; // 7234
 const U_MID     = 1680;
 const U_BOSS    = 3360;
 
+export function getGroundYAt(x, segs = state.groundSegments) {
+  if (segs && segs.length > 0) {
+    for (const seg of segs) {
+      if (x >= seg.x0 && x <= seg.x1) return seg.y;
+    }
+    // Nearest segment fallback if slightly past edge
+    let best = segs[0], bestDist = Infinity;
+    for (const seg of segs) {
+      const cx = x < seg.x0 ? seg.x0 : (x > seg.x1 ? seg.x1 : x);
+      const d = Math.abs(x - cx);
+      if (d < bestDist) { bestDist = d; best = seg; }
+    }
+    return best.y;
+  }
+  return GROUND_Y;
+}
+
+export function isOnSolidGround(x, y) {
+  for (const seg of state.groundSegments) {
+    if (x >= seg.x0 - 12 && x <= seg.x1 + 12 && Math.abs(y - seg.y) <= 12) return true;
+  }
+  return false;
+}
+
 export function isInInkPuddle(x, y) {
-  if (Math.abs(y - GROUND_Y) > 12) return false;
+  if (Math.abs(y - getGroundYAt(x)) > 14) return false;
   for (const ip of state.inkPuddles) {
     if (x >= ip.x0 && x <= ip.x1) return true;
   }
@@ -104,17 +128,18 @@ export function findShadowY(x, y) {
   return best;
 }
 
-function makeMicroProps(worldW, count, seedOffset = 0) {
+function makeMicroProps(worldW, count, seedOffset = 0, segs = null) {
   const list = [];
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5) / count;
-    const jitter = Math.sin((i + seedOffset) * 12.9898) * 75;
+    const jitter = Math.sin((i + seedOffset) * 12.9898) * 65;
     const x = Math.max(120, Math.min(worldW - 120, Math.round(t * worldW + jitter)));
     const kinds = ['wood', 'ceramic', 'stone'];
     const kind = kinds[(i + seedOffset) % kinds.length];
+    const gy = segs ? getGroundYAt(x, segs) : GROUND_Y;
     list.push({
       x,
-      y: GROUND_Y - 2,
+      y: gy - 2,
       vx: 0,
       vy: 0,
       rot: ((i * 73) % 360) * Math.PI / 180,
@@ -127,145 +152,138 @@ function makeMicroProps(worldW, count, seedOffset = 0) {
   return list;
 }
 
-const SURFACE_PLATFORMS = [
-  // Outskirts (0..4024): open-bay platforms strictly clear of Torii(200), Lanterns(520,1880,3440), Houses(1140,3020)
-  { x: 1480, y: 428, w: 220, mat: 'wood'  },
-  { x: 2420, y: 430, w: 210, mat: 'stone' },
-  { x: 3580, y: 425, w: 220, mat: 'wood'  },
-
-  // Ruined Alley (4024..7234): clean 2-tier rooftop & wooden bridge parkour in open bays!
-  ...[
-    { x: 1100, y: 428, w: 440, mat: 'wood'  },
-    { x: 1660, y: 300, w: 240, mat: 'tile'  },
-    { x: 2020, y: 428, w: 360, mat: 'wood'  }
-  ].map(p => ({ ...p, x: p.x + OFF_ALLEY }))
+// =========================================================
+// ROOM 0: SILKSONG 8-LAYER VERTICAL SLICE ("หมู่บ้านจมหมึก" — 3,400px)
+// Screen 1 (0..1180): Left raised mossy cliff + Pilgrim + Torii + glowing lantern
+// Passage (1180..1540): Elevated tight overhang terrace with crossing black foreground vines
+// Screen 2 (1540..2220): Open misty valley + single iconic floating mossy platform
+// Bluff (2220..2560): Elevated mossy stone bluff
+// Screen 3 (2560..3400): Forgotten Fox Shrine + Shrine Keeper + Well Shaft down
+// =========================================================
+const SS_GROUND_SEGMENTS = [
+  { x0: 0,    x1: 390,  y: 492 },
+  { x0: 390,  x1: 1180, y: 562 },
+  { x0: 1180, x1: 1540, y: 494 },
+  { x0: 1540, x1: 2220, y: 576 },
+  { x0: 2220, x1: 2560, y: 508 },
+  { x0: 2560, x1: 3620, y: 554 }
 ];
 
-const SURFACE_PUDDLES = [
-  ...INITIAL_INK_PUDDLES,
-  ...[
-    { x0: 145,  x1: 260  },
-    { x0: 415,  x1: 560  },
-    { x0: 760,  x1: 940  },
-    { x0: 1110, x1: 1320 },
-    { x0: 2560, x1: 2740 }
-  ].map(p => ({ x0: p.x0 + OFF_ALLEY, x1: p.x1 + OFF_ALLEY })),
-  ...[
-    { x0: 440,  x1: 560  },
-    { x0: 790,  x1: 900  },
-    { x0: 1060, x1: 1175 }
-  ].map(p => ({ x0: p.x0 + OFF_WELL, x1: p.x1 + OFF_WELL }))
+const SS_CEILING_BLOCKS = [
+  { x0: -60,  x1: 420,  y0: -120, y1: 162 },
+  { x0: 1120, x1: 1560, y0: -120, y1: 192 },
+  { x0: 3260, x1: 3680, y0: -120, y1: 170 }
 ];
 
-const SURFACE_PROPS = [
-  ...state.props,
-  ...[
-    { id: 101, type: 'crate',  x: 262,  y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 102, type: 'jar',    x: 1228, y: 428,      w: 34, h: 54, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 103, type: 'barrel', x: 960,  y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 104, type: 'crate',  x: 1388, y: 428,      w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 105, type: 'jar',    x: 1290, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 106, type: 'jar',    x: 1658, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 107, type: 'barrel', x: 2546, y: GROUND_Y, w: 60, h: 64, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 108, type: 'sign',   x: 2945, y: GROUND_Y, w: 54, h: 86, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
-  ].map(p => ({ ...p, x: p.x + OFF_ALLEY })),
-  ...[
-    { id: 201, type: 'crate',  x: 495,  y: GROUND_Y, w: 62, h: 66, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 202, type: 'jar',    x: 1080, y: GROUND_Y, w: 36, h: 58, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-    { id: 203, type: 'barrel', x: 1152, y: GROUND_Y, w: 64, h: 68, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
-    { id: 204, type: 'sign',   x: 106,  y: GROUND_Y, w: 54, h: 86, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
-  ].map(p => ({ ...p, x: p.x + OFF_WELL }))
+const SS_PLATFORMS = [
+  { x: 1755, y: 450, w: 230, mat: 'stone', size: 'lg' },
+  { x: 2565, y: 382, w: 132, mat: 'stone', size: 'sm' }
 ];
 
-const SURFACE_GRASS = [
-  ...state.grass,
-  ...[120, 265, 960, 992, 1345, 1380, 1465, 1590, 1740, 1810, 2480, 2518, 2765, 2810, 2885, 3020, 3065, 3110].map((gx, i) => ({
-    x: gx + OFF_ALLEY, y: GROUND_Y + 1, h: 15 + ((i * 17) % 19), blades: 3 + (i % 4), angle: 0, angVel: 0, phase: i * 1.43, cut: false
-  })),
-  ...[160, 220, 390, 565, 678, 975, 1020, 1210, 1595].map((gx, i) => ({
-    x: gx + OFF_WELL, y: GROUND_Y + 1, h: 15 + ((i * 15) % 18), blades: 3 + (i % 4), angle: 0, angVel: 0, phase: i * 1.29, cut: false
-  }))
+const SS_PUDDLES = [
+  { x0: 635,  x1: 775  },
+  { x0: 1690, x1: 1850 },
+  { x0: 2010, x1: 2135 },
+  { x0: 2820, x1: 2945 }
 ];
+
+const SS_PROPS = [
+  { id: 1, type: 'jar',    x: 345,  y: 492, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+  { id: 2, type: 'crate',  x: 1270, y: 494, w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
+  { id: 3, type: 'jar',    x: 1460, y: 494, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+  { id: 4, type: 'barrel', x: 2290, y: 508, w: 60, h: 64, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
+  { id: 5, type: 'sign',   x: 2610, y: 554, w: 50, h: 80, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+  { id: 6, type: 'jar',    x: 2990, y: 554, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
+];
+
+const SS_GRASS = [
+  165, 210, 325, 455, 515, 625, 790, 960, 1085,
+  1220, 1340, 1500, 1605, 1675, 1785, 1915, 2060, 2155,
+  2255, 2345, 2490, 2600, 2720, 2860, 3260, 3420
+].map((gx, i) => ({
+  x: gx,
+  y: getGroundYAt(gx, SS_GROUND_SEGMENTS) + 1,
+  h: 16 + ((i * 17) % 18),
+  blades: 3 + (i % 4),
+  angle: 0,
+  angVel: 0,
+  phase: i * 1.37,
+  cut: false
+}));
 
 const SURFACE_EMITTERS = [];
 const SURFACE_TALISMANS = [];
 
 export const ROOMS = [
   {
-    // WORLD 0: SEAMLESS SURFACE ("หมู่บ้านจมหมึก" — 8,914px continuous!)
+    // WORLD 0: SILKSONG 8-LAYER VERTICAL SLICE ("หมู่บ้านจมหมึก" — 3,620px)
     id: 0,
     name: 'หมู่บ้านจมหมึก',
     sub: 'INK-DROWNED VILLAGE',
-    worldW: OFF_WELL + 1680, // 8914
+    worldW: 3620,
+    useSilksongEnv: true,
+    spawnX: 580,
+    spawnY: 562,
+    groundSegments: SS_GROUND_SEGMENTS,
+    ceilingBlocks: SS_CEILING_BLOCKS,
     streetKey: 'street',
-    streetSegments: [
-      { key: 'street',  x: 0,         w: 4024, yOff: 0   },
-      { key: 'street2', x: OFF_ALLEY, w: 3210, yOff: -10 },
-      { key: 'street3', x: OFF_WELL,  w: 1680, yOff: -12 }
-    ],
-    lantern: { x: 1880, y: 380 },
-    shrine: { x: 618 + OFF_WELL, y: GROUND_Y },
-    wellDown: { x0: 755 + OFF_WELL, x1: 925 + OFF_WELL, y: GROUND_Y, targetRoom: 1 },
-    sealedGate: { x: 1485 + OFF_WELL, y: 440 },
-    mistTint: 0.04,
+    streetSegments: [],
+    lantern: { x: 710, y: 448 },
+    shrine: { x: 2880, y: 554 },
+    wellDown: { x0: 3040, x1: 3165, y: 554, targetRoom: 1 },
+    sealedGate: null,
+    mistTint: 0.0,
     exitLeft: null,
     exitRight: null,
-    platforms: SURFACE_PLATFORMS,
-    inkPuddles: SURFACE_PUDDLES,
-    props: SURFACE_PROPS,
-    grass: SURFACE_GRASS,
+    platforms: SS_PLATFORMS,
+    inkPuddles: SS_PUDDLES,
+    props: SS_PROPS,
+    grass: SS_GRASS,
     inkEmitters: SURFACE_EMITTERS,
     talismans: SURFACE_TALISMANS,
-    microProps: makeMicroProps(OFF_WELL + 1680, 44, 1),
+    microProps: makeMicroProps(3620, 24, 1, SS_GROUND_SEGMENTS),
     npcs: [
       {
         id: 'pilgrim',
         name: 'นักเดินทางหน้ากากแตก',
         spriteKey: 'npcPilgrim',
-        x: 590,
-        y: GROUND_Y,
+        x: 270,
+        y: 492,
         facing: 1,
         hasShop: false,
         lines: [
-          'เจ้าจิ้งจอก... หมู่บ้านจมหมึกแห่งนี้ทอดยาวไปจนถึงลานบ่อน้ำกลางหมู่บ้าน',
+          'เจ้าจิ้งจอก... หุบเขาไผ่แห่งนี้ทอดยาวผ่านอุโมงค์เถาวัลย์ไปจนถึงศาลเจ้าจิ้งจอก',
           'หากเจอศัตรูหรือโคมไฟผีลอยอยู่ ลองกระโดดแล้วกด ลง + โจมตี เพื่อฟันเฉียงดีดตัวขึ้นฟ้าได้นะ',
-          'ผู้เฝ้าศาลเจ้ายังรออยู่ที่ลานบ่อน้ำด้านใน... แวะไปแลกเปลี่ยนของวิเศษกับท่านได้'
+          'ผู้เฝ้าศาลเจ้ารออยู่ที่ลานบ่อน้ำด้านขวา... แวะพักและแลกเปลี่ยนของวิเศษกับท่านได้'
         ]
       },
       {
         id: 'shrine_keeper',
         name: 'ผู้เฝ้าศาลเจ้าจิ้งจอก',
         spriteKey: 'npcShrineKeeper',
-        x: 345 + OFF_WELL,
-        y: GROUND_Y,
+        x: 2665,
+        y: 554,
         facing: 1,
         hasShop: true,
         lines: [
-          'ยินดีต้อนรับสู่ลานบ่อน้ำกลางหมู่บ้านจมหมึก เจ้าหนู... ประตูโทริอิฝั่งขวาถูกผนึกด้วยคำสาปหมึกดำ',
-          'จงลงบ่อน้ำกลางลาน ประตูโถงผู้พิทักษ์ฝั่งขวาล็อกอยู่ — เจ้าต้องออกสำรวจถ้ำฝั่งซ้ายเพื่อตีระฆังปลดล็อกก่อน',
+          'ยินดีต้อนรับสู่ศาลเจ้าจิ้งจอกกลางหุบเขา... พักฟื้นที่แท่นหินด้านขวาได้ทุกเมื่อ',
+          'บ่อน้ำข้างศาลเจ้าทอดลงสู่โถงใต้ดิน ประตูผู้พิทักษ์ฝั่งขวาล็อกอยู่ — จงไปตีระฆังปลดล็อกทางฝั่งซ้ายก่อน',
           'หากเก็บเศษหยกวิญญาณ (Spirit Shards) มาได้ ลองดูของวิเศษในร้านของข้าก่อนลงบ่อเถิด'
         ]
       }
     ],
     worldTargets: [
-      { id: 'r0_w1', x: 200,  y: GROUND_Y, w: 60, h: 240, mat: 'wood' },
-      { id: 'r0_w2', x: 520,  y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
-      { id: 'r0_w3', x: 1880, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
-      { id: 'r0_w4', x: 3440, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
-      { id: 'r1_w1', x: 4460, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
-      { id: 'r1_w2', x: 5340, y: GROUND_Y, w: 32, h: 195, mat: 'lantern' },
-      { id: 'r2_w1', x: 618  + OFF_WELL,  y: GROUND_Y, w: 56, h: 150, mat: 'stone' },
-      { id: 'r2_w2', x: 840  + OFF_WELL,  y: GROUND_Y, w: 80, h: 210, mat: 'wood' }
+      { id: 'r0_w1', x: 880,  y: 562, w: 64, h: 250, mat: 'wood' },
+      { id: 'r0_w2', x: 710,  y: 562, w: 30, h: 148, mat: 'lantern' },
+      { id: 'r0_w3', x: 1380, y: 494, w: 30, h: 138, mat: 'lantern' },
+      { id: 'r2_w1', x: 2760, y: 554, w: 30, h: 148, mat: 'lantern' },
+      { id: 'r2_w2', x: 2880, y: 554, w: 72, h: 190, mat: 'stone' }
     ],
     enemies: [
-      createEnemy('r0_e1', 1020, GROUND_Y, 820,  1360, -1, 'inkHusk'),
-      createEnemy('r0_e2', 2380, GROUND_Y, 2120, 2600, -1, 'inkHusk'),
-      createEnemy('r0_e3', 3480, GROUND_Y, 3260, 3760, -1, 'inkHusk'),
-      createEnemy('r1_e1', 780  + OFF_ALLEY, GROUND_Y, 540  + OFF_ALLEY, 1120 + OFF_ALLEY, -1, 'inkHusk'),
-      createEnemy('r1_e2', 1480 + OFF_ALLEY, 235,      1080 + OFF_ALLEY, 1820 + OFF_ALLEY, -1, 'lanternWisp'),
-      createEnemy('r1_e3', 1320 + OFF_ALLEY, 428,      1100 + OFF_ALLEY, 1520 + OFF_ALLEY,  1, 'inkCrawler'),
-      createEnemy('r1_e4', 2380 + OFF_ALLEY, GROUND_Y, 2080 + OFF_ALLEY, 2820 + OFF_ALLEY, -1, 'inkHusk'),
-      createEnemy('r2_e1', 1180 + OFF_WELL,  GROUND_Y, 980  + OFF_WELL,  1360 + OFF_WELL,  -1, 'inkHusk')
+      createEnemy('r0_e1', 1030, 562, 840,  1130, -1, 'inkHusk'),
+      createEnemy('r1_e1', 1850, 576, 1600, 2140, -1, 'inkHusk'),
+      createEnemy('r1_e2', 1880, 285, 1620, 2120, -1, 'lanternWisp'),
+      createEnemy('r1_e3', 2390, 508, 2260, 2510,  1, 'inkCrawler')
     ]
   },
   {
@@ -365,7 +383,8 @@ export function initWorldZero() {
   state.roomId = 0;
   state.worldW = rm.worldW;
   state.arenaRight = state.worldW - 76;
-  state.groundSegments[0].x1 = state.worldW;
+  state.groundSegments = rm.groundSegments ? rm.groundSegments.map(s => ({ ...s })) : [{ x0: 0, x1: rm.worldW, y: GROUND_Y }];
+  state.ceilingBlocks = rm.ceilingBlocks ? rm.ceilingBlocks.map(c => ({ ...c })) : [];
   state.platforms = rm.platforms;
   state.inkPuddles = rm.inkPuddles;
   state.props = rm.props;
@@ -376,6 +395,17 @@ export function initWorldZero() {
   state.enemies = rm.enemies || [];
   state.enemyProjectiles = [];
   state.boss = null;
+  const sx = rm.spawnX ?? 438;
+  const sy = rm.spawnY ?? getGroundYAt(sx);
+  state.hero.x = sx;
+  state.hero.y = sy;
+  state.hero.safeX = sx;
+  state.hero.safeY = sy;
+  const isPortrait = state.vh > state.vw;
+  const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
+  const camScale = baseScale * (isPortrait ? 1.18 : 1.0);
+  const halfViewW = Math.min(state.worldW / 2, (state.vw / camScale) / 2);
+  state.camX = Math.max(halfViewW, Math.min(state.worldW - halfViewW, sx + 85));
   state.titleName = rm.name;
   state.titleSub = rm.sub;
   state.titleCardTimer = state.zoneTitleShown ? 0 : 3.6;
@@ -391,7 +421,8 @@ export function switchRoom(targetId, enterSide) {
   state.roomId = targetId;
   state.worldW = rm.worldW;
   state.arenaRight = state.worldW - 76;
-  state.groundSegments[0].x1 = state.worldW;
+  state.groundSegments = rm.groundSegments ? rm.groundSegments.map(s => ({ ...s })) : [{ x0: 0, x1: rm.worldW, y: GROUND_Y }];
+  state.ceilingBlocks = rm.ceilingBlocks ? rm.ceilingBlocks.map(c => ({ ...c })) : [];
   state.platforms = rm.platforms;
   state.inkPuddles = rm.inkPuddles;
   state.props = rm.props;
@@ -434,10 +465,12 @@ export function switchRoom(targetId, enterSide) {
     h.frame = 16;
     h.frameTimer = 0;
   } else if (enterSide === 'wellBottom') {
-    h.x = 840 + OFF_WELL;
-    h.y = 462;
+    const wx = rm.wellDown ? (rm.wellDown.x0 + rm.wellDown.x1) * 0.5 : (840 + OFF_WELL);
+    const wy = rm.wellDown ? rm.wellDown.y : GROUND_Y;
+    h.x = wx;
+    h.y = wy - 86;
     h.safeX = h.x;
-    h.safeY = 462;
+    h.safeY = wy;
     h.vx = 0;
     h.vy = -420;
     h.onGround = false;
@@ -447,9 +480,9 @@ export function switchRoom(targetId, enterSide) {
     h.frameTimer = 0;
   } else {
     h.x = enterSide === 'left' ? 124 : (state.worldW - 124);
-    h.y = GROUND_Y;
+    h.y = getGroundYAt(h.x);
     h.safeX = h.x;
-    h.safeY = GROUND_Y;
+    h.safeY = h.y;
     h.facing = enterSide === 'left' ? 1 : -1;
     h.targetFacing = h.facing;
     h.vx = h.facing * 240;

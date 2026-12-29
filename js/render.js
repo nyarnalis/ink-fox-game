@@ -12,6 +12,13 @@ import {
   renderModularWorld,
   renderModularForeground
 } from './modular.js';
+import {
+  renderSilksongBackground,
+  renderSilksongWorld,
+  renderSilksongFootOverlap,
+  renderSilksongForeground,
+  renderSilksongAtmosphere
+} from './silksong_env.js';
 
 export function render(ctx) {
   ctx.clearRect(0, 0, state.vw, state.vh);
@@ -34,7 +41,12 @@ export function render(ctx) {
   ctx.scale(scale, scale);
 
   const rmTop = currentRoom();
-  if (rmTop.isUnderground) {
+  const useSS = !!rmTop.useSilksongEnv;
+  if (useSS) {
+    ctx.fillStyle = '#060d10';
+    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
+    ctx.translate(-state.camX, -focusY);
+  } else if (rmTop.isUnderground) {
     ctx.fillStyle = '#090b0d';
     ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
     ctx.translate(-state.camX, -focusY);
@@ -50,55 +62,61 @@ export function render(ctx) {
     ctx.translate(-state.camX, -focusY);
   }
 
-  // ---- LAYERS 1 & 2: SEAMLESS PARALLAX BACKGROUNDS (NO OUTLINES) ----
   const rm = currentRoom();
-  renderModularParallax(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
+  if (useSS) {
+    // ---- SILKSONG LAYERS 0..5: SKY, VISTA, SILHOUETTES, FEATHERED RAYS, BLACK MASS, CRUST & LANDMARKS ----
+    renderSilksongBackground(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
+    renderSilksongWorld(ctx, rm, state.platforms, state.hero, viewLeft, viewRight, viewWorldW, state.worldW, state.elapsed);
+  } else {
+    // ---- LAYERS 1 & 2: SEAMLESS PARALLAX BACKGROUNDS (NO OUTLINES) ----
+    renderModularParallax(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
 
-  // ---- LAYERS 3, 4 & 5: BACK-WALL FRAMING, FLAT 0° TERRAIN, PLATFORMS & PROPS ----
-  renderModularWorld(ctx, rm, state.platforms, viewLeft, viewRight, viewWorldW, state.worldW, state.elapsed);
+    // ---- LAYERS 3, 4 & 5: BACK-WALL FRAMING, FLAT 0° TERRAIN, PLATFORMS & PROPS ----
+    renderModularWorld(ctx, rm, state.platforms, viewLeft, viewRight, viewWorldW, state.worldW, state.elapsed);
 
-  // Animated warm paper-lantern glow halo aligned to active room lantern
-  if (rm.lantern && viewRight > rm.lantern.x - 200 && viewLeft < rm.lantern.x + 200) {
-    const lx = rm.lantern.x, ly = rm.lantern.y;
-    const flicker = 0.88 + Math.sin(state.elapsed * 5.2) * 0.06 + Math.sin(state.elapsed * 11.7) * 0.04;
-    const lRad = 135 * flicker;
-    const lGrad = ctx.createRadialGradient(lx, ly, 8, lx, ly, lRad);
-    lGrad.addColorStop(0.0, 'rgba(255, 228, 168, 0.36)');
-    lGrad.addColorStop(0.45, 'rgba(235, 195, 130, 0.14)');
-    lGrad.addColorStop(1.0, 'rgba(220, 180, 110, 0.0)');
+    // Animated warm paper-lantern glow halo aligned to active room lantern
+    if (rm.lantern && viewRight > rm.lantern.x - 200 && viewLeft < rm.lantern.x + 200) {
+      const lx = rm.lantern.x, ly = rm.lantern.y;
+      const flicker = 0.88 + Math.sin(state.elapsed * 5.2) * 0.06 + Math.sin(state.elapsed * 11.7) * 0.04;
+      const lRad = 135 * flicker;
+      const lGrad = ctx.createRadialGradient(lx, ly, 8, lx, ly, lRad);
+      lGrad.addColorStop(0.0, 'rgba(255, 228, 168, 0.36)');
+      lGrad.addColorStop(0.45, 'rgba(235, 195, 130, 0.14)');
+      lGrad.addColorStop(1.0, 'rgba(220, 180, 110, 0.0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = lGrad;
+      ctx.beginPath();
+      ctx.arc(lx, ly, lRad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Dramatic Silksong-style volumetric overcast sunbeams filtering through mist (0.30x parallax)
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = lGrad;
-    ctx.beginPath();
-    ctx.arc(lx, ly, lRad, 0, Math.PI * 2);
-    ctx.fill();
+    const rayShift = state.camX * 0.70;
+    for (let r = 0; r < 6; r++) {
+      const rx = 180 + r * 580 + rayShift * 0.30;
+      if (rx < viewLeft - 460 || rx > viewRight + 460) continue;
+      const rayPulse = 0.80 + Math.sin(state.elapsed * 0.52 + r * 1.4) * 0.20;
+      const wTop = 70 + (r % 2) * 45;
+      const wBot = 210 + (r % 2) * 80;
+      const rg = ctx.createLinearGradient(rx, -20, rx + 210, GROUND_Y + 20);
+      rg.addColorStop(0.0, `rgba(255, 252, 240, ${(0.17 * rayPulse).toFixed(3)})`);
+      rg.addColorStop(0.55, `rgba(245, 242, 228, ${(0.085 * rayPulse).toFixed(3)})`);
+      rg.addColorStop(1.0, 'rgba(235, 232, 218, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(rx - wTop * 0.5, -20);
+      ctx.lineTo(rx + wTop * 0.5, -20);
+      ctx.lineTo(rx + 185 + wBot * 0.5, GROUND_Y + 24);
+      ctx.lineTo(rx + 185 - wBot * 0.5, GROUND_Y + 24);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
-
-  // Dramatic Silksong-style volumetric overcast sunbeams filtering through mist (0.30x parallax)
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  const rayShift = state.camX * 0.70;
-  for (let r = 0; r < 6; r++) {
-    const rx = 180 + r * 580 + rayShift * 0.30;
-    if (rx < viewLeft - 460 || rx > viewRight + 460) continue;
-    const rayPulse = 0.80 + Math.sin(state.elapsed * 0.52 + r * 1.4) * 0.20;
-    const wTop = 70 + (r % 2) * 45;
-    const wBot = 210 + (r % 2) * 80;
-    const rg = ctx.createLinearGradient(rx, -20, rx + 210, GROUND_Y + 20);
-    rg.addColorStop(0.0, `rgba(255, 252, 240, ${(0.17 * rayPulse).toFixed(3)})`);
-    rg.addColorStop(0.55, `rgba(245, 242, 228, ${(0.085 * rayPulse).toFixed(3)})`);
-    rg.addColorStop(1.0, 'rgba(235, 232, 218, 0)');
-    ctx.fillStyle = rg;
-    ctx.beginPath();
-    ctx.moveTo(rx - wTop * 0.5, -20);
-    ctx.lineTo(rx + wTop * 0.5, -20);
-    ctx.lineTo(rx + 185 + wBot * 0.5, GROUND_Y + 24);
-    ctx.lineTo(rx + 185 - wBot * 0.5, GROUND_Y + 24);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
 
   // Fading pitch-black ink footprints left after stepping through ink puddles
   for (const fp of state.footprints) {
@@ -197,8 +215,10 @@ export function render(ctx) {
       const ctrlX = bx + Math.sin(lean * 0.5) * bh * 0.52;
       const ctrlY = -bh * 0.56;
       const baseW = g.cut ? 2.0 : 2.6;
-      ctx.fillStyle = b % 2 === 0 ? '#746e60' : '#585348';
-      ctx.strokeStyle = '#13110f';
+      ctx.fillStyle = useSS
+        ? (b % 2 === 0 ? '#315b52' : '#1e3c38')
+        : (b % 2 === 0 ? '#746e60' : '#585348');
+      ctx.strokeStyle = useSS ? '#060b0d' : '#13110f';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(bx - baseW, 1);
@@ -217,8 +237,8 @@ export function render(ctx) {
     ctx.globalAlpha = Math.min(1, lb.life / 0.35);
     ctx.translate(lb.x, lb.y);
     ctx.rotate(lb.rot);
-    ctx.fillStyle = '#6c6658';
-    ctx.strokeStyle = '#141210';
+    ctx.fillStyle = useSS ? '#2a5049' : '#6c6658';
+    ctx.strokeStyle = useSS ? '#060b0d' : '#141210';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(-lb.len * 0.5, 0);
@@ -417,8 +437,8 @@ export function render(ctx) {
     }
   }
 
-  // Soft pale atmospheric Hero Rim Glow (makes the white fox pop like Silksong!)
-  {
+  // Soft pale atmospheric Hero Rim Glow (legacy rooms only; Silksong rooms paint pale-jade backlight behind terrain/hero!)
+  if (!useSS) {
     const rimG = ctx.createRadialGradient(h.x, h.y - 68, 10, h.x, h.y - 68, 98);
     rimG.addColorStop(0.0, 'rgba(255, 252, 245, 0.24)');
     rimG.addColorStop(0.5, 'rgba(240, 236, 226, 0.09)');
@@ -834,20 +854,26 @@ export function render(ctx) {
   // ---- LAYER 6b: SOFT DRIFTING LOW MIST RIBBON ----
   ctx.save();
   const mistShift = (state.elapsed * 18) % 640;
-  const mGrad = ctx.createLinearGradient(0, GROUND_Y - 58, 0, GROUND_Y + 18);
-  mGrad.addColorStop(0, 'rgba(220, 216, 206, 0)');
-  mGrad.addColorStop(0.65, 'rgba(215, 210, 198, 0.14)');
-  mGrad.addColorStop(1, 'rgba(180, 174, 162, 0)');
-  ctx.fillStyle = mGrad;
-  for (let mx = Math.floor((viewLeft - 640) / 640) * 640; mx < viewRight + 640; mx += 640) {
-    ctx.beginPath();
-    ctx.ellipse(mx + mistShift, GROUND_Y - 12 + Math.sin(state.elapsed * 0.8 + mx) * 6, 290, 26, 0, 0, Math.PI * 2);
-    ctx.fill();
+  if (!useSS) {
+    const mGrad = ctx.createLinearGradient(0, GROUND_Y - 58, 0, GROUND_Y + 18);
+    mGrad.addColorStop(0, 'rgba(220, 216, 206, 0)');
+    mGrad.addColorStop(0.65, 'rgba(215, 210, 198, 0.14)');
+    mGrad.addColorStop(1, 'rgba(180, 174, 162, 0)');
+    ctx.fillStyle = mGrad;
+    for (let mx = Math.floor((viewLeft - 640) / 640) * 640; mx < viewRight + 640; mx += 640) {
+      ctx.beginPath();
+      ctx.ellipse(mx + mistShift, GROUND_Y - 12 + Math.sin(state.elapsed * 0.8 + mx) * 6, 290, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    // ---- LAYER 6: FOREGROUND CAMERA FRAMING SILHOUETTES (1.30x parallax) ----
+    renderModularForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
+  } else {
+    ctx.restore();
+    // ---- SILKSONG LAYERS 6 & 7: FOOT-OVERLAP MOSS + PURE-BLACK FOREGROUND SILHOUETTES ----
+    renderSilksongFootOverlap(ctx, rm, viewLeft, viewRight, state.elapsed);
+    renderSilksongForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
   }
-  ctx.restore();
-
-  // ---- LAYER 6: FOREGROUND CAMERA FRAMING SILHOUETTES (1.30x parallax) ----
-  renderModularForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
 
   // Interactive subtle diegetic cues for Well Shaft (Down/Up) & Fox Shrine (Heal)
   if (rm.wellDown && h.x >= rm.wellDown.x0 - 20 && h.x <= rm.wellDown.x1 + 20 && Math.abs(h.y - rm.wellDown.y) < 42) {
@@ -953,6 +979,11 @@ export function render(ctx) {
   }
 
   ctx.restore();
+
+  if (useSS) {
+    // ---- SILKSONG LAYER 8: SCREEN-SPACE SPORES, MIST RAIN, VIGNETTE & COLOR GRADE ----
+    renderSilksongAtmosphere(ctx, state.vw, state.vh, state.elapsed);
+  }
 
   // ---- SILKSONG-STYLE TOP-LEFT HUD: ANIMATED INK VESSEL + 5 WHITE FOX HEALTH MASKS ----
   // Positioned cleanly to the right of the top-left Canvas close button (X)

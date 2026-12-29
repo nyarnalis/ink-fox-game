@@ -9,7 +9,7 @@ import {
   playParrySfx, playTempleBellSfx, playWorldClankSfx
 } from './audio.js';
 import { spawnVfx, addShake, spawnInkDroplets, spawnBurstDust, spawnFootDust } from './vfx.js';
-import { currentRoom } from './rooms.js';
+import { currentRoom, getGroundYAt } from './rooms.js';
 
 const SAVE_KEY = 'ink_fox_zone1_save_v3';
 
@@ -295,8 +295,9 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
     if (pr.life <= 0) { state.enemyProjectiles.splice(i, 1); continue; }
     pr.x += pr.vx * dt;
     pr.y += pr.vy * dt;
-    if (pr.x < 20 || pr.x > state.worldW - 20 || pr.y > GROUND_Y + 20) {
-      spawnInkDroplets(pr.x, Math.min(pr.y, GROUND_Y - 4), -Math.PI / 2, 1.8, 5, 45, 130);
+    const prFloor = getGroundYAt(pr.x);
+    if (pr.x < 20 || pr.x > state.worldW - 20 || pr.y > prFloor + 20) {
+      spawnInkDroplets(pr.x, Math.min(pr.y, prFloor - 4), -Math.PI / 2, 1.8, 5, 45, 130);
       state.enemyProjectiles.splice(i, 1);
       continue;
     }
@@ -379,7 +380,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
 
         if (isKill) {
           en.dead = true;
-          const floorY = en.type === 'lanternWisp' ? GROUND_Y : en.y;
+          const floorY = en.type === 'lanternWisp' ? getGroundYAt(en.x) : en.y;
           spawnVfx('inkSplash', en.x - 10, floorY, { scale0: 0.72, scale1: 1.65, dur: 0.42, flip: 1 });
           spawnVfx('inkSplash', en.x + 10, floorY, { scale0: 0.65, scale1: 1.50, dur: 0.38, flip: -1 });
           spawnInkDroplets(impactX, impactY, -Math.PI / 2, Math.PI * 1.9, 28, 160, 460);
