@@ -1,262 +1,143 @@
 // =========================================================
-// SILKSONG-GRADE 8-LAYER TWILIGHT ENVIRONMENT ENGINE (v2: 8-ROOM 2D RAVINE)
-// 45 sprites | Sub-biomes | Vertical shafts | Solid blocks | Water | Setpieces
+// SILKSONG 2D ORTHOGRAPHIC ENVIRONMENT ENGINE (V2 — CLEAN REBUILD)
+// Strict 0-deg elevation sprites, organic rock/stalactite silhouettes,
+// layered front/back moss blankets, BlurPlane DoF, screen-rim L7 framing.
 // =========================================================
 import { WORLD_H } from './config.js';
 
-const SS_FILES = [
-  'bg_far',
-  'bg_mid_bamboo', 'bg_mid_pillar', 'bg_mid_torii', 'bg_mid_arch', 'bg_mid_roots',
-  'bg_subsurface_earth',
-  'crust_floor_1', 'crust_floor_2', 'crust_ceil',
-  'crust_corner_l', 'crust_corner_r', 'crust_wall',
-  'plat_lg', 'plat_sm', 'plat_root',
-  'foot_moss_1', 'foot_moss_2', 'foot_fern', 'ceil_vine',
-  'lm_torii', 'lm_shrine', 'lm_lantern',
-  'fg_vine_cross', 'fg_bamboo_tall', 'fg_canopy_top', 'fg_mush_1', 'fg_mush_2',
-  'fg_hanging_vine', 'fg_secret_curtain', 'fg_arch_branch', 'fg_reeds_low',
-  'sp_broken_cage', 'sp_vine_barrier', 'sp_cracked_wall', 'sp_stone_grate',
-  'sp_bell_lever', 'sp_cracked_slab', 'sp_arch_bridge', 'sp_fox_bench',
-  'sp_waystone', 'sp_pogo_bloom', 'sp_shard_cluster', 'sp_sanctum_pillar',
-  'sp_glow_fungus', 'sp_ancient_bell',
-  'sp_gate_arch', 'sp_climb_pillar', 'sp_cave_overhang', 'sp_cliff_steps',
-  'sp_secret_rock_veil', 'sp_bamboo_hatch', 'sp_base_moss_1', 'sp_base_moss_2',
-  'sp_long_vine_1', 'sp_long_vine_2', 'sp_fern_tuft', 'sp_waterfall_stream',
-  // Authentic 0-degree Silksong Moss Grotto / Shellwood side-view kit
-  'moss_mound_1', 'moss_mound_2', 'moss_mound_3', 'moss_mound_4',
-  'ledge_0deg_sm', 'ledge_0deg_lg', 'ledge_0deg_root',
-  'bridge_0deg',
-  'fg_shroom_pair', 'fg_moss_frame', 'fg_vine_curtain', 'fg_stalactite_root'
-];
+const SS_VER = '?v=9';
+
+const SS_FILES = {
+  // L1 & L2/L2b: Distant misty vista & parallax midground silhouettes
+  bg_far:           'assets/silksong/bg_far.webp',
+  bg_mid_bamboo:    'assets/silksong/bg_mid_bamboo.webp',
+  bg_mid_pillar:    'assets/silksong/bg_mid_pillar.webp',
+  bg_mid_torii:     'assets/silksong/bg_mid_torii.webp',
+  bg_mid_arch:      'assets/silksong/bg_mid_arch.webp',
+  bg_mid_roots:     'assets/silksong/bg_mid_roots.webp',
+
+  // NEW 0-deg Organic Cave Rock, Stalactite Ceiling, Cliff Lip, Monolith & Root Island Kit
+  rock_ceil_arch:     'assets/silksong/rock_ceil_arch.webp',
+  rock_ceil_overhang: 'assets/silksong/rock_ceil_overhang.webp',
+  rock_wall_0deg:     'assets/silksong/rock_wall_0deg.webp',
+  rock_cliff_lip:     'assets/silksong/rock_cliff_lip.webp',
+  rock_pillar_0deg:   'assets/silksong/rock_pillar_0deg.webp',
+  ledge_root_island:  'assets/silksong/ledge_root_island.webp',
+
+  // Strict 0-deg Moss Mounds, Platforms, Bridge & Bedrock Lip
+  moss_mound_1:     'assets/silksong/moss_mound_1.webp',
+  moss_mound_2:     'assets/silksong/moss_mound_2.webp',
+  moss_mound_3:     'assets/silksong/moss_mound_3.webp',
+  moss_mound_4:     'assets/silksong/moss_mound_4.webp',
+  ledge_0deg_sm:    'assets/silksong/ledge_0deg_sm.webp',
+  ledge_0deg_lg:    'assets/silksong/ledge_0deg_lg.webp',
+  ledge_0deg_root:  'assets/silksong/ledge_0deg_root.webp',
+  bridge_0deg:      'assets/silksong/bridge_0deg.webp',
+  crust_floor_1:    'assets/silksong/crust_floor_1.webp',
+  crust_floor_2:    'assets/silksong/crust_floor_2.webp',
+
+  // Architectural Landmarks & Interactive Setpieces
+  lm_torii:           'assets/silksong/lm_torii.webp',
+  lm_shrine:          'assets/silksong/lm_shrine.webp',
+  lm_lantern:         'assets/silksong/lm_lantern.webp',
+  sp_fox_bench:       'assets/silksong/sp_fox_bench.webp',
+  sp_waystone:        'assets/silksong/sp_waystone.webp',
+  sp_sanctum_pillar:  'assets/silksong/sp_sanctum_pillar.webp',
+  sp_glow_fungus:     'assets/silksong/sp_glow_fungus.webp',
+  sp_broken_cage:     'assets/silksong/sp_broken_cage.webp',
+  sp_cracked_wall:    'assets/silksong/sp_cracked_wall.webp',
+  sp_shard_cluster:   'assets/silksong/sp_shard_cluster.webp',
+  sp_stone_grate:     'assets/silksong/sp_stone_grate.webp',
+  sp_ancient_bell:    'assets/silksong/sp_ancient_bell.webp',
+  sp_bell_lever:      'assets/silksong/sp_bell_lever.webp',
+  sp_pogo_bloom:      'assets/silksong/sp_pogo_bloom.webp',
+  sp_cracked_slab:    'assets/silksong/sp_cracked_slab.webp',
+  sp_vine_barrier:    'assets/silksong/sp_vine_barrier.webp',
+  sp_bamboo_hatch:    'assets/silksong/sp_bamboo_hatch.webp',
+  sp_waterfall_stream:'assets/silksong/sp_waterfall_stream.webp',
+  sp_long_vine_1:     'assets/silksong/sp_long_vine_1.webp',
+  sp_long_vine_2:     'assets/silksong/sp_long_vine_2.webp',
+  sp_fern_tuft:       'assets/silksong/sp_fern_tuft.webp',
+  sp_base_moss_1:     'assets/silksong/sp_base_moss_1.webp',
+  sp_base_moss_2:     'assets/silksong/sp_base_moss_2.webp',
+  foot_fern:          'assets/silksong/foot_fern.webp',
+
+  // L7: Pure-Black Camera-Close Foreground Silhouettes
+  fg_shroom_pair:     'assets/silksong/fg_shroom_pair.webp',
+  fg_moss_frame:      'assets/silksong/fg_moss_frame.webp',
+  fg_vine_curtain:    'assets/silksong/fg_vine_curtain.webp',
+  fg_stalactite_root: 'assets/silksong/fg_stalactite_root.webp'
+};
 
 export const ss = {};
-for (const key of SS_FILES) {
-  const entry = { img: new Image(), ready: false, w: 128, h: 128 };
-  entry.img.onload = () => {
-    entry.w = entry.img.naturalWidth || 128;
-    entry.h = entry.img.naturalHeight || 128;
+for (const [k, src] of Object.entries(SS_FILES)) {
+  const img = new Image();
+  const entry = { img, ready: false, w: 0, h: 0 };
+  img.onload = () => {
     entry.ready = true;
+    entry.w = img.naturalWidth;
+    entry.h = img.naturalHeight;
   };
-  entry.img.src = `./assets/silksong/${key}.webp?v=4`;
-  ss[key] = entry;
+  img.src = src + SS_VER;
+  ss[k] = entry;
 }
 
-// =========================================================
-// OFFSCREEN BLURPLANE CACHE (Team Cherry Z-axis Depth-of-Field at 60 FPS!)
-// Pre-renders blurred copies once per (sprite, blurPx) so per-frame cost is 0.
-// =========================================================
+// ---- ZERO-COST OFFSCREEN BLURPLANE CACHE (Silksong Z-Axis Depth-of-Field) ----
 const blurCache = new Map();
-
-function getBlurred(key, blurPx, seamless = false) {
+function getBlurred(key, blurPx = 0, seamless = false) {
   const sp = ss[key];
   if (!sp || !sp.ready) return null;
-  if (!blurPx || blurPx <= 0 || typeof document === 'undefined' || !document.createElement) {
-    return { img: sp.img, w: sp.w, h: sp.h, pad: 0 };
-  }
-  const cacheKey = `${key}_${blurPx}_${seamless ? 1 : 0}`;
-  const cached = blurCache.get(cacheKey);
-  if (cached) return cached;
-  try {
-    const pad = seamless ? 0 : Math.ceil(blurPx * 3);
-    const cw = sp.w + pad * 2;
-    const ch = sp.h + pad * 2;
-    const c = document.createElement('canvas');
-    c.width = cw;
-    c.height = ch;
-    const octx = c.getContext && c.getContext('2d');
-    if (!octx) return { img: sp.img, w: sp.w, h: sp.h, pad: 0 };
-    octx.filter = `blur(${blurPx}px)`;
+  if (!blurPx || blurPx <= 0.1 || typeof document === 'undefined') return sp;
+  const ck = `${key}|${blurPx.toFixed(1)}|${seamless ? 1 : 0}`;
+  if (blurCache.has(ck)) return blurCache.get(ck);
+  const pad = seamless ? 0 : Math.ceil(blurPx * 3);
+  const cw = sp.w + pad * 2;
+  const ch = sp.h + pad * 2;
+  const cv = document.createElement('canvas');
+  cv.width = cw;
+  cv.height = ch;
+  const c = cv.getContext('2d');
+  if (c) {
+    c.filter = `blur(${blurPx}px)`;
     if (seamless) {
-      // Draw slightly expanded copy to prevent dark alpha edge bleeding on mirror-tiled bg_far
-      const ext = Math.ceil(blurPx * 3);
-      octx.drawImage(sp.img, -ext, -ext, sp.w + ext * 2, sp.h + ext * 2);
+      c.drawImage(sp.img, -16, -16, cw + 32, ch + 32);
     } else {
-      octx.drawImage(sp.img, pad, pad, sp.w, sp.h);
+      c.drawImage(sp.img, pad, pad, sp.w, sp.h);
     }
-    octx.filter = 'none';
-    const res = { img: c, w: sp.w, h: sp.h, pad };
-    blurCache.set(cacheKey, res);
-    return res;
-  } catch {
-    return { img: sp.img, w: sp.w, h: sp.h, pad: 0 };
   }
+  const res = { img: cv, ready: true, w: cw, h: ch, pad, origW: sp.w, origH: sp.h };
+  blurCache.set(ck, res);
+  return res;
 }
 
-function drawCorner(ctx, sp, x, y, w, h) {
-  ctx.drawImage(sp.img, 4, 0, sp.w - 8, sp.h - 6, x, y, w, h);
-}
-
+// ---- DETERMINISTIC HELPERS & BIOME PALETTES ----
 function hash1(n) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
 }
 
-function drawBC(ctx, key, x, y, targetH, flip = 1, alpha = 1, blurPx = 0) {
-  const a = blurPx > 0 ? getBlurred(key, blurPx, false) : ss[key];
-  if (!a || (blurPx === 0 && !a.ready)) return;
-  const sc = targetH / a.h;
-  const w = a.w * sc;
-  const pad = (a.pad || 0) * sc;
-  ctx.save();
-  if (alpha < 1) ctx.globalAlpha = alpha;
-  ctx.translate(x, y);
-  if (flip < 0) ctx.scale(-1, 1);
-  ctx.drawImage(a.img, -w * 0.5 - pad, -targetH - pad, w + pad * 2, targetH + pad * 2);
-  ctx.restore();
-}
-
-function drawTC(ctx, key, x, y, targetH, flip = 1, alpha = 1, blurPx = 0) {
-  const a = blurPx > 0 ? getBlurred(key, blurPx, false) : ss[key];
-  if (!a || (blurPx === 0 && !a.ready)) return;
-  const sc = targetH / a.h;
-  const w = a.w * sc;
-  const pad = (a.pad || 0) * sc;
-  ctx.save();
-  if (alpha < 1) ctx.globalAlpha = alpha;
-  ctx.translate(x, y);
-  if (flip < 0) ctx.scale(-1, 1);
-  ctx.drawImage(a.img, -w * 0.5 - pad, -pad, w + pad * 2, targetH + pad * 2);
-  ctx.restore();
-}
-
-// Deterministic 0-degree Silksong Moss Mound Blanket (back rim behind feet OR thick front carpet wrapping floor edges!)
-const MOSS_KEYS_BACK = ['moss_mound_1', 'moss_mound_2', 'moss_mound_3'];
-const MOSS_KEYS_FRONT = ['moss_mound_4', 'moss_mound_1', 'moss_mound_2', 'moss_mound_4'];
-
-function drawMossBand(ctx, x0, x1, floorY, viewLeft, viewRight, opts = {}) {
-  const isFront = !!opts.front;
-  const keys = isFront ? MOSS_KEYS_FRONT : MOSS_KEYS_BACK;
-  const step = opts.step || (isFront ? 104 : 138);
-  const baseH = opts.baseH || (isFront ? 72 : 52);
-  const yOff = opts.yOff !== undefined ? opts.yOff : (isFront ? 58 : 12);
-  const alpha = opts.alpha !== undefined ? opts.alpha : (isFront ? 0.98 : 0.72);
-  const blurPx = opts.blurPx || 0;
-  const seedOff = opts.seed || 0;
-
-  const startX = Math.max(x0, Math.floor((viewLeft - 140) / step) * step);
-  const endX = Math.min(x1, Math.ceil((viewRight + 140) / step) * step);
-  if (endX <= startX) return;
-
-  const firstIdx = Math.ceil(startX / step);
-  const lastIdx = Math.floor(endX / step);
-  for (let idx = firstIdx; idx <= lastIdx; idx++) {
-    const h1 = hash1(idx * 13.7 + seedOff);
-    const h2 = hash1(idx * 29.3 + seedOff + 7.1);
-    const h3 = hash1(idx * 47.9 + seedOff + 19.4);
-    const wx = idx * step + (h1 - 0.5) * (step * 0.42);
-    if (wx < x0 - 12 || wx > x1 + 12) continue;
-    const key = keys[Math.floor(h2 * keys.length) % keys.length];
-    const mh = Math.round(baseH * (0.82 + h3 * 0.38));
-    const flip = h1 > 0.5 ? 1 : -1;
-    const jitterY = Math.round((h2 - 0.5) * (isFront ? 14 : 8));
-    drawBC(ctx, key, wx, floorY + yOff + jitterY, mh, flip, alpha, blurPx);
-  }
-}
-
-function drawSoftRay(ctx, cx, topY, botY, halfWTop, halfWBot, tiltX, rgbStr, alpha) {
-  ctx.save();
-  ctx.translate(cx, topY);
-  const h = Math.max(80, botY - topY);
-  const ang = Math.atan2(tiltX, h);
-  ctx.rotate(-ang);
-  const maxW = Math.max(halfWTop, halfWBot);
-  for (let i = 0; i < 3; i++) {
-    const w = maxW * (1.0 - i * 0.24);
-    const a = alpha * (i === 0 ? 0.36 : (i === 1 ? 0.42 : 0.34));
-    ctx.save();
-    ctx.scale(w / (h * 0.5), 1.0);
-    const grad = ctx.createRadialGradient(0, h * 0.48, h * 0.04, 0, h * 0.52, h * 0.55);
-    grad.addColorStop(0.0, `rgba(${rgbStr}, ${a.toFixed(3)})`);
-    grad.addColorStop(0.45, `rgba(${rgbStr}, ${(a * 0.55).toFixed(3)})`);
-    grad.addColorStop(1.0, `rgba(${rgbStr}, 0)`);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, h * 0.52, h * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-// Group sorted groundSegments into contiguous horizontal spans (separating open gaps/chasm/sinkhole/chimneys!)
-function groupContiguousSpans(segs) {
-  if (!segs || segs.length === 0) return [];
-  const sorted = [...segs].sort((a, b) => a.x0 - b.x0);
-  const spans = [[sorted[0]]];
-  for (let i = 1; i < sorted.length; i++) {
-    const cur = sorted[i];
-    const lastSpan = spans[spans.length - 1];
-    const prev = lastSpan[lastSpan.length - 1];
-    if (cur.x0 <= prev.x1 + 4) {
-      lastSpan.push(cur);
-    } else {
-      spans.push([cur]);
-    }
-  }
-  return spans;
-}
-
-// Subtract open portal intervals [y0-16 .. y1+10] from a vertical outer cliff range [yMin .. yMax]
-function subtractIntervals(yMin, yMax, holes) {
-  let ranges = [[yMin, yMax]];
-  for (const [h0, h1] of holes) {
-    const next = [];
-    for (const [r0, r1] of ranges) {
-      if (h1 <= r0 || h0 >= r1) {
-        next.push([r0, r1]);
-      } else {
-        if (h0 > r0) next.push([r0, h0]);
-        if (h1 < r1) next.push([h1, r1]);
-      }
-    }
-    ranges = next;
-  }
-  return ranges;
-}
+const BIOME_PALETTES = {
+  hollow:    { s0: '#16282a', s1: '#2a4648', s2: '#426665', s3: '#263e40', mistRgb: '146, 206, 194', farAlpha: 0.50 },
+  bridge:    { s0: '#193033', s1: '#315456', s2: '#507b79', s3: '#2d4c4d', mistRgb: '170, 224, 212', farAlpha: 0.56 },
+  sanctuary: { s0: '#182d2f', s1: '#2e4e4f', s2: '#4a716f', s3: '#274243', mistRgb: '176, 224, 208', farAlpha: 0.52 },
+  shaft:     { s0: '#142628', s1: '#274346', s2: '#3f6262', s3: '#1e3437', mistRgb: '150, 208, 198', farAlpha: 0.48 },
+  canopy:    { s0: '#1c3438', s1: '#355c60', s2: '#588585', s3: '#2f4e52', mistRgb: '180, 232, 224', farAlpha: 0.58 },
+  cavern:    { s0: '#0d1a1d', s1: '#193136', s2: '#29494c', s3: '#122427', mistRgb: '116, 196, 178', farAlpha: 0.34 },
+  sanctum:   { s0: '#1a2f32', s1: '#335458', s2: '#557d7d', s3: '#2a4649', mistRgb: '188, 228, 218', farAlpha: 0.54 },
+  grotto:    { s0: '#081519', s1: '#102930', s2: '#1b4348', s3: '#0b1e22', mistRgb: '104, 224, 196', farAlpha: 0.28 }
+};
 
 function getBiomePalette(subBiome) {
-  if (subBiome === 'grotto' || subBiome === 'cavern') {
-    return {
-      s0: '#04090c', s1: '#0b1c20', s2: '#143235', s3: '#04080a',
-      farAlpha: 0.30,
-      mistRgb: '80, 152, 138',
-      hazeLow: 'rgba(10, 26, 28, 0.56)',
-      hazeMid: 'rgba(42, 92, 86, 0.22)'
-    };
-  }
-  if (subBiome === 'canopy' || subBiome === 'sanctum') {
-    return {
-      s0: '#081318', s1: '#18363c', s2: '#2d5a5a', s3: '#0b171b',
-      farAlpha: 0.92,
-      mistRgb: '188, 232, 224',
-      hazeLow: 'rgba(26, 56, 58, 0.42)',
-      hazeMid: 'rgba(108, 166, 158, 0.24)'
-    };
-  }
-  return {
-    s0: '#070e12', s1: '#13282e', s2: '#234648', s3: '#091215',
-    farAlpha: 0.88,
-    mistRgb: '166, 220, 206',
-    hazeLow: 'rgba(22, 48, 50, 0.46)',
-    hazeMid: 'rgba(84, 134, 128, 0.22)'
-  };
+  return BIOME_PALETTES[subBiome] || BIOME_PALETTES.hollow;
 }
 
-const FAR_SPORES = Array.from({ length: 34 }, (_, i) => ({
-  fx: hash1(i + 1.3),
-  fy: hash1(i + 5.7),
-  r: 1.2 + hash1(i + 9.1) * 2.1,
-  spd: 0.35 + hash1(i + 13.4) * 0.45,
-  ph: hash1(i + 17.8) * Math.PI * 2
-}));
-
-const SCREEN_SPORES = Array.from({ length: 34 }, (_, i) => ({
-  fx: hash1(i + 41.2),
-  fy: hash1(i + 53.6),
-  r: 1.1 + hash1(i + 67.3) * 2.9,
-  vx: -0.008 + hash1(i + 71.9) * 0.016,
-  vy: -0.014 - hash1(i + 83.4) * 0.018,
-  ph: hash1(i + 91.7) * Math.PI * 2,
+const SCREEN_SPORES = Array.from({ length: 28 }, (_, i) => ({
+  fx: hash1(i + 11.7),
+  fy: hash1(i + 47.3),
+  r: 1.6 + hash1(i + 73.1) * 3.0,
+  vx: (hash1(i + 19.4) - 0.35) * 0.015,
+  vy: -0.008 - hash1(i + 83.2) * 0.016,
+  ph: hash1(i + 97.5) * Math.PI * 2,
   warm: i % 5 === 0
 }));
 
@@ -267,17 +148,276 @@ const RAIN_DROPS = Array.from({ length: 14 }, (_, i) => ({
   spd: 0.42 + hash1(i + 151.4) * 0.38
 }));
 
+// ---- CORE SPRITE DRAW HELPERS ----
+function drawBC(ctx, key, cx, bottomY, targetH, flip = 1, alpha = 1, blurPx = 0) {
+  const a = blurPx > 0 ? getBlurred(key, blurPx) : ss[key];
+  if (!a || !a.ready) return;
+  const origW = a.origW || a.w;
+  const origH = a.origH || a.h;
+  const pad = a.pad || 0;
+  const sc = targetH / origH;
+  const tw = a.w * sc;
+  const th = a.h * sc;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, bottomY + pad * sc);
+  if (flip < 0) ctx.scale(-1, 1);
+  ctx.drawImage(a.img, -tw * 0.5, -th, tw, th);
+  ctx.restore();
+}
+
+function drawTC(ctx, key, cx, topY, targetH, flip = 1, alpha = 1, blurPx = 0) {
+  const a = blurPx > 0 ? getBlurred(key, blurPx) : ss[key];
+  if (!a || !a.ready) return;
+  const origW = a.origW || a.w;
+  const origH = a.origH || a.h;
+  const pad = a.pad || 0;
+  const sc = targetH / origH;
+  const tw = a.w * sc;
+  const th = a.h * sc;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, topY - pad * sc);
+  if (flip < 0) ctx.scale(-1, 1);
+  ctx.drawImage(a.img, -tw * 0.5, 0, tw, th);
+  ctx.restore();
+}
+
+const MOSS_KEYS = ['moss_mound_1', 'moss_mound_2', 'moss_mound_3', 'moss_mound_4'];
+function drawMossBand(ctx, x0, x1, surfaceY, viewLeft, viewRight, opts = {}) {
+  const { step = 110, baseH = 56, yOff = 44, alpha = 0.96, blurPx = 0, seed = 1 } = opts;
+  if (x1 <= x0 + 18) return;
+  const visL = Math.max(x0, viewLeft - 200);
+  const visR = Math.min(x1, viewRight + 200);
+  if (visR < visL) return;
+  const startIdx = Math.max(0, Math.floor((visL - x0) / step) - 1);
+  const endIdx = Math.ceil((visR - x0) / step) + 1;
+  for (let idx = startIdx; idx <= endIdx; idx++) {
+    const hVal = hash1(seed + idx * 17.3);
+    const jitter = (hVal - 0.5) * step * 0.34;
+    const cx = x0 + (idx + 0.5) * step + jitter;
+    if (cx < x0 + 16 || cx > x1 - 16) continue;
+    const key = MOSS_KEYS[(idx + Math.abs(seed)) % 4];
+    const sp = ss[key];
+    if (!sp || !sp.ready) continue;
+    const mh = Math.round(baseH * (0.84 + hash1(seed + idx * 31.7) * 0.32));
+    const flip = hash1(seed + idx * 53.1) > 0.5 ? 1 : -1;
+    const yJit = Math.round((hash1(seed + idx * 71.9) - 0.5) * 10);
+    drawBC(ctx, key, cx, surfaceY + yOff + yJit, mh, flip, alpha, blurPx);
+  }
+}
+
+// ---- GEOMETRY INTERVAL & SPAN HELPERS ----
+function subtractIntervals(start, end, holes) {
+  let ranges = [[start, end]];
+  for (const [h0, h1] of holes) {
+    const next = [];
+    for (const [r0, r1] of ranges) {
+      if (h1 <= r0 || h0 >= r1) next.push([r0, r1]);
+      else {
+        if (h0 > r0) next.push([r0, h0]);
+        if (h1 < r1) next.push([h1, r1]);
+      }
+    }
+    ranges = next;
+  }
+  return ranges.filter(([r0, r1]) => r1 - r0 > 8);
+}
+
+function groupContiguousSpans(segs) {
+  if (!segs || segs.length === 0) return [];
+  const sorted = [...segs].sort((a, b) => a.x0 - b.x0);
+  const spans = [[sorted[0]]];
+  for (let i = 1; i < sorted.length; i++) {
+    const cur = sorted[i];
+    const lastSpan = spans[spans.length - 1];
+    const prev = lastSpan[lastSpan.length - 1];
+    if (cur.x0 <= prev.x1 + 4 && Math.abs(cur.y - prev.y) <= 95) {
+      lastSpan.push(cur);
+    } else {
+      spans.push([cur]);
+    }
+  }
+  return spans;
+}
+
+// ---- NEW ORGANIC 0-DEG ROCK, CLIFF & CEILING PRIMITIVES ----
+
+// Subtle dark slate bedrock strip underneath the plush moss blanket
+function drawBedrockRow(ctx, x0, x1, topY, drawH = 112, seed = 0) {
+  const cf1 = ss.crust_floor_1;
+  const cf2 = ss.crust_floor_2;
+  if (!cf1.ready || !cf2.ready || x1 <= x0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, topY - 20, x1 - x0, drawH + 30);
+  ctx.clip();
+  let tx = x0 - 4;
+  let ti = seed;
+  while (tx < x1 + 8) {
+    const sp = (ti % 2 === 0) ? cf1 : cf2;
+    const topFrac = (ti % 2 === 0) ? 0.08 : 0.11;
+    const drawW = Math.round(drawH * (sp.w / sp.h));
+    const drawY = Math.round(topY - topFrac * drawH);
+    ctx.drawImage(sp.img, 2, 0, sp.w - 4, sp.h, tx, drawY, drawW + 2, drawH);
+    tx += drawW - 3;
+    ti++;
+  }
+  ctx.restore();
+}
+
+// Organic 0-deg vertical rock cliff column (using recleaned pure vertical shaft rock_wall_0deg!)
+// faceRight = true -> cliff face faces right (left room wall / left cliff); false -> cliff face faces left.
+function drawOrganicWallCol(ctx, faceX, y0, y1, faceRight = true, clipX0 = null, clipX1 = null) {
+  const rw = ss.rock_wall_0deg;
+  if (!rw.ready || y1 <= y0) return;
+  const tileH = 220;
+  const tileW = Math.round(tileH * (rw.w / rw.h));
+  const step = tileH - 22;
+  const idxStart = Math.floor((y0 - 16) / step);
+  const idxEnd = Math.ceil((y1 + 16) / step);
+  const cx0 = clipX0 !== null ? clipX0 : (faceX - tileW - 40);
+  const cx1 = clipX1 !== null ? clipX1 : (faceX + tileW + 40);
+  if (cx1 <= cx0) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx0, y0 - 6, cx1 - cx0, (y1 - y0) + 12);
+  ctx.clip();
+  for (let idx = idxStart; idx <= idxEnd; idx++) {
+    const y = idx * step;
+    const flipY = (idx & 1) !== 0;
+    ctx.save();
+    if (faceRight) {
+      ctx.translate(faceX + 18 - tileW, flipY ? (y + tileH) : y);
+      ctx.scale(1, flipY ? -1 : 1);
+    } else {
+      ctx.translate(faceX - 18 + tileW, flipY ? (y + tileH) : y);
+      ctx.scale(-1, flipY ? -1 : 1);
+    }
+    ctx.drawImage(rw.img, 0, 2, rw.w, rw.h - 4, 0, 0, tileW, tileH);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Organic 0-deg cliff corner lip (using new rock_cliff_lip — crisp flat top + rugged vertical cliff drop!)
+// dropRight = true -> cliff drops down on the right side (e.g. left bank of a pit/chasm)
+function drawOrganicCliffLip(ctx, cornerX, surfaceY, dropRight = true, maxW = 190, clipX0 = null, clipX1 = null) {
+  const cl = ss.rock_cliff_lip;
+  if (!cl.ready) return;
+  const drawW = Math.min(205, Math.max(120, maxW));
+  const drawH = Math.round(drawW * (cl.h / cl.w));
+  const topY = surfaceY - Math.round(drawH * 0.155);
+  ctx.save();
+  if (clipX0 !== null && clipX1 !== null) {
+    ctx.beginPath();
+    ctx.rect(clipX0, topY - 24, clipX1 - clipX0, drawH + 48);
+    ctx.clip();
+  }
+  if (dropRight) {
+    ctx.drawImage(cl.img, cornerX + 16 - drawW, topY, drawW, drawH);
+  } else {
+    ctx.translate(cornerX - 16 + drawW, topY);
+    ctx.scale(-1, 1);
+    ctx.drawImage(cl.img, 0, 0, drawW, drawH);
+  }
+  ctx.restore();
+}
+
+// Organic undulating cave ceiling stalactite band (ZERO 90-deg box corners even on tall tunnel overhangs!)
+function drawOrganicCeilingSpan(ctx, x0, x1, y0, y1, openL, openR, worldW) {
+  const arch = ss.rock_ceil_arch;
+  const over = ss.rock_ceil_overhang;
+  const cw = x1 - x0;
+  const bh = y1 - y0;
+  if (cw <= 20) return;
+
+  // 1. Deeply inset pure-black cave core tucked well ABOVE the undulating stalactite edge & INSIDE rock sides
+  const insetL = openL ? Math.min(135, cw * 0.34) : -80;
+  const insetR = openR ? Math.min(135, cw * 0.34) : -80;
+  const coreX0 = x0 + insetL;
+  const coreX1 = x1 - insetR;
+  const coreBot = y1 - 68;
+  if (coreX1 > coreX0 && coreBot > y0 - 80) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(coreX0, y0 - 80, coreX1 - coreX0, coreBot - (y0 - 80));
+  }
+
+  const midX = (x0 + x1) * 0.5;
+  const oH = Math.min(255, Math.max(152, bh * 0.72));
+  const oY = y1 - Math.round(oH * 0.80);
+
+  // 1b. On tall hanging ceiling overhangs (e.g. R1 right tunnel), dress the upper vertical edge with organic rock!
+  if (oY > y0 + 20) {
+    if (openL) drawOrganicWallCol(ctx, x0 + 68, y0 - 40, oY + 86, false, x0 - 40, openR ? midX + 20 : x1 + 40);
+    if (openR) drawOrganicWallCol(ctx, x1 - 68, y0 - 40, oY + 86, true, openL ? midX - 20 : x0 - 40, x1 + 40);
+  }
+
+  // 2. Undulating stalactite ceiling strip across the span interior
+  if (arch.ready) {
+    const aH = Math.min(168, Math.max(118, bh * 0.68));
+    const aW = Math.round(aH * (arch.w / arch.h));
+    const spanL = openL ? x0 + Math.min(140, cw * 0.32) : x0 - 40;
+    const spanR = openR ? x1 - Math.min(140, cw * 0.32) : x1 + 40;
+    if (spanR > spanL) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(spanL - 12, y0 - 80, (spanR - spanL) + 24, bh + 165);
+      ctx.clip();
+      let idx = 0;
+      for (let tx = spanL - 24; tx < spanR + 24; tx += aW - 44) {
+        const flipX = (idx & 1) !== 0;
+        const drawY = y1 - Math.round(aH * 0.68);
+        ctx.save();
+        if (flipX) {
+          ctx.translate(tx + aW, drawY);
+          ctx.scale(-1, 1);
+          ctx.drawImage(arch.img, 0, 0, aW, aH);
+        } else {
+          ctx.drawImage(arch.img, tx, drawY, aW, aH);
+        }
+        ctx.restore();
+        idx++;
+      }
+      ctx.restore();
+    }
+  }
+
+  // 3. Curved natural overhang rock bulges at open left & right ends (kills ALL 90-deg box corners!)
+  if (over.ready) {
+    const oW = Math.round(oH * (over.w / over.h));
+    if (openL) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0 - 60, y0 - 80, (openR ? midX + 36 : x1 + 60) - (x0 - 60), bh + 190);
+      ctx.clip();
+      ctx.drawImage(over.img, x0 - 20, oY, oW, oH);
+      ctx.restore();
+    }
+    if (openR) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(openL ? midX - 36 : x0 - 60, y0 - 80, (x1 + 60) - (openL ? midX - 36 : x0 - 60), bh + 190);
+      ctx.clip();
+      ctx.translate(x1 + 20, oY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(over.img, 0, 0, oW, oH);
+      ctx.restore();
+    }
+  }
+}
+
 // =========================================================
-// LAYERS 0, 1, 2, 3: SKY, FAR VISTA, SOFT SILHOUETTES & GOD-RAYS
+// LAYERS 0, 1, 2: TWILIGHT SKY, BLURPLANE FAR VISTA & GOD-RAYS
 // =========================================================
 export function renderSilksongBackground(
   ctx, rm, camX, camY, viewLeft, viewRight, viewTop, viewBottom, viewWorldW, viewWorldH, worldH, elapsed
 ) {
   const pal = getBiomePalette(rm.subBiome);
   const wW = rm.worldW || 2400;
-  const wH = worldH || WORLD_H;
 
-  // L0: Sub-biome Twilight Sky Gradient spanning full vertical view
+  // L0: Sub-biome atmospheric twilight gradient
   const sky = ctx.createLinearGradient(0, viewTop - 60, 0, viewBottom + 60);
   sky.addColorStop(0.0, pal.s0);
   sky.addColorStop(0.32, pal.s1);
@@ -286,7 +426,7 @@ export function renderSilksongBackground(
   ctx.fillStyle = sky;
   ctx.fillRect(viewLeft - 80, viewTop - 80, viewWorldW + 160, viewWorldH + 160);
 
-  // L1: Out-of-focus seamlessly mirror-tiled far vista (0.12x horiz + gentle vertical parallax covering tall shafts!)
+  // L1: Pre-blurred seamlessly mirror-tiled far vista (BlurPlane 3.5px)
   const far = getBlurred('bg_far', 3.5, true);
   if (far) {
     const targetH = Math.max(760, Math.min(980, viewWorldH + 80));
@@ -294,7 +434,6 @@ export function renderSilksongBackground(
     const shiftX = camX * 0.88;
     const startIdx = Math.floor((viewLeft - shiftX) / tileW) - 1;
     const endIdx = Math.ceil((viewRight - shiftX) / tileW) + 1;
-    // Vertical mirror-tiling with slow 0.14x parallax so tall 2160px shafts have continuous vista!
     const shiftY = camY * 0.86 - 380;
     const startY = Math.floor((viewTop - shiftY) / targetH) - 1;
     const endY = Math.ceil((viewBottom - shiftY) / targetH) + 1;
@@ -302,22 +441,22 @@ export function renderSilksongBackground(
     ctx.save();
     ctx.globalAlpha = pal.farAlpha;
     for (let idy = startY; idy <= endY; idy++) {
-      const dy = idy * targetH + shiftY;
+      const dy = Math.round(idy * targetH + shiftY);
       const flipY = (idy & 1) !== 0;
       for (let idx = startIdx; idx <= endIdx; idx++) {
-        const dx = idx * tileW + shiftX;
+        const dx = Math.round(idx * tileW + shiftX);
         const flipX = (idx & 1) !== 0;
         ctx.save();
-        ctx.translate(dx + (flipX ? tileW + 2 : 0), dy + (flipY ? targetH + 2 : 0));
+        ctx.translate(dx + (flipX ? tileW : 0), dy + (flipY ? targetH : 0));
         ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-        ctx.drawImage(far.img, 0, 0, tileW + 2, targetH + 2);
+        ctx.drawImage(far.img, 8, 8, far.w - 16, far.h - 16, 0, 0, tileW, targetH);
         ctx.restore();
       }
     }
     ctx.restore();
   }
 
-  // Luminous pale-jade mist glow pockets behind room clearings
+  // Luminous pale-jade mist clearings
   const clearings = rm.clearings || [];
   if (clearings.length > 0) {
     ctx.save();
@@ -340,127 +479,60 @@ export function renderSilksongBackground(
     ctx.restore();
   }
 
-  // L2: Distant blurred silhouettes behind BlurPlane (0.26x horizontal parallax)
+  // L2: Far-midground blurred silhouettes (BlurPlane 2.4px)
   const shiftL2 = (camX - wW * 0.5) * 0.22;
-  const l2Items = rm.bgMidL2 || [];
-  for (const it of l2Items) {
-    const wx = it.x + shiftL2;
-    if (wx < viewLeft - 520 || wx > viewRight + 520) continue;
-    if (it.y - it.h > viewBottom + 120 || it.y < viewTop - 120) continue;
-    drawBC(ctx, it.key, wx, it.y, it.h, it.flip, it.alpha, 2.4);
+  for (const b of (rm.bgMidL2 || [])) {
+    const wx = b.x + shiftL2;
+    if (wx < viewLeft - 480 || wx > viewRight + 480) continue;
+    if (b.y - b.h > viewBottom + 120 || b.y < viewTop - 120) continue;
+    drawBC(ctx, b.key, wx, b.y, b.h, b.flip, b.alpha ?? 0.34, 2.4);
   }
 
-  // Atmospheric mist haze dissolving L2 lower depth
-  const hazeTop = Math.max(viewTop, 220);
-  const hazeBot = Math.min(wH, viewBottom + 40);
-  if (hazeBot > hazeTop) {
-    const haze2 = ctx.createLinearGradient(0, viewTop + viewWorldH * 0.35, 0, viewBottom);
-    haze2.addColorStop(0.0, 'rgba(130, 186, 172, 0)');
-    haze2.addColorStop(0.55, pal.hazeMid);
-    haze2.addColorStop(1.0, pal.hazeLow);
-    ctx.fillStyle = haze2;
-    ctx.fillRect(viewLeft - 60, viewTop + viewWorldH * 0.35, viewWorldW + 120, viewWorldH * 0.68);
+  // L2b: Near-midground softly blurred silhouettes (BlurPlane 1.2px)
+  const shiftL3 = (camX - wW * 0.5) * 0.10;
+  for (const b of (rm.bgMidL3 || [])) {
+    const wx = b.x + shiftL3;
+    if (wx < viewLeft - 460 || wx > viewRight + 460) continue;
+    if (b.y - b.h > viewBottom + 120 || b.y < viewTop - 120) continue;
+    drawBC(ctx, b.key, wx, b.y, b.h, b.flip, b.alpha ?? 0.50, 1.2);
   }
 
-  // L2b: Near-background softly blurred silhouettes (0.42x feel)
-  const shiftL3 = (camX - wW * 0.5) * 0.12;
-  const l3Items = rm.bgMidL3 || [];
-  for (const it of l3Items) {
-    const wx = it.x + shiftL3;
-    if (wx < viewLeft - 520 || wx > viewRight + 520) continue;
-    if (it.y - it.h > viewBottom + 120 || it.y < viewTop - 120) continue;
-    drawBC(ctx, it.key, wx, it.y, it.h, it.flip, it.alpha, 1.2);
-  }
-
-  // Soft feathered volumetric god-rays
+  // Volumetric atmospheric god-rays
   const rays = rm.godRays || [];
   if (rays.length > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const rayBot = Math.min(wH, Math.max(700, wH - 120));
-    for (const ry of rays) {
-      const wx = ry.x + (camX - ry.x) * 0.10;
-      if (wx < viewLeft - 420 || wx > viewRight + 420) continue;
-      const pulse = 0.85 + Math.sin(elapsed * 0.6 + ry.x * 0.008) * 0.15;
-      drawSoftRay(ctx, wx, -60, rayBot, ry.w * 0.72, ry.w * 1.15, ry.tilt, ry.rgb, ry.a * pulse);
+    const rayTop = viewTop - 40;
+    const rayBot = viewBottom + 80;
+    for (const r of rays) {
+      const rx = r.x + (camX - r.x) * 0.08;
+      if (rx < viewLeft - 420 || rx > viewRight + 420) continue;
+      const pulse = 0.84 + Math.sin(elapsed * 0.52 + r.x * 0.01) * 0.16;
+      const a0 = (r.a || 0.22) * pulse;
+      const tilt = r.tilt || 85;
+      const topW = r.w || 160;
+      const botW = topW * 1.65;
+      const rgb = r.rgb || pal.mistRgb;
+      const rg = ctx.createLinearGradient(rx, rayTop, rx + tilt, rayBot);
+      rg.addColorStop(0.0, `rgba(${rgb}, ${a0.toFixed(3)})`);
+      rg.addColorStop(0.55, `rgba(${rgb}, ${(a0 * 0.44).toFixed(3)})`);
+      rg.addColorStop(1.0, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(rx - topW * 0.5, rayTop);
+      ctx.lineTo(rx + topW * 0.5, rayTop);
+      ctx.lineTo(rx + tilt + botW * 0.5, rayBot);
+      ctx.lineTo(rx + tilt - botW * 0.5, rayBot);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   }
-
-  // Far tiny softly glowing spores drifting in L3 depth
-  ctx.save();
-  for (const sp of FAR_SPORES) {
-    const wx = (sp.fx * wW + Math.sin(elapsed * 0.35 * sp.spd + sp.ph) * 28 + wW) % wW;
-    if (wx < viewLeft - 24 || wx > viewRight + 24) continue;
-    const wy = sp.fy * wH + Math.cos(elapsed * 0.45 * sp.spd + sp.ph) * 18;
-    if (wy < viewTop - 24 || wy > viewBottom + 24) continue;
-    const a = 0.18 + 0.18 * (0.5 + 0.5 * Math.sin(elapsed * 1.4 + sp.ph));
-    ctx.fillStyle = (rm.subBiome === 'grotto' || rm.subBiome === 'cavern')
-      ? `rgba(148, 250, 218, ${a.toFixed(3)})`
-      : `rgba(176, 240, 208, ${a.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(wx, wy, sp.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-// Helper: tile mossy floor crust horizontally along a segment/block top
-function drawFloorCrustRow(ctx, x0, x1, topY, drawH = 128, seed = 0) {
-  const cf1 = ss.crust_floor_1;
-  const cf2 = ss.crust_floor_2;
-  if (!cf1.ready || !cf2.ready) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x0 - 8, topY - 40, (x1 - x0) + 16, drawH + 100);
-  ctx.clip();
-  let tx = x0 - 6;
-  let ti = seed;
-  while (tx < x1 + 10) {
-    const sp = (ti % 2 === 0) ? cf1 : cf2;
-    const topFrac = (ti % 2 === 0) ? 0.075 : 0.108;
-    const drawW = Math.round(drawH * (sp.w / sp.h));
-    const drawY = Math.round(topY - topFrac * drawH);
-    ctx.drawImage(sp.img, 2, 0, sp.w - 4, sp.h, tx, drawY, drawW + 2, drawH);
-    tx += drawW - 2;
-    ti++;
-  }
-  ctx.restore();
-}
-
-// Helper: tile vertical rock wall crust along [y0..y1] facing right (true) or left (false)
-// World-space locked Y tiling prevents texture sliding when camera Y moves!
-function drawWallCrustCol(ctx, edgeX, y0, y1, faceRight = true, clipX0 = null, clipX1 = null) {
-  const wl = ss.crust_wall;
-  if (!wl.ready || y1 <= y0) return;
-  const wH = 220;
-  const wW = Math.round(wH * (wl.w / wl.h));
-  const step = wH - 12;
-  const idxStart = Math.floor((y0 - 8) / step);
-  const idxEnd = Math.ceil((y1 + 8) / step);
-  const cx0 = clipX0 !== null ? clipX0 : (edgeX - wW);
-  const cx1 = clipX1 !== null ? clipX1 : (edgeX + wW);
-  if (cx1 <= cx0) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(cx0, y0 - 4, cx1 - cx0, (y1 - y0) + 8);
-  ctx.clip();
-  for (let idx = idxStart; idx <= idxEnd; idx++) {
-    const y = idx * step;
-    const flipY = (idx & 1) !== 0;
-    ctx.save();
-    const dx = faceRight ? (edgeX - Math.round(wW * 0.72)) : (edgeX + Math.round(wW * 0.72));
-    ctx.translate(dx, flipY ? (y + wH) : y);
-    ctx.scale(faceRight ? 1 : -1, flipY ? -1 : 1);
-    ctx.drawImage(wl.img, 0, 4, wl.w, wl.h - 8, 0, 0, wW, wH);
-    ctx.restore();
-  }
-  ctx.restore();
 }
 
 // =========================================================
-// LAYERS 4 & 5: PURE-BLACK MASS, CRUST, SHAFTS, SOLID BLOCKS,
-//               WATER, LANDMARKS, PLATFORMS & SETPIECES
+// LAYERS 2c–5: BACK MOSS, LANDMARKS, ORGANIC ROCK TERRAIN,
+//              WATER, STRICT 0-DEG PLATFORMS & SETPIECES
 // =========================================================
 export function renderSilksongWorld(
   ctx, rm, gameState, viewLeft, viewRight, viewTop, viewBottom, viewWorldW, worldW, worldH, elapsed
@@ -473,37 +545,27 @@ export function renderSilksongWorld(
   const portals = gameState.portals || [];
   const wH = worldH || WORLD_H;
 
-  // L5b: Hero Backlight Mist Glow
+  // Hero subtle atmospheric rim backlight
   if (hero) {
-    const bx = hero.x;
-    const by = hero.y - 54;
-    const hb = ctx.createRadialGradient(bx, by, 14, bx, by, 155);
-    hb.addColorStop(0.0, 'rgba(182, 226, 212, 0.25)');
-    hb.addColorStop(0.45, 'rgba(118, 178, 164, 0.10)');
+    const hb = ctx.createRadialGradient(hero.x, hero.y - 54, 14, hero.x, hero.y - 54, 155);
+    hb.addColorStop(0.0, 'rgba(182, 226, 212, 0.24)');
+    hb.addColorStop(0.45, 'rgba(118, 178, 164, 0.09)');
     hb.addColorStop(1.0, 'rgba(30, 68, 66, 0)');
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = hb;
     ctx.beginPath();
-    ctx.arc(bx, by, 155, 0, Math.PI * 2);
+    ctx.arc(hero.x, hero.y - 54, 155, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // Soft vertical beacons at side/vertical portals so doorways read effortlessly!
+  // Soft doorway mist glow along open room portals
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   for (const pt of portals) {
-    const pulse = 0.80 + Math.sin(elapsed * 2.2 + (pt.x0 || 0) * 0.01) * 0.20;
-    if (pt.dir === 'down') {
-      const cx = (pt.x0 + pt.x1) * 0.5;
-      if (cx < viewLeft - 240 || cx > viewRight + 240) continue;
-      drawSoftRay(ctx, cx, wH - 420, wH + 20, 56, 98, 0, '148, 240, 210', 0.28 * pulse);
-    } else if (pt.dir === 'up') {
-      const cx = (pt.x0 + pt.x1) * 0.5;
-      if (cx < viewLeft - 240 || cx > viewRight + 240) continue;
-      drawSoftRay(ctx, cx, -40, 320, 66, 108, 0, '178, 244, 222', 0.26 * pulse);
-    } else if (pt.dir === 'left' && viewLeft < 260) {
+    const pulse = 0.85 + Math.sin(elapsed * 2.1 + (pt.x0 || 0) * 0.01) * 0.15;
+    if (pt.dir === 'left' && viewLeft < 260) {
       const cy = (pt.y0 + pt.y1) * 0.5;
       const dg = ctx.createRadialGradient(20, cy, 8, 65, cy, 220 * pulse);
       dg.addColorStop(0.0, 'rgba(176, 232, 218, 0.34)');
@@ -528,7 +590,7 @@ export function renderSilksongWorld(
   const spans = groupContiguousSpans(segs);
   const wPools = gameState.waterPools || [];
 
-  // ---- L2c: BACK-RIM MOSS MOUNDS (softly rising BEHIND feet & landmarks like Silksong Moss Grotto!) ----
+  // ---- L2c: BACK-RIM MOSS MOUNDS (softly rising BEHIND hero feet & landmarks) ----
   for (let spIdx = 0; spIdx < spans.length; spIdx++) {
     const span = spans[spIdx];
     const first = span[0];
@@ -538,29 +600,26 @@ export function renderSilksongWorld(
       const seg = span[i];
       if (seg.x1 < viewLeft - 120 || seg.x0 > viewRight + 120) continue;
       if (seg.y > viewBottom + 90 || seg.y < viewTop - 90) continue;
-      // Skip underwater stream beds where water covers the floor
       const underWater = wPools.some(wp => seg.x0 >= wp.x0 - 20 && seg.x1 <= wp.x1 + 20 && seg.y >= wp.surfaceY);
       if (underWater) continue;
       const openL = (i === 0 && seg.x0 > 20);
       const openR = (i === span.length - 1 && seg.x1 < worldW - 20);
-      const bx0 = openL ? seg.x0 + 36 : seg.x0 + 6;
-      const bx1 = openR ? seg.x1 - 36 : seg.x1 - 6;
+      const bx0 = openL ? seg.x0 + 38 : seg.x0 + 4;
+      const bx1 = openR ? seg.x1 - 38 : seg.x1 - 4;
       if (bx1 - bx0 >= 48) {
         drawMossBand(ctx, bx0, bx1, seg.y, viewLeft, viewRight, {
-          front: false, step: 126, baseH: 54, yOff: 12, alpha: 0.72, blurPx: 0.8, seed: (rm.id || 0) * 97 + spIdx * 31 + i * 11
+          step: 124, baseH: 54, yOff: 12, alpha: 0.72, blurPx: 0.8, seed: (rm.id || 0) * 97 + spIdx * 31 + i * 11
         });
       }
     }
   }
 
-  // ---- L3b: HERO LANDMARKS (planted into moss floor lip with soft ambient contact shadow!) ----
-  const landmarks = rm.landmarks || [];
-  for (const lm of landmarks) {
+  // ---- L3b: HERO LANDMARKS (grounded with ambient shadow & live warm/jade light) ----
+  for (const lm of (rm.landmarks || [])) {
     if (lm.x < viewLeft - 360 || lm.x > viewRight + 360) continue;
     if (lm.y - lm.h > viewBottom + 120 || lm.y < viewTop - 120) continue;
     const baseY = lm.y + (lm.noSink ? 0 : 7);
 
-    // Subtle ground contact shadow beneath prop base so nothing ever feels floating
     const spLm = ss[lm.key];
     const estW = spLm && spLm.ready ? lm.h * (spLm.w / spLm.h) : lm.h * 0.65;
     const shRx = Math.max(28, Math.min(130, estW * 0.46));
@@ -574,16 +633,15 @@ export function renderSilksongWorld(
     ctx.fill();
 
     if (lm.glow) {
-      // Warm amber flame core behind hollow lantern window (0.643h above base)
       const ly = baseY - lm.h * 0.643;
-      const flicker = 0.88 + Math.sin(elapsed * 6.3 + lm.x) * 0.07 + Math.sin(elapsed * 13.7 + lm.x) * 0.05;
-      const coreG = ctx.createRadialGradient(lm.x, ly, 3, lm.x, ly, 24 * flicker);
-      coreG.addColorStop(0.0, 'rgba(255, 244, 198, 0.96)');
-      coreG.addColorStop(0.5, 'rgba(245, 168, 66, 0.78)');
-      coreG.addColorStop(1.0, 'rgba(220, 118, 30, 0)');
-      ctx.fillStyle = coreG;
+      const flk = 0.88 + Math.sin(elapsed * 6.3 + lm.x) * 0.07 + Math.sin(elapsed * 13.7 + lm.x) * 0.05;
+      const cg = ctx.createRadialGradient(lm.x, ly, 3, lm.x, ly, 24 * flk);
+      cg.addColorStop(0.0, 'rgba(255, 244, 198, 0.96)');
+      cg.addColorStop(0.5, 'rgba(245, 168, 66, 0.78)');
+      cg.addColorStop(1.0, 'rgba(220, 118, 30, 0)');
+      ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.arc(lm.x, ly, 24 * flicker, 0, Math.PI * 2);
+      ctx.arc(lm.x, ly, 24 * flk, 0, Math.PI * 2);
       ctx.fill();
     }
     if (lm.benchGlow) {
@@ -591,24 +649,26 @@ export function renderSilksongWorld(
       const bw = a && a.ready ? lm.h * (a.w / a.h) : lm.h * 2.24;
       const lx = lm.x + bw * 0.22;
       const ly = baseY - lm.h * 0.65;
-      const flicker = 0.90 + Math.sin(elapsed * 5.2 + lm.x) * 0.07;
-      const cg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 20 * flicker);
+      const flk = 0.90 + Math.sin(elapsed * 5.2 + lm.x) * 0.07;
+      const cg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 20 * flk);
       cg.addColorStop(0.0, 'rgba(255, 240, 190, 0.94)');
       cg.addColorStop(0.55, 'rgba(245, 162, 58, 0.70)');
       cg.addColorStop(1.0, 'rgba(210, 110, 26, 0)');
       ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.arc(lx, ly, 20 * flicker, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 20 * flk, 0, Math.PI * 2);
       ctx.fill();
     }
+
     drawBC(ctx, lm.key, lm.x, baseY, lm.h, lm.flip);
+
     if (lm.glow || lm.benchGlow) {
       const a = lm.benchGlow ? ss.sp_fox_bench : null;
       const bw = a && a.ready ? lm.h * (a.w / a.h) : lm.h * 2.24;
       const lx = lm.benchGlow ? (lm.x + bw * 0.22) : lm.x;
       const ly = lm.benchGlow ? (baseY - lm.h * 0.65) : (baseY - lm.h * 0.643);
-      const flicker = 0.90 + Math.sin(elapsed * 5.8 + lm.x) * 0.06 + Math.sin(elapsed * 11.4 + lm.x) * 0.04;
-      const rad = (lm.benchGlow ? 115 : 138) * flicker;
+      const flk = 0.90 + Math.sin(elapsed * 5.8 + lm.x) * 0.06;
+      const rad = (lm.benchGlow ? 115 : 138) * flk;
       const halo = ctx.createRadialGradient(lx, ly, 4, lx, ly, rad);
       halo.addColorStop(0.0, 'rgba(255, 224, 146, 0.42)');
       halo.addColorStop(0.38, 'rgba(240, 178, 86, 0.16)');
@@ -624,10 +684,10 @@ export function renderSilksongWorld(
     if (lm.glowJade) {
       const ly = baseY - lm.h * 0.56;
       const pulse = 0.86 + Math.sin(elapsed * 2.2 + lm.x * 0.02) * 0.14;
-      const jRad = lm.key === 'sp_glow_fungus' ? 148 * pulse : 108 * pulse;
+      const jRad = (lm.key === 'sp_glow_fungus' ? 148 : 108) * pulse;
       const jg = ctx.createRadialGradient(lm.x, ly, 6, lm.x, ly, jRad);
       jg.addColorStop(0.0, 'rgba(138, 246, 212, 0.36)');
-      jg.addColorStop(0.45, 'rgba(68, 198, 168, 0.15)');
+      jg.addColorStop(0.45, 'rgba(68, 198, 168, 0.14)');
       jg.addColorStop(1.0, 'rgba(22, 92, 82, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -639,433 +699,255 @@ export function renderSilksongWorld(
     }
   }
 
-  // ---- L3c: TEAM CHERRY PURE-BLACK TERRAIN CORE (strictly inset inside organic 0-deg rock/moss crusts!) ----
+  // ---- L4: ORGANIC 0-DEG ROCK WALLS, GROUND SPANS, CEILINGS & SOLID FORMATIONS ----
   const leftHoles = portals.filter(p => p.dir === 'left').map(p => [p.y0 - 16, p.y1 + 10]);
   const rightHoles = portals.filter(p => p.dir === 'right').map(p => [p.y0 - 16, p.y1 + 10]);
   const leftWallRanges = subtractIntervals(-140, wH + 220, leftHoles);
   const rightWallRanges = subtractIntervals(-140, wH + 220, rightHoles);
 
+  // 4a. Deeply inset pure-black outer room wall cores + organic vertical rock walls
   ctx.fillStyle = '#000000';
-  if (viewLeft < 160) {
-    for (const [ry0, ry1] of leftWallRanges) {
-      if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      const topY = ry0 > -100 ? ry0 + 30 : ry0;
-      const botY = ry1 < wH + 100 ? ry1 - 36 : ry1;
-      if (botY > topY) ctx.fillRect(-200, topY, 244, botY - topY);
-    }
-  }
-  if (viewRight > worldW - 160) {
-    for (const [ry0, ry1] of rightWallRanges) {
-      if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      const topY = ry0 > -100 ? ry0 + 30 : ry0;
-      const botY = ry1 < wH + 100 ? ry1 - 36 : ry1;
-      if (botY > topY) ctx.fillRect(worldW - 44, topY, 244, botY - topY);
-    }
-  }
-
-  // Pure-black subterranean core strictly tucked inside each ground span's crust
-  for (const span of spans) {
-    const first = span[0];
-    const last = span[span.length - 1];
-    if (last.x1 < viewLeft - 80 || first.x0 > viewRight + 80) continue;
-    for (let i = 0; i < span.length; i++) {
-      const seg = span[i];
-      if (seg.x1 < viewLeft - 60 || seg.x0 > viewRight + 60) continue;
-      const prevSeg = i > 0 ? span[i - 1] : null;
-      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
-      const openLeft = (i === 0 && seg.x0 > 20);
-      const openRight = (i === span.length - 1 && seg.x1 < worldW - 20);
-      const stepLeft = prevSeg && seg.y < prevSeg.y - 24;
-      const stepRight = nextSeg && seg.y < nextSeg.y - 24;
-      const inL = (openLeft || stepLeft) ? Math.min(28, (seg.x1 - seg.x0) * 0.25) : -2;
-      const inR = (openRight || stepRight) ? Math.min(28, (seg.x1 - seg.x0) * 0.25) : -2;
-      const fx0 = seg.x0 + inL;
-      const fx1 = seg.x1 - inR;
-      if (fx1 > fx0) {
-        ctx.fillRect(fx0, seg.y + 42, fx1 - fx0, wH + 260 - seg.y);
-      }
-      if (stepLeft) {
-        ctx.fillRect(seg.x0 - 2, prevSeg.y + 42, inL + 4, wH + 260 - prevSeg.y);
-      }
-      if (stepRight) {
-        ctx.fillRect(seg.x1 - inR - 2, nextSeg.y + 42, inR + 4, wH + 260 - nextSeg.y);
-      }
-    }
-  }
-
-  // Pure-black overhanging ceiling core strictly inset behind mossy ceiling crusts
-  for (const cb of cbs) {
-    if (cb.x1 < viewLeft - 140 || cb.x0 > viewRight + 140) continue;
-    if (cb.y1 < viewTop - 160 || cb.y0 > viewBottom + 160) continue;
-    const cw = cb.x1 - cb.x0;
-    const openL = cb.x0 > 10;
-    const openR = cb.x1 < worldW - 10;
-    const insetL = openL ? Math.min(48, cw * 0.26) : 0;
-    const insetR = openR ? Math.min(48, cw * 0.26) : 0;
-    const botY = cb.y1 - 38;
-    if (cw - insetL - insetR > 0 && botY > cb.y0 - 60) {
-      ctx.fillRect(cb.x0 + insetL, cb.y0 - 60, cw - insetL - insetR, botY - (cb.y0 - 60));
-    }
-  }
-
-  // ---- L5a: TERRAIN CRUST (floors, step cliffs, clipped gap walls, outer portal walls, solidBlocks, ceilings) ----
-  const cL = ss.crust_corner_l;
-  const cR = ss.crust_corner_r;
-
-  for (let spIdx = 0; spIdx < spans.length; spIdx++) {
-    const span = spans[spIdx];
-    const first = span[0];
-    const last = span[span.length - 1];
-    const spanW = last.x1 - first.x0;
-    const spanMidX = (first.x0 + last.x1) * 0.5;
-    const openLeftSpan = first.x0 > 20;
-    const openRightSpan = last.x1 < worldW - 20;
-
-    for (let i = 0; i < span.length; i++) {
-      const seg = span[i];
-      if (seg.x1 >= viewLeft - 80 && seg.x0 <= viewRight + 80) {
-        const fx0 = (i === 0 && openLeftSpan) ? seg.x0 + 8 : seg.x0;
-        const fx1 = (i === span.length - 1 && openRightSpan) ? seg.x1 - 8 : seg.x1;
-        if (fx1 > fx0) {
-          drawFloorCrustRow(ctx, fx0, fx1, seg.y, 128, (spIdx * 11 + i * 7));
-        }
-      }
-      // Step cliff vertical walls + corners within contiguous span (e.g. R2 right cliff & R1 terraces)
-      const prevSeg = i > 0 ? span[i - 1] : null;
-      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
-      if (prevSeg && seg.y < prevSeg.y - 12 && seg.x0 > viewLeft - 240 && seg.x0 < viewRight + 240) {
-        const stepDrop = prevSeg.y - seg.y;
-        const segMidX = (seg.x0 + seg.x1) * 0.5;
-        if (stepDrop > 28) {
-          drawWallCrustCol(ctx, seg.x0 + 10, seg.y + 42, prevSeg.y + 28, false, seg.x0 - 48, segMidX + 2);
-        }
-        if (cL.ready) {
-          const ch = Math.min(178, Math.max(120, (seg.x1 - seg.x0) * 0.9));
-          const cwL = Math.round(ch * (cL.w / cL.h));
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(seg.x0 - 48, seg.y - 40, (segMidX + 2) - (seg.x0 - 48), stepDrop + 96);
-          ctx.clip();
-          drawCorner(ctx, cL, seg.x0 - Math.round(cwL * 0.16), Math.round(seg.y - ch * 0.068), cwL, ch);
-          ctx.restore();
-        }
-      }
-      if (nextSeg && seg.y < nextSeg.y - 12 && seg.x1 > viewLeft - 240 && seg.x1 < viewRight + 240) {
-        const stepDrop = nextSeg.y - seg.y;
-        const segMidX = (seg.x0 + seg.x1) * 0.5;
-        if (stepDrop > 28) {
-          drawWallCrustCol(ctx, seg.x1 - 10, seg.y + 42, nextSeg.y + 28, true, segMidX - 2, seg.x1 + 48);
-        }
-        if (cR.ready) {
-          const ch = Math.min(178, Math.max(120, (seg.x1 - seg.x0) * 0.9));
-          const cwR = Math.round(ch * (cR.w / cR.h));
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(segMidX - 2, seg.y - 40, (seg.x1 + 48) - (segMidX - 2), stepDrop + 96);
-          ctx.clip();
-          drawCorner(ctx, cR, seg.x1 - Math.round(cwR * 0.84), Math.round(seg.y - ch * 0.068), cwR, ch);
-          ctx.restore();
-        }
-      }
-    }
-
-    // Inner vertical drop walls & mossy corner caps flanking open gaps (half-clipped so narrow pillars never bleed!)
-    const cornerCh = Math.min(178, Math.max(116, Math.round(spanW * 0.92)));
-    if (openLeftSpan && first.x0 > viewLeft - 260 && first.x0 < viewRight + 260) {
-      const clipR = openRightSpan ? (spanMidX + 2) : (last.x1 + 60);
-      drawWallCrustCol(ctx, first.x0 + 10, first.y + 36, wH + 140, false, first.x0 - 52, clipR);
-      if (cL.ready) {
-        const cwL = Math.round(cornerCh * (cL.w / cL.h));
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(first.x0 - 52, first.y - 40, clipR - (first.x0 - 52), cornerCh + 60);
-        ctx.clip();
-        drawCorner(ctx, cL, first.x0 - Math.round(cwL * 0.14), Math.round(first.y - cornerCh * 0.068), cwL, cornerCh);
-        ctx.restore();
-      }
-    }
-    if (openRightSpan && last.x1 > viewLeft - 260 && last.x1 < viewRight + 260) {
-      const clipL = openLeftSpan ? (spanMidX - 2) : (first.x0 - 60);
-      drawWallCrustCol(ctx, last.x1 - 10, last.y + 36, wH + 140, true, clipL, last.x1 + 52);
-      if (cR.ready) {
-        const cwR = Math.round(cornerCh * (cR.w / cR.h));
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(clipL, last.y - 40, (last.x1 + 52) - clipL, cornerCh + 60);
-        ctx.clip();
-        drawCorner(ctx, cR, last.x1 - Math.round(cwR * 0.86), Math.round(last.y - cornerCh * 0.068), cwR, cornerCh);
-        ctx.restore();
-      }
-    }
-  }
-
-  // Outer left & right vertical rock crusts (world-locked Y + aligned portal corner lips!)
   if (viewLeft < 240) {
     for (const [ry0, ry1] of leftWallRanges) {
-      if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      const wallTop = ry0 > -100 ? ry0 + 44 : ry0;
-      const wallBot = ry1 < wH + 100 ? ry1 - 44 : ry1;
+      if (ry1 < viewTop - 80 || ry0 > viewBottom + 80) continue;
+      const topY = ry0 > -100 ? ry0 + 48 : ry0;
+      const botY = ry1 < wH + 100 ? ry1 - 56 : ry1;
+      if (botY > topY) ctx.fillRect(-200, topY, 224, botY - topY);
+      const wallTop = ry0 > -100 ? ry0 + 52 : ry0;
+      const wallBot = ry1 < wH + 100 ? ry1 - 52 : ry1;
       if (wallBot > wallTop) {
-        drawWallCrustCol(ctx, 60, Math.max(wallTop, viewTop - 160), Math.min(wallBot, viewBottom + 160), true);
+        drawOrganicWallCol(ctx, 56, Math.max(wallTop, viewTop - 220), Math.min(wallBot, viewBottom + 220), true);
       }
-      if (ry1 < wH + 100 && cR.ready) {
-        const capH = 186, capW = Math.round(capH * (cR.w / cR.h));
+      if (ry1 < wH + 100 && ss.rock_ceil_overhang.ready) {
+        // Curved organic overhang above left doorway
+        const ov = ss.rock_ceil_overhang;
+        const oh = 165, ow = Math.round(oh * (ov.w / ov.h));
         ctx.save();
-        ctx.translate(60 + 42 - capW, ry1 + 10);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cR, 0, 0, capW, capH);
+        ctx.translate(92, ry1 - oh + 36);
+        ctx.scale(-1, 1);
+        ctx.drawImage(ov.img, 0, 0, ow, oh);
         ctx.restore();
       }
-      if (ry0 > -100 && cR.ready) {
-        const capH = 176, capW = Math.round(capH * (cR.w / cR.h));
-        drawCorner(ctx, cR, 60 + 42 - capW, ry0 - 12, capW, capH);
+      if (ry0 > -100) {
+        drawOrganicCliffLip(ctx, 56, ry0 + 6, true, 165);
       }
     }
   }
   if (viewRight > worldW - 240) {
     for (const [ry0, ry1] of rightWallRanges) {
-      if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      const wallTop = ry0 > -100 ? ry0 + 44 : ry0;
-      const wallBot = ry1 < wH + 100 ? ry1 - 44 : ry1;
+      if (ry1 < viewTop - 80 || ry0 > viewBottom + 80) continue;
+      const topY = ry0 > -100 ? ry0 + 48 : ry0;
+      const botY = ry1 < wH + 100 ? ry1 - 56 : ry1;
+      if (botY > topY) ctx.fillRect(worldW - 24, topY, 224, botY - topY);
+      const wallTop = ry0 > -100 ? ry0 + 52 : ry0;
+      const wallBot = ry1 < wH + 100 ? ry1 - 52 : ry1;
       if (wallBot > wallTop) {
-        drawWallCrustCol(ctx, worldW - 60, Math.max(wallTop, viewTop - 160), Math.min(wallBot, viewBottom + 160), false);
+        drawOrganicWallCol(ctx, worldW - 56, Math.max(wallTop, viewTop - 220), Math.min(wallBot, viewBottom + 220), false);
       }
-      if (ry1 < wH + 100 && cL.ready) {
-        const capH = 186, capW = Math.round(capH * (cL.w / cL.h));
-        ctx.save();
-        ctx.translate(worldW - 60 - 42, ry1 + 10);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cL, 0, 0, capW, capH);
-        ctx.restore();
+      if (ry1 < wH + 100 && ss.rock_ceil_overhang.ready) {
+        const ov = ss.rock_ceil_overhang;
+        const oh = 165, ow = Math.round(oh * (ov.w / ov.h));
+        ctx.drawImage(ov.img, worldW - 92, ry1 - oh + 36, ow, oh);
       }
-      if (ry0 > -100 && cL.ready) {
-        const capH = 176, capW = Math.round(capH * (cL.w / cL.h));
-        drawCorner(ctx, cL, worldW - 60 - 42, ry0 - 12, capW, capH);
+      if (ry0 > -100) {
+        drawOrganicCliffLip(ctx, worldW - 56, ry0 + 6, false, 165);
       }
     }
   }
 
-  // Solid interior rock blocks (Team Cherry pure #000000 core dressed in 0-deg vertical rock walls & lush moss cushions!)
-  const ce = ss.crust_ceil;
+  // 4b. Subterranean pure-black ground cores + bedrock lips + organic 0-deg cliff walls & corners
+  for (let spIdx = 0; spIdx < spans.length; spIdx++) {
+    const span = spans[spIdx];
+    const first = span[0];
+    const last = span[span.length - 1];
+    if (last.x1 < viewLeft - 140 || first.x0 > viewRight + 140) continue;
+    const spanW = last.x1 - first.x0;
+    const spanMidX = (first.x0 + last.x1) * 0.5;
+    const openLeftSpan = first.x0 > 20;
+    const openRightSpan = last.x1 < worldW - 20;
+
+    // Pure-black subterranean core strictly tucked inside rock cliffs & moss blanket
+    ctx.fillStyle = '#000000';
+    for (let i = 0; i < span.length; i++) {
+      const seg = span[i];
+      if (seg.x1 < viewLeft - 80 || seg.x0 > viewRight + 80) continue;
+      const prevSeg = i > 0 ? span[i - 1] : null;
+      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
+      const openL = (i === 0 && openLeftSpan);
+      const openR = (i === span.length - 1 && openRightSpan);
+      const stepL = prevSeg && seg.y < prevSeg.y - 20;
+      const stepR = nextSeg && seg.y < nextSeg.y - 20;
+      const inL = (openL || stepL) ? Math.min(34, (seg.x1 - seg.x0) * 0.25) : -2;
+      const inR = (openR || stepR) ? Math.min(34, (seg.x1 - seg.x0) * 0.25) : -2;
+      const fx0 = seg.x0 + inL;
+      const fx1 = seg.x1 - inR;
+      if (fx1 > fx0) {
+        ctx.fillRect(fx0, seg.y + 48, fx1 - fx0, wH + 260 - seg.y);
+      }
+      if (stepL) ctx.fillRect(seg.x0 - 2, prevSeg.y + 48, inL + 4, wH + 260 - prevSeg.y);
+      if (stepR) ctx.fillRect(seg.x1 - inR - 2, nextSeg.y + 48, inR + 4, wH + 260 - nextSeg.y);
+    }
+
+    // Walkable bedrock lips & step-terrace transitions
+    for (let i = 0; i < span.length; i++) {
+      const seg = span[i];
+      if (seg.x1 >= viewLeft - 100 && seg.x0 <= viewRight + 100) {
+        const fx0 = (i === 0 && openLeftSpan) ? seg.x0 + 14 : seg.x0;
+        const fx1 = (i === span.length - 1 && openRightSpan) ? seg.x1 - 14 : seg.x1;
+        if (fx1 > fx0) drawBedrockRow(ctx, fx0, fx1, seg.y, 118, spIdx * 11 + i * 7);
+      }
+      const prevSeg = i > 0 ? span[i - 1] : null;
+      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
+      const segMidX = (seg.x0 + seg.x1) * 0.5;
+      if (prevSeg && seg.y < prevSeg.y - 12 && seg.x0 > viewLeft - 240 && seg.x0 < viewRight + 240) {
+        const stepDrop = prevSeg.y - seg.y;
+        if (stepDrop > 50) {
+          drawOrganicWallCol(ctx, seg.x0 + 6, seg.y + 52, prevSeg.y + 30, false, seg.x0 - 40, segMidX + 4);
+        }
+        drawOrganicCliffLip(ctx, seg.x0 + 4, seg.y, false, Math.min(180, (seg.x1 - seg.x0) * 0.72), seg.x0 - 40, segMidX + 4);
+      }
+      if (nextSeg && seg.y < nextSeg.y - 12 && seg.x1 > viewLeft - 240 && seg.x1 < viewRight + 240) {
+        const stepDrop = nextSeg.y - seg.y;
+        if (stepDrop > 50) {
+          drawOrganicWallCol(ctx, seg.x1 - 6, seg.y + 52, nextSeg.y + 30, true, segMidX - 4, seg.x1 + 40);
+        }
+        drawOrganicCliffLip(ctx, seg.x1 - 4, seg.y, true, Math.min(180, (seg.x1 - seg.x0) * 0.72), segMidX - 4, seg.x1 + 40);
+      }
+    }
+
+    // Open vertical pit/chasm cliff faces & natural 0-deg cliff lips
+    const lipW = Math.min(195, Math.max(110, Math.round(spanW * 0.58)));
+    if (openLeftSpan && first.x0 > viewLeft - 260 && first.x0 < viewRight + 260) {
+      const clipR = openRightSpan ? (spanMidX + 4) : (last.x1 + 60);
+      drawOrganicWallCol(ctx, first.x0 + 6, first.y + 56, wH + 140, false, first.x0 - 44, clipR);
+      drawOrganicCliffLip(ctx, first.x0 + 4, first.y, false, lipW, first.x0 - 44, clipR);
+    }
+    if (openRightSpan && last.x1 > viewLeft - 260 && last.x1 < viewRight + 260) {
+      const clipL = openLeftSpan ? (spanMidX - 4) : (first.x0 - 60);
+      drawOrganicWallCol(ctx, last.x1 - 6, last.y + 56, wH + 140, true, clipL, last.x1 + 44);
+      drawOrganicCliffLip(ctx, last.x1 - 4, last.y, true, lipW, clipL, last.x1 + 44);
+    }
+  }
+
+  // 4c. Solid Interior Rock Formations (ZERO 90-deg boxes, ZERO upside-down moss flips!)
   for (let sbIdx = 0; sbIdx < sbs.length; sbIdx++) {
     const sb = sbs[sbIdx];
-    if (sb.x1 < viewLeft - 140 || sb.x0 > viewRight + 140) continue;
-    if (sb.y1 < viewTop - 140 || sb.y0 > viewBottom + 140) continue;
+    if (sb.x1 < viewLeft - 180 || sb.x0 > viewRight + 180) continue;
+    if (sb.y1 < viewTop - 180 || sb.y0 > viewBottom + 180) continue;
     const bw = sb.x1 - sb.x0;
     const bh = sb.y1 - sb.y0;
-    const midX = (sb.x0 + sb.x1) * 0.5;
-    const midY = (sb.y0 + sb.y1) * 0.5;
     const openL = sb.x0 > 10;
     const openR = sb.x1 < worldW - 10;
     const openT = sb.y0 > 0;
     const openB = sb.y1 < wH;
 
-    // 1. Pure-black Team Cherry core inset strictly inside rock/moss dressing
-    const inL = openL ? Math.min(40, bw * 0.28) : -80;
-    const inR = openR ? Math.min(40, bw * 0.28) : -80;
-    const inT = openT ? Math.min(38, bh * 0.26) : -60;
-    const inB = openB ? Math.min(44, bh * 0.28) : -60;
-    const rx0 = sb.x0 + inL;
-    const ry0 = sb.y0 + inT;
-    const rw = (sb.x1 - inR) - rx0;
-    const rh = (sb.y1 - inB) - ry0;
-    if (rw > 0 && rh > 0) {
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(rx0, ry0, rw, rh);
+    // Case A: Standalone vertical climbing stone monolith (e.g. R4 central column)
+    if (sb.wallClimb && ss.rock_pillar_0deg.ready) {
+      const sp = ss.rock_pillar_0deg;
+      const drawW = bw + 44;
+      const drawH = bh + 66;
+      ctx.drawImage(sp.img, sb.x0 - 22, sb.y0 - 26, drawW, drawH);
+      continue;
     }
 
-    // 2. Top mossy crust
-    if (openT) {
-      const fH = Math.min(116, Math.max(82, bh * 0.62));
-      const tx0 = openL ? sb.x0 + Math.min(26, bw * 0.16) : sb.x0 - 20;
-      const tx1 = openR ? sb.x1 - Math.min(26, bw * 0.16) : sb.x1 + 20;
-      if (tx1 > tx0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(tx0, sb.y0 - 36, tx1 - tx0, (openB ? midY + 14 : sb.y1 + 40) - (sb.y0 - 36));
-        ctx.clip();
-        drawFloorCrustRow(ctx, tx0 - 8, tx1 + 8, sb.y0, fH, 3);
-        ctx.restore();
+    // Case B: Hanging rock lintel / roof overhang (!openT, e.g. R3 gatehouse lintel & R8 terrace roof)
+    if (!openT && openB) {
+      const midX = (sb.x0 + sb.x1) * 0.5;
+      // Narrow hanging gatehouse rock column (bw <= 210, e.g. R3 above gate)
+      if (bw <= 210 && openL && openR) {
+        ctx.fillStyle = '#000000';
+        const inX = Math.min(36, bw * 0.25);
+        if (bw - inX * 2 > 0 && sb.y1 - 58 > sb.y0 - 40) {
+          ctx.fillRect(sb.x0 + inX, sb.y0 - 40, bw - inX * 2, (sb.y1 - 58) - (sb.y0 - 40));
+        }
+        drawOrganicWallCol(ctx, sb.x0 + 8, sb.y0 - 40, sb.y1 - 36, false, sb.x0 - 40, midX + 6);
+        drawOrganicWallCol(ctx, sb.x1 - 8, sb.y0 - 40, sb.y1 - 36, true, midX - 6, sb.x1 + 40);
+        // Sculpted overhanging rock arch sealing seamlessly down onto the gate top (ZERO black flat notch!)
+        if (ss.rock_ceil_arch.ready) {
+          const sp = ss.rock_ceil_arch;
+          const dw = bw + 66;
+          const dh = Math.round(dw * (sp.h / sp.w));
+          ctx.drawImage(sp.img, midX - dw * 0.5, sb.y1 - Math.round(dh * 0.62), dw, dh);
+        }
+      } else {
+        // Wide cave roof overhang (e.g. R8 terrace roof)
+        drawOrganicCeilingSpan(ctx, sb.x0, sb.x1, sb.y0, sb.y1, openL, openR, worldW);
       }
+      continue;
     }
 
-    // 3. Bottom mossy ceiling crust (covers full underside including narrow lintels like R3 gatehouse!)
-    if (openB && ce.ready) {
-      const cH = Math.min(138, Math.max(98, bh * 0.66));
-      const cW = Math.round(cH * (ce.w / ce.h));
-      const bx0 = openL ? sb.x0 + Math.min(22, bw * 0.14) : sb.x0 - 20;
-      const bx1 = openR ? sb.x1 - Math.min(22, bw * 0.14) : sb.x1 + 20;
-      if (bx1 > bx0) {
+    // Case C: Floating cliff shelf / cave roof slab (openT && openB, e.g. R4 summit shelf & R4 secret roof)
+    const inL = openL ? Math.min(48, bw * 0.22) : -80;
+    const inR = openR ? Math.min(48, bw * 0.22) : -80;
+    const coreY0 = sb.y0 + 38;
+    const coreY1 = sb.y1 - 46;
+    if (sb.x1 - inR > sb.x0 + inL && coreY1 > coreY0) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(sb.x0 + inL, coreY0, (sb.x1 - inR) - (sb.x0 + inL), coreY1 - coreY0);
+    }
+    // Top walkable mossy bedrock + organic cliff corner lip
+    drawBedrockRow(ctx, sb.x0 + (openL ? 14 : -10), sb.x1 - (openR ? 14 : -10), sb.y0, Math.min(108, bh * 0.65), sbIdx * 7);
+    if (openL) {
+      drawOrganicWallCol(ctx, sb.x0 + 6, sb.y0 + 46, sb.y1 - 36, false, sb.x0 - 40, sb.x0 + bw * 0.55);
+      drawOrganicCliffLip(ctx, sb.x0 + 4, sb.y0, false, Math.min(165, bw * 0.5));
+    }
+    if (openR) {
+      drawOrganicWallCol(ctx, sb.x1 - 6, sb.y0 + 46, sb.y1 - 36, true, sb.x1 - bw * 0.55, sb.x1 + 40);
+      drawOrganicCliffLip(ctx, sb.x1 - 4, sb.y0, true, Math.min(165, bw * 0.5));
+    }
+    // Natural stalactite rock underside (NEVER flipped upside-down moss!)
+    if (ss.rock_ceil_arch.ready) {
+      const sp = ss.rock_ceil_arch;
+      const aH = Math.min(124, Math.max(82, bh * 0.62));
+      const aW = Math.round(aH * (sp.w / sp.h));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(sb.x0 - 18, sb.y0 + bh * 0.35, bw + 36, bh * 0.65 + 78);
+      ctx.clip();
+      let idx = 0;
+      for (let tx = sb.x0 - 20; tx < sb.x1 + 20; tx += aW - 38) {
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(bx0, openT ? midY - 18 : sb.y0 - 40, bx1 - bx0, (sb.y1 + 48) - (openT ? midY - 18 : sb.y0 - 40));
-        ctx.clip();
-        for (let tx = bx0 - 12; tx < bx1 + 16; tx += cW - 10) {
-          ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, sb.y1 - Math.round(cH * 0.80), cW + 2, cH);
+        const dy = sb.y1 - Math.round(aH * 0.64);
+        if (idx & 1) {
+          ctx.translate(tx + aW, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(sp.img, 0, 0, aW, aH);
+        } else {
+          ctx.drawImage(sp.img, tx, dy, aW, aH);
         }
         ctx.restore();
+        idx++;
       }
-    }
-
-    // 4. Side 0-deg vertical rock walls clipped strictly to left/right half
-    const wallY0 = openT ? sb.y0 + 30 : sb.y0 - 40;
-    const wallY1 = openB ? sb.y1 - 30 : sb.y1 + 40;
-    if (wallY1 > wallY0) {
-      if (openL) drawWallCrustCol(ctx, sb.x0 + 35, wallY0, wallY1, false, sb.x0 - 36, openR ? midX + 2 : sb.x1 + 36);
-      if (openR) drawWallCrustCol(ctx, sb.x1 - 35, wallY0, wallY1, true, openL ? midX - 2 : sb.x0 - 36, sb.x1 + 36);
-    }
-
-    // 5. Corner caps strictly quadrant-clipped & border-cropped
-    if (cL.ready && cR.ready) {
-      const ch = Math.min(144, Math.max(94, Math.round(Math.min(bh * (openT && openB ? 0.56 : 0.78), bw * (openL && openR ? 0.58 : 0.85)))));
-      const cwL = Math.round(ch * (cL.w / cL.h));
-      const cwR = Math.round(ch * (cR.w / cR.h));
-      const leftClipR = openR ? (midX + 2) : (sb.x1 + 40);
-      const rightClipL = openL ? (midX - 2) : (sb.x0 - 40);
-      const topClipB = openB ? (midY + 2) : (sb.y1 + 40);
-      const botClipT = openT ? (midY - 2) : (sb.y0 - 40);
-
-      if (openT && openL) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(sb.x0 - 36, sb.y0 - 36, leftClipR - (sb.x0 - 36), topClipB - (sb.y0 - 36));
-        ctx.clip();
-        drawCorner(ctx, cL, sb.x0 - 14, sb.y0 - Math.round(ch * 0.068), cwL, ch);
-        ctx.restore();
-      }
-      if (openT && openR) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(rightClipL, sb.y0 - 36, (sb.x1 + 36) - rightClipL, topClipB - (sb.y0 - 36));
-        ctx.clip();
-        drawCorner(ctx, cR, sb.x1 + 14 - cwR, sb.y0 - Math.round(ch * 0.068), cwR, ch);
-        ctx.restore();
-      }
-      if (openB && openL) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(sb.x0 - 36, botClipT, leftClipR - (sb.x0 - 36), (sb.y1 + 36) - botClipT);
-        ctx.clip();
-        ctx.translate(sb.x0 - 14, sb.y1 + 10);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cL, 0, 0, cwL, ch);
-        ctx.restore();
-      }
-      if (openB && openR) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(rightClipL, botClipT, (sb.x1 + 36) - rightClipL, (sb.y1 + 36) - botClipT);
-        ctx.clip();
-        ctx.translate(sb.x1 + 14 - cwR, sb.y1 + 10);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cR, 0, 0, cwR, ch);
-        ctx.restore();
-      }
-    }
-
-    // 6. Organic 0-deg moss pillows hugging open top/bottom edges so black interior fades organically like Silksong!
-    if (openT && bw >= 80) {
-      drawMossBand(ctx, sb.x0 + (openL ? 20 : 0), sb.x1 - (openR ? 20 : 0), sb.y0, viewLeft, viewRight, {
-        front: true, step: 92, baseH: 54, yOff: 42, alpha: 0.95, seed: (rm.id || 0) * 41 + sbIdx * 17
-      });
-    }
-    if (openB && bw >= 80) {
-      ctx.save();
-      ctx.translate(0, sb.y1 * 2);
-      ctx.scale(1, -1);
-      drawMossBand(ctx, sb.x0 + (openL ? 16 : 0), sb.x1 - (openR ? 16 : 0), sb.y1, viewLeft, viewRight, {
-        front: true, step: 96, baseH: 54, yOff: 48, alpha: 0.94, seed: (rm.id || 0) * 53 + sbIdx * 23 + 9
-      });
       ctx.restore();
     }
+    // Lush upright top moss cushions
+    drawMossBand(ctx, sb.x0 + (openL ? 22 : 0), sb.x1 - (openR ? 22 : 0), sb.y0, viewLeft, viewRight, {
+      step: 92, baseH: 52, yOff: 38, alpha: 0.96, seed: (rm.id || 0) * 41 + sbIdx * 17
+    });
   }
 
-  // Solid Overhanging Ceiling Crusts (pure #000000 core + mossy ceiling crusts & organic moss pillows!)
-  if (ce.ready) {
-    const cH = 148;
-    const cW = Math.round(cH * (ce.w / ce.h));
-    for (let cbIdx = 0; cbIdx < cbs.length; cbIdx++) {
-      const cb = cbs[cbIdx];
-      if (cb.x1 < viewLeft - 160 || cb.x0 > viewRight + 160) continue;
-      if (cb.y1 < viewTop - 220 || cb.y0 > viewBottom + 160) continue;
-      const cw = cb.x1 - cb.x0;
-      const midX = (cb.x0 + cb.x1) * 0.5;
-      const openL = cb.x0 > 10;
-      const openR = cb.x1 < worldW - 10;
-      const capH = Math.min(210, Math.max(126, Math.round(cw * (openL && openR ? 0.58 : 0.85))));
-      const capWL = cL.ready ? Math.round(capH * (cL.w / cL.h)) : 180;
-      const capWR = cR.ready ? Math.round(capH * (cR.w / cR.h)) : 180;
-
-      const spanL = openL ? cb.x0 + Math.min(40, cw * 0.22) : cb.x0 - 12;
-      const spanR = openR ? cb.x1 - Math.min(40, cw * 0.22) : cb.x1 + 12;
-      if (spanR > spanL) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(spanL, cb.y0 - 60, spanR - spanL, (cb.y1 - cb.y0) + 150);
-        ctx.clip();
-        for (let tx = spanL - 8; tx < spanR + 12; tx += cW - 6) {
-          ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, cb.y1 - Math.round(cH * 0.76), cW + 2, cH);
-        }
-        ctx.restore();
-      }
-
-      // Vertical rock side faces above ceiling corners if block is tall
-      if (openL && (cb.y1 - cb.y0) > capH * 0.72) {
-        drawWallCrustCol(ctx, cb.x0 + 28, cb.y0 - 40, cb.y1 - capH * 0.45, false, cb.x0 - 36, openR ? midX + 2 : cb.x1 + 20);
-      }
-      if (openR && (cb.y1 - cb.y0) > capH * 0.72) {
-        drawWallCrustCol(ctx, cb.x1 - 28, cb.y0 - 40, cb.y1 - capH * 0.45, true, openL ? midX - 2 : cb.x0 - 20, cb.x1 + 36);
-      }
-
-      if (openL && cL.ready) {
-        const clipR = openR ? (midX + 2) : (cb.x1 + 20);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(cb.x0 - 44, cb.y0 - 60, clipR - (cb.x0 - 44), (cb.y1 - cb.y0) + 150);
-        ctx.clip();
-        ctx.translate(cb.x0 - 18, cb.y1 + 12);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cL, 0, 0, capWL, capH);
-        ctx.restore();
-      }
-      if (openR && cR.ready) {
-        const clipL = openL ? (midX - 2) : (cb.x0 - 20);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(clipL, cb.y0 - 60, (cb.x1 + 44) - clipL, (cb.y1 - cb.y0) + 150);
-        ctx.clip();
-        ctx.translate(cb.x1 + 18 - capWR, cb.y1 + 12);
-        ctx.scale(1, -1);
-        drawCorner(ctx, cR, 0, 0, capWR, capH);
-        ctx.restore();
-      }
-
-      // Organic hanging moss clusters wrapping ceiling lip so black interior never looks boxy
-      if (cw >= 140) {
-        ctx.save();
-        ctx.translate(0, cb.y1 * 2);
-        ctx.scale(1, -1);
-        drawMossBand(ctx, cb.x0 + (openL ? 32 : 0), cb.x1 - (openR ? 32 : 0), cb.y1, viewLeft, viewRight, {
-          front: true, step: 118, baseH: 54, yOff: 32, alpha: 0.90, seed: (rm.id || 0) * 67 + cbIdx * 29
-        });
-        ctx.restore();
-      }
-    }
-  }
-
-  // Slender hand-painted hanging moss vines & drooping cave roots
+  // Slender hand-painted hanging moss vines tucked BEHIND ceiling stalactites (flat top hidden inside cave rock!)
   const ceilVines = rm.ceilVines || [];
   for (let vi = 0; vi < ceilVines.length; vi++) {
     const cv = ceilVines[vi];
     if (cv.x < viewLeft - 140 || cv.x > viewRight + 140) continue;
-    if (cv.y > viewBottom + 40 || cv.y + cv.h < viewTop - 40) continue;
+    if (cv.y > viewBottom + 60 || cv.y + cv.h < viewTop - 60) continue;
     const vKey = cv.key || ((vi % 2 === 0) ? 'sp_long_vine_1' : 'sp_long_vine_2');
     const sway = Math.sin(elapsed * 1.15 + cv.x * 0.015) * 3.0;
-    const vh = Math.round(cv.h * (vKey === 'sp_long_vine_1' ? 1.28 : 1.08));
-    drawTC(ctx, vKey, cv.x + sway, cv.y - 8, vh, cv.flip, 0.96);
+    const vh = Math.round(cv.h * (vKey === 'sp_long_vine_1' ? 1.32 : 1.14));
+    drawTC(ctx, vKey, cv.x + sway, cv.y - 42, vh, cv.flip, 0.94);
   }
 
-  // ---- L3d: MISTY WATERFALLS & CONCAVE BASIN WATER (rendered BEHIND 0-deg bridge!) ----
+  // 4d. Overhanging Cave Ceilings (organic stalactite arches + curved rock overhangs, ZERO 90-deg boxes!)
+  for (const cb of cbs) {
+    if (cb.x1 < viewLeft - 220 || cb.x0 > viewRight + 220) continue;
+    if (cb.y1 < viewTop - 240 || cb.y0 > viewBottom + 180) continue;
+    const openL = cb.x0 > 10;
+    const openR = cb.x1 < worldW - 10;
+    drawOrganicCeilingSpan(ctx, cb.x0, cb.x1, cb.y0, cb.y1, openL, openR, worldW);
+  }
+
+  // ---- L3d: MISTY WATERFALLS & RECESSED WATER BASINS (ZERO bubble-dome glow!) ----
   const wfSp = ss.sp_waterfall_stream;
   for (const wf of (rm.waterfalls || [])) {
     if (wf.x < viewLeft - 260 || wf.x > viewRight + 260) continue;
@@ -1077,84 +959,87 @@ export function renderSilksongWorld(
     ctx.save();
     ctx.translate(wf.x, wf.y + flowY);
     if (wf.flip < 0) ctx.scale(-1, 1);
-    ctx.globalAlpha = (wf.alpha || 0.78) * shimmer;
+    ctx.globalAlpha = (wf.alpha || 0.76) * shimmer;
     ctx.drawImage(wfSp.img, -drawW * 0.5, 0, drawW, drawH);
-    // Soft luminous mist plume at crest & base
     ctx.globalCompositeOperation = 'screen';
-    const mg = ctx.createRadialGradient(0, 18, 4, 0, 18, drawW * 0.55);
-    mg.addColorStop(0.0, 'rgba(174, 234, 224, 0.30)');
+    const mg = ctx.createRadialGradient(0, 18, 4, 0, 18, drawW * 0.52);
+    mg.addColorStop(0.0, 'rgba(174, 234, 224, 0.28)');
     mg.addColorStop(1.0, 'rgba(60, 140, 138, 0)');
     ctx.fillStyle = mg;
     ctx.beginPath();
-    ctx.ellipse(0, 18, drawW * 0.55, 30, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 18, drawW * 0.52, 28, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  for (const wp of (gameState.waterPools || [])) {
+  for (const wp of wPools) {
     if (wp.x1 < viewLeft - 60 || wp.x0 > viewRight + 60) continue;
     const pw = Math.max(40, wp.x1 - wp.x0);
-    const wg = ctx.createLinearGradient(0, wp.surfaceY, 0, wp.y + 26);
+    const fadeL = Math.min(54, pw * 0.22);
+    const fadeR = Math.min(54, pw * 0.22);
+    const wg = ctx.createLinearGradient(0, wp.surfaceY, 0, wp.y + 34);
     if (wp.glow) {
-      wg.addColorStop(0.0, 'rgba(116, 236, 206, 0.38)');
-      wg.addColorStop(0.38, 'rgba(34, 118, 110, 0.52)');
-      wg.addColorStop(1.0, 'rgba(4, 18, 20, 0.90)');
+      wg.addColorStop(0.0, 'rgba(102, 224, 198, 0.36)');
+      wg.addColorStop(0.35, 'rgba(22, 92, 90, 0.62)');
+      wg.addColorStop(1.0, 'rgba(2, 12, 14, 0.96)');
     } else {
-      wg.addColorStop(0.0, 'rgba(104, 174, 168, 0.30)');
-      wg.addColorStop(0.45, 'rgba(24, 68, 74, 0.48)');
-      wg.addColorStop(1.0, 'rgba(4, 14, 18, 0.88)');
+      wg.addColorStop(0.0, 'rgba(92, 162, 158, 0.28)');
+      wg.addColorStop(0.45, 'rgba(18, 56, 62, 0.56)');
+      wg.addColorStop(1.0, 'rgba(2, 10, 14, 0.94)');
     }
     ctx.save();
-    const fadeL = Math.min(48, pw * 0.22);
-    const fadeR = Math.min(48, pw * 0.22);
     ctx.fillStyle = wg;
     ctx.beginPath();
-    ctx.moveTo(wp.x0, wp.y + 26);
-    ctx.quadraticCurveTo(wp.x0 + fadeL * 0.35, wp.surfaceY + 2, wp.x0 + fadeL, wp.surfaceY);
+    ctx.moveTo(wp.x0, wp.y + 34);
+    ctx.quadraticCurveTo(wp.x0 + fadeL * 0.4, wp.surfaceY + 2, wp.x0 + fadeL, wp.surfaceY);
     ctx.lineTo(wp.x1 - fadeR, wp.surfaceY);
-    ctx.quadraticCurveTo(wp.x1 - fadeR * 0.35, wp.surfaceY + 2, wp.x1, wp.y + 26);
+    ctx.quadraticCurveTo(wp.x1 - fadeR * 0.4, wp.surfaceY + 2, wp.x1, wp.y + 34);
     ctx.closePath();
     ctx.fill();
 
+    // Soft horizontal bioluminescent surface shimmer (strictly flat mist band — ZERO sharp dome!)
+    if (wp.glow) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const mistG = ctx.createLinearGradient(0, wp.surfaceY - 38, 0, wp.surfaceY + 14);
+      mistG.addColorStop(0.0, 'rgba(110, 240, 206, 0.0)');
+      mistG.addColorStop(0.72, 'rgba(110, 240, 206, 0.14)');
+      mistG.addColorStop(1.0, 'rgba(40, 150, 136, 0.0)');
+      ctx.fillStyle = mistG;
+      ctx.fillRect(wp.x0 + fadeL * 0.5, wp.surfaceY - 38, pw - (fadeL + fadeR) * 0.5, 52);
+      ctx.restore();
+    }
+
+    // Crisp animated water ripple line
     const lg = ctx.createLinearGradient(wp.x0, 0, wp.x1, 0);
-    const cStr = wp.glow ? '188, 255, 232' : '188, 228, 222';
-    const cAlpha = wp.glow ? 0.72 : 0.46;
-    const fL = Math.min(0.24, 44 / pw);
-    const fR = Math.min(0.24, 44 / pw);
+    const cStr = wp.glow ? '186, 252, 232' : '184, 224, 218';
+    const cAlpha = wp.glow ? 0.68 : 0.44;
+    const fL = Math.min(0.24, 48 / pw);
+    const fR = Math.min(0.24, 48 / pw);
     lg.addColorStop(0.0, `rgba(${cStr}, 0)`);
     lg.addColorStop(fL, `rgba(${cStr}, ${cAlpha})`);
     lg.addColorStop(1.0 - fR, `rgba(${cStr}, ${cAlpha})`);
     lg.addColorStop(1.0, `rgba(${cStr}, 0)`);
     ctx.strokeStyle = lg;
-    ctx.lineWidth = wp.glow ? 2.4 : 1.8;
+    ctx.lineWidth = wp.glow ? 2.2 : 1.6;
     ctx.beginPath();
     for (let wx = wp.x0; wx <= wp.x1; wx += 16) {
-      const wave = Math.sin(elapsed * 2.6 + wx * 0.045) * 1.8 + Math.cos(elapsed * 1.8 - wx * 0.03) * 1.0;
+      const wave = Math.sin(elapsed * 2.5 + wx * 0.045) * 1.6 + Math.cos(elapsed * 1.7 - wx * 0.03) * 0.9;
       if (wx === wp.x0) ctx.moveTo(wx, wp.surfaceY + wave);
       else ctx.lineTo(wx, wp.surfaceY + wave);
     }
     ctx.stroke();
-    if (wp.glow) {
-      ctx.globalCompositeOperation = 'screen';
-      const gg = ctx.createRadialGradient((wp.x0 + wp.x1) * 0.5, wp.surfaceY + 6, 30, (wp.x0 + wp.x1) * 0.5, wp.surfaceY + 6, pw * 0.56);
-      gg.addColorStop(0.0, 'rgba(112, 242, 206, 0.24)');
-      gg.addColorStop(1.0, 'rgba(20, 88, 82, 0)');
-      ctx.fillStyle = gg;
-      ctx.beginPath();
-      ctx.ellipse((wp.x0 + wp.x1) * 0.5, wp.surfaceY + 4, pw * 0.56, 96, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 
-  // ---- L3e: STRICT 0-DEGREE SIDE-VIEW FLOATING LEDGES, BAMBOO HATCHES & 0-DEG ARCH BRIDGE ----
+  // ---- L3e: STRICT 0-DEG PLATFORMS, COMPLETE FLOATING ROOT ISLANDS & 0-DEG ARCH BRIDGE ----
   for (const p of platforms) {
-    if (p.x + p.w < viewLeft - 140 || p.x > viewRight + 140) continue;
+    if (p.x + p.w < viewLeft - 160 || p.x > viewRight + 160) continue;
     if (p.y < viewTop - 320 || p.y > viewBottom + 180) continue;
     if (p.bridge && ss.bridge_0deg.ready) {
       const sp = ss.bridge_0deg;
       const drawW = p.drawW || (p.w + 22);
-      const drawH = p.drawH || 232;
+      const drawH = p.drawH || 236;
       const drawX = p.drawX !== undefined ? p.drawX : (p.x - 11);
       const drawY = p.drawY !== undefined ? p.drawY : (p.y - 10);
       ctx.drawImage(sp.img, drawX, drawY, drawW, drawH);
@@ -1164,18 +1049,51 @@ export function renderSilksongWorld(
       const sp = ss.sp_bamboo_hatch;
       const drawW = p.w + 26;
       const drawH = Math.round(drawW * (sp.h / sp.w));
-      const drawX = p.x - 13;
-      const drawY = p.y - Math.round(drawH * 0.22);
-      ctx.drawImage(sp.img, drawX, drawY, drawW, drawH);
+      ctx.drawImage(sp.img, p.x - 13, p.y - Math.round(drawH * 0.22), drawW, drawH);
       continue;
     }
-    const isRoot = !!p.root;
-    const useLg = !isRoot && (p.size === 'lg' || p.w >= 190);
-    const sp = isRoot ? ss.ledge_0deg_root : (useLg ? ss.ledge_0deg_lg : ss.ledge_0deg_sm);
+    // Wall-mounted root cantilever ONLY when explicitly attached to a cliff/wall!
+    if (p.wallMount && ss.ledge_0deg_root.ready) {
+      const sp = ss.ledge_0deg_root;
+      const drawW = p.w + 28;
+      const drawH = Math.round(drawW * (sp.h / sp.w));
+      const drawX = p.wallMount === 'left' ? (p.x - 18) : (p.x - 10);
+      const drawY = p.y - Math.round(drawH * 0.08);
+      if (p.wallMount === 'left') {
+        ctx.save();
+        ctx.translate(drawX + drawW, drawY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sp.img, 0, 0, drawW, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(sp.img, drawX, drawY, drawW, drawH);
+      }
+      continue;
+    }
+    // Standalone floating root island (COMPLETE closed left+right roots — ZERO chopped trunks!)
+    if (p.root && ss.ledge_root_island.ready) {
+      const sp = ss.ledge_root_island;
+      const drawW = p.w + 34;
+      const drawH = Math.round(drawW * (sp.h / sp.w));
+      const drawX = p.x - 17;
+      const drawY = p.y - Math.round(drawH * 0.16);
+      if (p.flipX) {
+        ctx.save();
+        ctx.translate(drawX + drawW, drawY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sp.img, 0, 0, drawW, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(sp.img, drawX, drawY, drawW, drawH);
+      }
+      continue;
+    }
+    const useLg = (p.size === 'lg' || p.w >= 190);
+    const sp = useLg ? ss.ledge_0deg_lg : ss.ledge_0deg_sm;
     if (!sp || !sp.ready) continue;
-    const drawW = p.w + (isRoot ? 32 : (useLg ? 36 : 26));
+    const drawW = p.w + (useLg ? 36 : 26);
     const drawH = Math.round(drawW * (sp.h / sp.w));
-    const topFrac = isRoot ? 0.08 : (useLg ? 0.25 : 0.24);
+    const topFrac = useLg ? 0.25 : 0.24;
     const drawX = p.x - (drawW - p.w) * 0.5;
     const drawY = p.y - Math.round(drawH * topFrac);
     if (p.flipX) {
@@ -1231,7 +1149,6 @@ export function renderSilksongWorld(
     const th = (gt.h || 215) + 26;
     const tw = th * (sp.w / sp.h);
     const openFrac = gt.openFrac || 0;
-    // Sink smoothly downward into stone floor when unlocked!
     const sinkY = openFrac * (th * 0.80);
     if (openFrac < 0.99) {
       ctx.save();
@@ -1254,7 +1171,6 @@ export function renderSilksongWorld(
       const drawH = Math.round(drawW * (sp.h / sp.w));
       const drawX = br.x0 - 12 + shakeX;
       const drawY = br.y - Math.round(drawH * 0.048);
-      // Pulsing pale-jade crack glow telegraphing Dive-Slash breakability!
       const pulse = 0.65 + Math.sin(elapsed * 3.2) * 0.35;
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -1327,7 +1243,7 @@ export function renderSilksongWorld(
 }
 
 // =========================================================
-// LAYER 5 & 6: CONTINUOUS 0-DEG FRONT MOSS BLANKET & SMOOTH SHADOW FALLOFF
+// LAYER 5c & 6: FRONT MOSS BLANKET & PER-SEGMENT SHADOW FALLOFF
 // =========================================================
 const GROUNDED_LANDMARKS = new Set([
   'sp_sanctum_pillar', 'lm_lantern', 'lm_shrine', 'sp_fox_bench',
@@ -1337,7 +1253,7 @@ const GROUNDED_LANDMARKS = new Set([
 export function renderSilksongFootOverlap(
   ctx, rm, viewLeft, viewRight, viewTop, viewBottom, worldH, elapsed
 ) {
-  // L5a: Grounding moss & pebble tufts hugging the front base of architectural landmarks
+  // L5a: Grounding moss tufts hugging bases of architectural landmarks
   const landmarks = rm.landmarks || [];
   for (let i = 0; i < landmarks.length; i++) {
     const lm = landmarks[i];
@@ -1349,10 +1265,9 @@ export function renderSilksongFootOverlap(
     drawBC(ctx, mKey, lm.x, lm.y + 18, mh, lm.flip || 1, 0.96);
   }
 
-  // L5b: Clean foot ferns only (old black-backed foot_moss_1/2 retired to eliminate black cliff L-bites!)
-  const footDressing = rm.footDressing || [];
-  for (const d of footDressing) {
-    if (d.key === 'foot_moss_1' || d.key === 'foot_moss_2') continue;
+  // L5b: Delicate foot ferns
+  for (const d of (rm.footDressing || [])) {
+    if (d.key !== 'foot_fern') continue;
     if (d.x < viewLeft - 180 || d.x > viewRight + 180) continue;
     if (d.y - d.h > viewBottom + 60 || d.y < viewTop - 60) continue;
     drawBC(ctx, d.key, d.x, d.y, d.h, d.flip, 0.96);
@@ -1361,22 +1276,11 @@ export function renderSilksongFootOverlap(
   const segs = rm.groundSegments || [];
   if (segs.length === 0) return;
   const worldW = rm.worldW || 2400;
-  const sortedSegs = [...segs].sort((a, b) => a.x0 - b.x0);
-  const spans = [[sortedSegs[0]]];
-  for (let i = 1; i < sortedSegs.length; i++) {
-    const cur = sortedSegs[i];
-    const lastSpan = spans[spans.length - 1];
-    const prev = lastSpan[lastSpan.length - 1];
-    if (cur.x0 <= prev.x1 + 4 && Math.abs(cur.y - prev.y) <= 90) {
-      lastSpan.push(cur);
-    } else {
-      spans.push([cur]);
-    }
-  }
+  const spans = groupContiguousSpans(segs);
   const bottomY = Math.max(worldH || WORLD_H, viewBottom) + 180;
   const wPools = rm.waterPools || [];
 
-  // L5c: CONTINUOUS LUSH FRONT MOSS BLANKET (wraps front floor lip seamlessly like Silksong Moss Grotto!)
+  // L5c: Continuous double-row lush 0-deg front moss blanket
   for (let spIdx = 0; spIdx < spans.length; spIdx++) {
     const span = spans[spIdx];
     const first = span[0];
@@ -1392,139 +1296,93 @@ export function renderSilksongFootOverlap(
       if (underWater) continue;
       const prevSeg = i > 0 ? span[i - 1] : null;
       const nextSeg = i < span.length - 1 ? span[i + 1] : null;
-      const dropL = (i === 0 && openLeftSpan) || (prevSeg && seg.y < prevSeg.y - 24);
-      const dropR = (i === span.length - 1 && openRightSpan) || (nextSeg && seg.y < nextSeg.y - 24);
-      const mx0 = dropL ? seg.x0 + 38 : seg.x0 - 6;
-      const mx1 = dropR ? seg.x1 - 38 : seg.x1 + 6;
+      const dropL = (i === 0 && openLeftSpan) || (prevSeg && seg.y < prevSeg.y - 20);
+      const dropR = (i === span.length - 1 && openRightSpan) || (nextSeg && seg.y < nextSeg.y - 20);
+      const mx0 = dropL ? seg.x0 + 26 : seg.x0 - 6;
+      const mx1 = dropR ? seg.x1 - 26 : seg.x1 + 6;
       if (mx1 - mx0 < 36) continue;
-      // Row 1: Front moss cushions hugging the walking lip (40-54px deep)
       drawMossBand(ctx, mx0, mx1, seg.y, viewLeft, viewRight, {
-        front: true, step: 92, baseH: 58, yOff: 46, alpha: 0.96, seed: (rm.id || 0) * 131 + spIdx * 37 + i * 13
+        step: 92, baseH: 56, yOff: 44, alpha: 0.96, seed: (rm.id || 0) * 131 + spIdx * 37 + i * 13
       });
-      // Row 2: Wider lower moss blanket cushioning the drop into deep shadow
       drawMossBand(ctx, mx0 + (dropL ? 10 : 0), mx1 - (dropR ? 10 : 0), seg.y, viewLeft, viewRight, {
-        front: true, step: 112, baseH: 72, yOff: 74, alpha: 0.92, seed: (rm.id || 0) * 173 + spIdx * 43 + i * 19 + 5
+        step: 112, baseH: 70, yOff: 72, alpha: 0.92, seed: (rm.id || 0) * 173 + spIdx * 43 + i * 19 + 5
       });
     }
   }
 
-  // L6: ORGANIC SOFT SHADOW FALLOFF INTO PURE #000000 (no flat hard edges, no tiled rock wallpaper!)
+  // L6: Local per-segment soft shadow falloff into pure #000000 (NEVER shifts when stepping across elevations!)
   for (const span of spans) {
     const first = span[0];
     const last = span[span.length - 1];
     if (last.x1 < viewLeft - 80 || first.x0 > viewRight + 80) continue;
+    const openLeftSpan = first.x0 > 20;
+    const openRightSpan = last.x1 < worldW - 20;
 
-    // Inset away from open chasms, pits & downward step cliffs so shadow falloff NEVER bites into cliff rock faces!
-    const hasDropLeft = first.x0 > 20 && !sortedSegs.some(s => Math.abs(s.x1 - first.x0) <= 6 && s.y <= first.y + 12);
-    const hasDropRight = last.x1 < worldW - 20 && !sortedSegs.some(s => Math.abs(s.x0 - last.x1) <= 6 && s.y <= last.y + 12);
-    const spanLeft = hasDropLeft ? (first.x0 + 56) : (first.x0 - 2);
-    const spanRight = hasDropRight ? (last.x1 - 56) : (last.x1 + 2);
-    if (spanRight - spanLeft < 18) continue;
+    for (let i = 0; i < span.length; i++) {
+      const seg = span[i];
+      if (seg.x1 < viewLeft - 80 || seg.x0 > viewRight + 80) continue;
+      const prevSeg = i > 0 ? span[i - 1] : null;
+      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
+      const dropL = (i === 0 && openLeftSpan) || (prevSeg && seg.y < prevSeg.y - 20);
+      const dropR = (i === span.length - 1 && openRightSpan) || (nextSeg && seg.y < nextSeg.y - 20);
+      const sx0 = Math.max(dropL ? seg.x0 + 54 : seg.x0 - 2, viewLeft - 60);
+      const sx1 = Math.min(dropR ? seg.x1 - 54 : seg.x1 + 2, viewRight + 60);
+      if (sx1 - sx0 < 16) continue;
 
-    const xStart = Math.max(spanLeft, Math.floor((viewLeft - 60) / 28) * 28);
-    const xEnd = Math.min(spanRight, Math.ceil((viewRight + 60) / 28) * 28);
-    if (xEnd <= xStart) continue;
+      const topBase = seg.y + 42;
+      const sh = ctx.createLinearGradient(0, topBase, 0, topBase + 84);
+      sh.addColorStop(0.0, 'rgba(0, 0, 0, 0.0)');
+      sh.addColorStop(0.36, 'rgba(0, 0, 0, 0.56)');
+      sh.addColorStop(0.74, 'rgba(0, 0, 0, 0.92)');
+      sh.addColorStop(1.0, 'rgba(0, 0, 0, 1.0)');
 
-    const smoothY = (x) => {
-      let y = (x < first.x0 ? first.y : last.y) + 38;
-      for (let i = 0; i < span.length; i++) {
-        const s = span[i];
-        if (x >= s.x0 && x <= s.x1) {
-          y = s.y + 38;
-          if (i > 0 && x - s.x0 < 56) {
-            const t = (x - s.x0) / 56;
-            const sm = t * t * (3 - 2 * t);
-            const mid = (span[i - 1].y + s.y) * 0.5 + 38;
-            y = mid + (y - mid) * sm;
-          }
-          if (i < span.length - 1 && s.x1 - x < 56) {
-            const t = (s.x1 - x) / 56;
-            const sm = t * t * (3 - 2 * t);
-            const mid = (span[i + 1].y + s.y) * 0.5 + 38;
-            y = mid + (y - mid) * sm;
-          }
-          break;
-        }
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx0, bottomY);
+      const stepX = 28;
+      for (let x = sx0; x <= sx1; x += stepX) {
+        const wave = Math.sin(x * 0.025) * 8 + Math.cos(x * 0.06) * 4;
+        ctx.lineTo(x, topBase + wave);
       }
-      if (hasDropLeft && x - spanLeft < 36) {
-        const t = Math.max(0, (x - spanLeft) / 36);
-        const sm = t * t * (3 - 2 * t);
-        y += (1 - sm) * 68;
-      }
-      if (hasDropRight && spanRight - x < 36) {
-        const t = Math.max(0, (spanRight - x) / 36);
-        const sm = t * t * (3 - 2 * t);
-        y += (1 - sm) * 68;
-      }
-      return y;
-    };
-
-    const sampleY = (x) => smoothY(x) + Math.sin(x * 0.025) * 9 + Math.cos(x * 0.062) * 5;
-    const gridStart = Math.ceil(xStart / 28) * 28;
-    let minTopY = bottomY;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(xStart, bottomY);
-    const y0s = sampleY(xStart);
-    if (y0s < minTopY) minTopY = y0s;
-    ctx.lineTo(xStart, y0s);
-    for (let x = gridStart; x < xEnd; x += 28) {
-      const ys = sampleY(x);
-      if (ys < minTopY) minTopY = ys;
-      ctx.lineTo(x, ys);
+      ctx.lineTo(sx1, topBase + Math.sin(sx1 * 0.025) * 8);
+      ctx.lineTo(sx1, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = sh;
+      ctx.fill();
+      ctx.restore();
     }
-    const yes = sampleY(xEnd);
-    if (yes < minTopY) minTopY = yes;
-    ctx.lineTo(xEnd, yes);
-    ctx.lineTo(xEnd, bottomY);
-    ctx.closePath();
-    ctx.clip();
-
-    // Soft vertical gradient dissolving the lower half of the moss blanket naturally into pure #000000!
-    const sh = ctx.createLinearGradient(0, minTopY, 0, minTopY + 95);
-    sh.addColorStop(0.0, 'rgba(0, 0, 0, 0.0)');
-    sh.addColorStop(0.32, 'rgba(0, 0, 0, 0.58)');
-    sh.addColorStop(0.68, 'rgba(0, 0, 0, 0.92)');
-    sh.addColorStop(1.0, 'rgba(0, 0, 0, 1.0)');
-    ctx.fillStyle = sh;
-    ctx.fillRect(xStart - 4, minTopY - 4, (xEnd - xStart) + 8, bottomY - minTopY + 16);
-    ctx.restore();
   }
 }
 
 // =========================================================
-// LAYER 7: SILKSONG 2D SECRET CAVE MASKS & BLURRED PURE-BLACK FOREGROUND
+// LAYER 7: 2D SECRET CAVE MASKS & SCREEN-RIM BLURRED FOREGROUND
 // =========================================================
 export function renderSilksongForeground(
   ctx, rm, gameState, camX, camY, viewLeft, viewRight, viewTop, viewBottom, elapsed
 ) {
-  // True 2D Silksong Secret Cave Masks (organic black cave interior + 0-deg rock/moss rim + black tangled vines!)
-  // Zero 3/4 rectangular stone stickers — blends 100% into real cave geometry until hero slips inside!
+  const wW = rm.worldW || 2400;
+
+  // 1. True 2D Silksong Secret Cave Masks (built with organic rock_wall_0deg + curved rock_ceil_overhang!)
   if (gameState.secretZones) {
-    const wW = rm.worldW || 2400;
-    for (let si = 0; si < gameState.secretZones.length; si++) {
-      const sz = gameState.secretZones[si];
-      if (sz.x1 < viewLeft - 180 || sz.x0 > viewRight + 180) continue;
-      if (sz.y1 < viewTop - 180 || sz.y0 > viewBottom + 180) continue;
+    for (const sz of gameState.secretZones) {
+      if (sz.x1 < viewLeft - 200 || sz.x0 > viewRight + 200) continue;
+      if (sz.y1 < viewTop - 200 || sz.y0 > viewBottom + 200) continue;
       const a = sz.alpha ?? 0.98;
       if (a <= 0.03) continue;
 
       const h = sz.y1 - sz.y0;
-      const openRight = !(sz.flip && sz.flip < 0); // R1 opens on right (x1), R4 opens on left (x0)
+      const openRight = !(sz.flip && sz.flip < 0);
       const edgeX = openRight ? sz.x1 : sz.x0;
-
-      // Extend mask deeply into outer room wall, cave ceiling, and floor bedrock so ZERO straight box edges ever show!
-      const maskX0 = openRight ? Math.min(-120, sz.x0 - 80) : (sz.x0 - 14);
-      const maskX1 = openRight ? (sz.x1 + 14) : Math.max(wW + 120, sz.x1 + 80);
-      const maskY0 = sz.y0 - 48;
-      const maskY1 = sz.y1 + 96;
+      const maskX0 = openRight ? Math.min(-140, sz.x0 - 80) : (sz.x0 - 12);
+      const maskX1 = openRight ? (sz.x1 + 12) : Math.max(wW + 140, sz.x1 + 80);
+      const maskY0 = sz.y0 - 52;
+      const maskY1 = sz.y1 + 110;
 
       ctx.save();
       ctx.globalAlpha = a;
 
-      // 1. Feathered pure-black cave mask hiding interior cavity smoothly into ceiling, floor & outer wall
-      const featherW = 46;
+      // Feathered pure-black cave mask melting into outer room wall, ceiling, and bedrock
+      const featherW = 48;
       const maskG = openRight
         ? ctx.createLinearGradient(edgeX - featherW, 0, edgeX + 12, 0)
         : ctx.createLinearGradient(edgeX + featherW, 0, edgeX - 12, 0);
@@ -1534,70 +1392,71 @@ export function renderSilksongForeground(
       ctx.fillStyle = maskG;
       ctx.fillRect(maskX0, maskY0, maskX1 - maskX0, maskY1 - maskY0);
 
-      // Soft vertical feather at very top rim if ceiling is open above sz.y0
-      const topG = ctx.createLinearGradient(0, maskY0, 0, maskY0 + 36);
-      topG.addColorStop(0.0, 'rgba(0, 0, 0, 0.95)');
-      topG.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-      ctx.fillStyle = topG;
-      ctx.fillRect(maskX0, maskY0, maskX1 - maskX0, 36);
+      // Organic 0-deg vertical rock wall sealing the secret cave mouth
+      const rockClipL = openRight ? (edgeX - 96) : (edgeX - 24);
+      const rockClipR = openRight ? (edgeX + 24) : (edgeX + 96);
+      drawOrganicWallCol(ctx, edgeX + (openRight ? -8 : 8), sz.y0 - 24, sz.y1 + 26, openRight, rockClipL, rockClipR);
 
-      // 2. True 0-deg vertical rock wall crust seamlessly matching the real cave wall at the opening
-      const rockClipL = openRight ? (edgeX - 78) : (edgeX - 24);
-      const rockClipR = openRight ? (edgeX + 24) : (edgeX + 78);
-      drawWallCrustCol(ctx, edgeX + (openRight ? -18 : 18), sz.y0 - 36, sz.y1 + 26, openRight, rockClipL, rockClipR);
-
-      // 3. Top organic mossy ceiling lip & hanging ivy vines (clipped so flat vine top NEVER protrudes into open air!)
-      const ce = ss.crust_ceil;
-      if (ce && ce.ready) {
-        const cH = 96;
-        const cW = Math.round(cH * (ce.w / ce.h));
+      // Organic curved cave ceiling overhang lip + hanging vines
+      if (ss.rock_ceil_overhang.ready) {
+        const ov = ss.rock_ceil_overhang;
+        const oh = 135, ow = Math.round(oh * (ov.w / ov.h));
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(openRight ? maskX0 : (edgeX - 28), maskY0 - 20, openRight ? (edgeX + 28 - maskX0) : (maskX1 - (edgeX - 28)), 140);
-        ctx.clip();
-        const tx0 = openRight ? (sz.x0 - 24) : (edgeX - 18);
-        const tx1 = openRight ? (edgeX + 18) : (sz.x1 + 24);
-        for (let tx = tx0; tx < tx1; tx += cW - 10) {
-          ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, sz.y0 - Math.round(cH * 0.72), cW + 2, cH);
+        if (openRight) {
+          ctx.translate(edgeX + 22, sz.y0 - Math.round(oh * 0.56));
+          ctx.scale(-1, 1);
+          ctx.drawImage(ov.img, 0, 0, ow, oh);
+        } else {
+          ctx.drawImage(ov.img, edgeX - 22, sz.y0 - Math.round(oh * 0.56), ow, oh);
         }
         ctx.restore();
       }
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(openRight ? (edgeX - 96) : (edgeX - 42), sz.y0 - 18, 138, h + 40);
-      ctx.clip();
-      drawTC(ctx, 'sp_long_vine_1', edgeX + (openRight ? -2 : 2), sz.y0 - 22, Math.min(185, h * 0.78), openRight ? 1 : -1, 0.96);
-      drawTC(ctx, 'sp_long_vine_1', edgeX + (openRight ? -26 : 26), sz.y0 - 16, Math.min(155, h * 0.65), openRight ? -1 : 1, 0.88);
-      ctx.restore();
+      drawTC(ctx, 'sp_long_vine_1', edgeX + (openRight ? -4 : 4), sz.y0 - 16, Math.min(180, h * 0.76), openRight ? 1 : -1, 0.96);
 
-      // 4. Lush bottom moss mounds seating the secret wall seamlessly into the walkable floor moss blanket
-      drawBC(ctx, 'moss_mound_2', edgeX + (openRight ? -16 : 16), sz.y1 + 24, 72, openRight ? 1 : -1, 0.98);
-      drawBC(ctx, 'moss_mound_3', edgeX + (openRight ? -56 : 56), sz.y1 + 28, 76, openRight ? -1 : 1, 0.96);
-      drawBC(ctx, 'fg_moss_frame', edgeX + (openRight ? -48 : 48), sz.y1 + 52, 86, openRight ? 1 : -1, 0.96, 1.0);
+      // Bottom moss cushions seating secret cave wall cleanly into walkable moss carpet
+      drawBC(ctx, 'moss_mound_2', edgeX + (openRight ? -18 : 18), sz.y1 + 24, 72, openRight ? 1 : -1, 0.98);
+      drawBC(ctx, 'moss_mound_3', edgeX + (openRight ? -62 : 62), sz.y1 + 28, 76, openRight ? -1 : 1, 0.96);
       ctx.restore();
     }
   }
 
-  // Camera-close 1.18x parallax PURE-BLACK foreground silhouettes with subtle Depth-of-Field blur (Silksong L7!)
-  const shift = (camX - (rm.worldW || 2400) * 0.35) * -0.16;
+  // 2. Ceiling-Bound L7 Top Silhouettes (ONLY renders where a real ceilingBlock exists overhead — NEVER in open sky!)
+  const cbs = gameState.ceilingBlocks || rm.ceilingBlocks || [];
+  const shift = (camX - wW * 0.35) * -0.14;
   for (const tp of (rm.fgTop || [])) {
+    if (!ss[tp.key] || !ss[tp.key].ready) continue;
     const wx = tp.x + shift;
     if (wx < viewLeft - 420 || wx > viewRight + 420) continue;
-    if (tp.y > viewBottom + 60 || tp.y + tp.h < viewTop - 80) continue;
-    const sway = Math.sin(elapsed * 0.85 + tp.x * 0.01) * 3.5;
-    drawTC(ctx, tp.key, wx + sway, tp.y, tp.h, tp.flip, 0.96, 1.5);
+    // Enforce Rule 3: Must be anchored beneath an actual ceilingBlock at wx!
+    const underCeil = cbs.some(cb => wx >= cb.x0 + 20 && wx <= cb.x1 - 20);
+    if (!underCeil) continue;
+    const sway = Math.sin(elapsed * 0.85 + tp.x * 0.01) * 3.0;
+    const drawY = tp.screenTop ? (viewTop - 8) : tp.y;
+    if (drawY > viewBottom + 40 || drawY + tp.h < viewTop - 60) continue;
+    drawTC(ctx, tp.key, wx + sway, drawY, tp.h, tp.flip, 0.95, 1.5);
   }
+
+  // 3. Screen-Bottom-Anchored L7 Silhouettes (Silksong camera-lens framing — NEVER floats over elevated floors or cliffs!)
+  const pits = rm.hazardPits || [];
+  const segs = gameState.groundSegments || rm.groundSegments || [];
   for (const bt of (rm.fgBottom || [])) {
+    if (!ss[bt.key] || !ss[bt.key].ready) continue;
     const wx = bt.x + shift;
-    if (wx < viewLeft - 420 || wx > viewRight + 420) continue;
-    if (bt.y - bt.h > viewBottom + 80 || bt.y < viewTop - 80) continue;
-    const sway = bt.key === 'fg_bamboo_tall' ? Math.sin(elapsed * 1.15 + bt.x * 0.01) * 3 : 0;
-    drawBC(ctx, bt.key, wx + sway, bt.y, bt.h, bt.flip, 0.96, 1.6);
+    if (wx < viewLeft - 360 || wx > viewRight + 360) continue;
+    // Skip over open chasms/pits so bottom foreground silhouettes never dangle in empty drops!
+    const overPit = pits.some(pt => wx >= pt.x0 - 40 && wx <= pt.x1 + 40);
+    if (overPit) continue;
+    // Only show when solid walkable ground exists near wx (not over open sinkhole shafts)
+    const hasGround = segs.some(s => wx >= s.x0 + 40 && wx <= s.x1 - 40);
+    if (!hasGround) continue;
+    // Anchor flush to the viewport bottom edge (viewBottom + 12) so its flat base is ALWAYS below screen bottom!
+    const anchorY = viewBottom + 14;
+    drawBC(ctx, bt.key, wx, anchorY, bt.h, bt.flip, 0.95, 1.6);
   }
 }
 
 // =========================================================
-// LAYER 8: SCREEN-SPACE SPORES, MIST RAIN, VIGNETTE & COLOR GRADE
+// LAYER 8: SCREEN-SPACE SPORES, MIST RAIN & CINEMATIC VIGNETTE
 // =========================================================
 export function renderSilksongAtmosphere(ctx, vw, vh, elapsed) {
   ctx.save();
@@ -1641,14 +1500,14 @@ export function renderSilksongAtmosphere(ctx, vw, vh, elapsed) {
 
   const vig = ctx.createRadialGradient(vw * 0.52, vh * 0.48, Math.min(vw, vh) * 0.28, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
   vig.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(0.68, 'rgba(2, 6, 8, 0.28)');
-  vig.addColorStop(1.0, 'rgba(0, 0, 0, 0.76)');
+  vig.addColorStop(0.68, 'rgba(2, 6, 8, 0.26)');
+  vig.addColorStop(1.0, 'rgba(0, 0, 0, 0.74)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, vw, vh);
 
   const hudCorner = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(vw, vh) * 0.34);
-  hudCorner.addColorStop(0.0, 'rgba(0, 0, 0, 0.82)');
-  hudCorner.addColorStop(0.55, 'rgba(0, 0, 0, 0.32)');
+  hudCorner.addColorStop(0.0, 'rgba(0, 0, 0, 0.80)');
+  hudCorner.addColorStop(0.55, 'rgba(0, 0, 0, 0.30)');
   hudCorner.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = hudCorner;
   ctx.fillRect(0, 0, vw, vh);

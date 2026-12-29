@@ -241,17 +241,14 @@ function makeMicroProps(worldW, count, seedOffset, segs) {
 // =========================================================
 
 const R1_SEGS = [
-  { x0: 0,    x1: 420,  y: 506 },
-  { x0: 420,  x1: 1180, y: 566 },
-  { x0: 1180, x1: 1640, y: 516 },
-  { x0: 1640, x1: 2400, y: 566 }
+  { x0: 0, x1: 2400, y: 566 }
 ];
 
 const R2_SEGS = [
   { x0: 0,    x1: 980,  y: 536 },
-  { x0: 980,  x1: 1165, y: 732 },
-  { x0: 1315, x1: 1650, y: 732 },
-  { x0: 1650, x1: 2600, y: 536 }
+  { x0: 980,  x1: 1175, y: 732 },
+  { x0: 1335, x1: 1540, y: 732 },
+  { x0: 1540, x1: 2600, y: 536 }
 ];
 
 const R3_SEGS = [
@@ -301,17 +298,18 @@ export const ROOMS = [
     mapRect: { x: 0.4, y: 4.5, w: 1.9, h: 1.0, label: 'ก้นเหวกรงผนึก' },
     groundSegments: R1_SEGS,
     ceilingBlocks: [
-      { x0: -60,  x1: 380,  y0: -120, y1: 196 },
-      { x0: 1160, x1: 1620, y0: -120, y1: 180 }
+      { x0: -60,  x1: 390,  y0: -120, y1: 196 },
+      { x0: 1120, x1: 1620, y0: -120, y1: 175 }
     ],
     solidBlocks: [
-      { x0: 2050, x1: 2460, y0: -120, y1: 352 }
+      // Organic rocky tunnel overhang above right exit vine barrier
+      { x0: 2040, x1: 2460, y0: -120, y1: 356 }
     ],
     platforms: [],
     inkPuddles: [{ x0: 880, x1: 1020 }, { x0: 1760, x1: 1900 }],
     props: [
-      { id: 101, type: 'jar',   x: 1320, y: 516, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
-      { id: 102, type: 'crate', x: 1470, y: 516, w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false }
+      { id: 101, type: 'jar',   x: 1320, y: 566, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false },
+      { id: 102, type: 'crate', x: 1470, y: 566, w: 58, h: 62, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false }
     ],
     grass: makeGrass([470, 560, 770, 910, 1080, 1240, 1560, 1710, 1980, 2240], R1_SEGS, 1),
     inkEmitters: [],
@@ -322,7 +320,8 @@ export const ROOMS = [
       { id: 'r1_r2', dir: 'right', x0: 2300, x1: 2420, y0: 352, y1: 620, targetRoom: 1, targetX: 150, targetY: 536, enterFacing: 1 }
     ],
     breakables: [
-      { id: 'r1_sec_shards', kind: 'shardCluster', x: 190,  y: 506, w: 86, h: 92,  hp: 2, shards: 6 },
+      // Placed cleanly right of thumbstick so secret crystal is 100% visible when walking smoothly inside!
+      { id: 'r1_sec_shards', kind: 'shardCluster', x: 245,  y: 566, w: 86, h: 92,  hp: 2, shards: 6 },
       { id: 'r1_vines',      kind: 'vineBarrier',  x: 2110, y: 566, w: 84, h: 225, hp: 3, blocksRight: true }
     ],
     gates: [],
@@ -330,17 +329,17 @@ export const ROOMS = [
     pogoNodes: [],
     waterPools: [],
     secretZones: [
-      { id: 'r1_sec', x0: 65, x1: 355, y0: 195, y1: 515, sprite: 'sp_secret_rock_veil', flip: 1 }
+      { id: 'r1_sec', x0: 65, x1: 375, y0: 196, y1: 572, flip: 1 }
     ],
     pickups: [],
     hazardPits: [],
     worldTargets: [
       { id: 'r1_wt1', x: 520,  y: 566, w: 68, h: 165, mat: 'metal' },
       { id: 'r1_wt2', x: 830,  y: 566, w: 30, h: 148, mat: 'lantern' },
-      { id: 'r1_wt3', x: 1400, y: 516, w: 30, h: 138, mat: 'lantern' }
+      { id: 'r1_wt3', x: 1400, y: 566, w: 30, h: 142, mat: 'lantern' }
     ],
     enemies: [
-      createEnemy('r1_e1', 1840, 566, 1665, 2040, -1, 'inkHusk')
+      createEnemy('r1_e1', 1840, 566, 1620, 2040, -1, 'inkHusk')
     ],
     clearings: [
       { x: 760,  y: 255, r: 480, a: 0.36 },
@@ -366,39 +365,28 @@ export const ROOMS = [
     landmarks: [
       { key: 'sp_broken_cage', x: 520,  y: 568, h: 192, flip: 1 },
       { key: 'lm_lantern',     x: 830,  y: 568, h: 148, flip: 1, glow: true },
-      { key: 'lm_lantern',     x: 1400, y: 518, h: 138, flip: -1, glow: true },
+      { key: 'lm_lantern',     x: 1400, y: 568, h: 142, flip: -1, glow: true },
       { key: 'lm_lantern',     x: 2000, y: 568, h: 142, flip: 1, glow: true }
     ],
     ceilVines: [
-      { x: 180,  y: 186, h: 120, flip: 1 },
-      { x: 1240, y: 170, h: 132, flip: 1 },
-      { x: 1475, y: 170, h: 124, flip: -1 },
-      { x: 2220, y: 344, h: 104, flip: -1 }
+      { x: 190,  y: 186, h: 120, flip: 1 },
+      { x: 1250, y: 166, h: 130, flip: 1 },
+      { x: 1490, y: 166, h: 122, flip: -1 },
+      { x: 2240, y: 344, h: 104, flip: -1 }
     ],
     footDressing: [
-      { key: 'foot_moss_1', x: 160,  y: 572, h: 90, flip: 1 },
-      { key: 'foot_moss_2', x: 350,  y: 570, h: 92, flip: -1 },
-      { key: 'foot_moss_1', x: 455,  y: 636, h: 94, flip: 1 },
-      { key: 'foot_fern',   x: 615,  y: 590, h: 52, flip: -1 },
-      { key: 'foot_moss_2', x: 960,  y: 634, h: 92, flip: 1 },
-      { key: 'foot_moss_1', x: 1135, y: 636, h: 96, flip: -1 },
-      { key: 'foot_fern',   x: 1255, y: 540, h: 50, flip: 1 },
-      { key: 'foot_moss_2', x: 1560, y: 584, h: 90, flip: 1 },
-      { key: 'foot_moss_1', x: 1690, y: 634, h: 96, flip: -1 },
-      { key: 'foot_fern',   x: 1930, y: 590, h: 52, flip: 1 },
-      { key: 'foot_moss_2', x: 2225, y: 636, h: 92, flip: -1 }
+      { key: 'foot_fern', x: 615,  y: 590, h: 52, flip: -1 },
+      { key: 'foot_fern', x: 1255, y: 590, h: 50, flip: 1 },
+      { key: 'foot_fern', x: 1930, y: 590, h: 52, flip: 1 }
     ],
     fgTop: [
-      { key: 'fg_stalactite_root', x: 240,  y: -14, h: 220, flip: 1 },
-      { key: 'fg_vine_curtain',    x: 1380, y: -12, h: 195, flip: -1 },
-      { key: 'fg_stalactite_root', x: 2180, y: -14, h: 205, flip: -1 }
+      { key: 'fg_vine_curtain',    x: 1370, y: -12, h: 165, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_shroom_pair', x: 465,  y: 726, h: 210, flip: 1 },
-      { key: 'fg_moss_frame',  x: 820,  y: 734, h: 145, flip: 1 },
-      { key: 'fg_shroom_pair', x: 1125, y: 726, h: 225, flip: -1 },
-      { key: 'fg_moss_frame',  x: 1580, y: 734, h: 155, flip: -1 },
-      { key: 'fg_shroom_pair', x: 2240, y: 726, h: 215, flip: -1 }
+      { key: 'fg_shroom_pair', x: 580,  h: 135, flip: 1 },
+      { key: 'fg_moss_frame',  x: 1020, h: 112, flip: 1 },
+      { key: 'fg_shroom_pair', x: 1580, h: 142, flip: -1 },
+      { key: 'fg_moss_frame',  x: 2150, h: 115, flip: -1 }
     ]
   },
 
@@ -409,7 +397,7 @@ export const ROOMS = [
     id: 1,
     name: 'ลำธารสะพานหินโบราณ',
     sub: 'ARCHED BRIDGE STREAM',
-    subBiome: 'stream',
+    subBiome: 'bridge',
     worldW: 2600,
     worldH: 960,
     useSilksongEnv: true,
@@ -423,17 +411,17 @@ export const ROOMS = [
     ],
     solidBlocks: [],
     platforms: [
-      // Strict 0-degree side-view arched stone bridge spanning cleanly over the centered R8 waterfall sinkhole
-      { x: 965,  y: 528, w: 545, mat: 'stone', bridge: true, drawX: 952, drawY: 518, drawW: 572, drawH: 234 },
-      // Sleek 0-degree tangled root ledge jutting out of right cliff (replaces mismatched 3/4 stairs!)
-      { x: 1522, y: 634, w: 142, mat: 'stone', root: true }
+      // Strict 0-deg arched stone bridge spanning 100% FLUSH from left cliff (980) to right cliff (1540)!
+      { x: 968,  y: 534, w: 584, mat: 'stone', bridge: true, drawX: 952, drawY: 520, drawW: 616, drawH: 238 },
+      // Wall-mounted stepping root shelf tucked neatly under the right arch against the right cliff (climb out of R8!)
+      { x: 1412, y: 636, w: 128, mat: 'stone', wallMount: 'right' }
     ],
     inkPuddles: [{ x0: 260, x1: 390 }, { x0: 1920, x1: 2050 }],
     props: [
       { id: 201, type: 'barrel', x: 640,  y: 536, w: 60, h: 64, hp: 2, maxHp: 2, climbable: true,  hitTimer: 0, shake: 0, broken: false },
       { id: 202, type: 'jar',    x: 1900, y: 536, w: 34, h: 56, hp: 1, maxHp: 1, climbable: false, hitTimer: 0, shake: 0, broken: false }
     ],
-    grass: makeGrass([190, 340, 560, 740, 1810, 1980, 2240, 2410], R2_SEGS, 3),
+    grass: makeGrass([190, 340, 560, 740, 1740, 1980, 2240, 2410], R2_SEGS, 3),
     inkEmitters: [],
     talismans: [],
     microProps: makeMicroProps(2600, 18, 4, R2_SEGS),
@@ -441,7 +429,7 @@ export const ROOMS = [
     portals: [
       { id: 'r2_r1', dir: 'left',  x0: -20,  x1: 100,  y0: 280, y1: 620, targetRoom: 0, targetX: 2240, targetY: 566, enterFacing: -1 },
       { id: 'r2_r3', dir: 'right', x0: 2490, x1: 2620, y0: 280, y1: 620, targetRoom: 2, targetX: 140,  targetY: 560, enterFacing: 1 },
-      { id: 'r2_r8', dir: 'down',  x0: 1155, x1: 1325, y0: 880, y1: 1000, targetRoom: 7, targetX: 290, targetY: 165, enterFacing: 1 }
+      { id: 'r2_r8', dir: 'down',  x0: 1165, x1: 1345, y0: 880, y1: 1000, targetRoom: 7, targetX: 290, targetY: 165, enterFacing: 1 }
     ],
     breakables: [],
     gates: [],
@@ -449,19 +437,19 @@ export const ROOMS = [
     pogoNodes: [],
     waterPools: [],
     waterfalls: [
-      { x: 1240, y: 568, w: 170, h: 405, flip: 1, alpha: 0.72 }
+      { x: 1255, y: 568, w: 175, h: 405, flip: 1, alpha: 0.72 }
     ],
     secretZones: [],
     pickups: [],
     hazardPits: [],
     worldTargets: [
       { id: 'r2_wt1', x: 700,  y: 536, w: 30, h: 148, mat: 'lantern' },
-      { id: 'r2_wt2', x: 1835, y: 536, w: 30, h: 148, mat: 'lantern' }
+      { id: 'r2_wt2', x: 1765, y: 536, w: 30, h: 148, mat: 'lantern' }
     ],
     enemies: [
       createEnemy('r2_e1', 500,  536, 260,  710,  1, 'inkHusk'),
       createEnemy('r2_e2', 1260, 325, 920,  1580, -1, 'lanternWisp'),
-      createEnemy('r2_e3', 2060, 536, 1850, 2320, -1, 'inkCrawler')
+      createEnemy('r2_e3', 2020, 536, 1780, 2290, -1, 'inkCrawler')
     ],
     clearings: [
       { x: 1260, y: 270, r: 580, a: 0.42 },
@@ -487,31 +475,26 @@ export const ROOMS = [
     ],
     landmarks: [
       { key: 'lm_lantern',  x: 700,  y: 538, h: 148, flip: 1, glow: true },
-      { key: 'lm_lantern',  x: 1835, y: 538, h: 148, flip: -1, glow: true },
+      { key: 'lm_lantern',  x: 1765, y: 538, h: 148, flip: -1, glow: true },
       { key: 'sp_waystone', x: 2190, y: 538, h: 132, flip: 1, glowJade: true }
     ],
     ceilVines: [
-      { x: 160,  y: 155, h: 130, flip: 1 },
-      { x: 2440, y: 165, h: 124, flip: -1 }
+      { x: 160,  y: 155, h: 126, flip: 1 },
+      { x: 2440, y: 165, h: 122, flip: -1 }
     ],
     footDressing: [
-      { key: 'foot_moss_1', x: 200,  y: 606, h: 90, flip: 1 },
-      { key: 'foot_fern',   x: 440,  y: 560, h: 52, flip: -1 },
-      { key: 'foot_moss_2', x: 820,  y: 606, h: 92, flip: 1 },
-      { key: 'foot_moss_1', x: 1740, y: 606, h: 94, flip: -1 },
-      { key: 'foot_fern',   x: 2090, y: 560, h: 52, flip: 1 },
-      { key: 'foot_moss_2', x: 2360, y: 606, h: 92, flip: -1 }
+      { key: 'foot_fern', x: 440,  y: 560, h: 52, flip: -1 },
+      { key: 'foot_fern', x: 2080, y: 560, h: 52, flip: 1 }
     ],
     fgTop: [
-      { key: 'fg_stalactite_root', x: 220,  y: -14, h: 215, flip: 1 },
-      { key: 'fg_vine_curtain',    x: 2295, y: -12, h: 195, flip: 1 },
-      { key: 'fg_stalactite_root', x: 2440, y: -14, h: 220, flip: -1 }
+      { key: 'fg_stalactite_root', x: 170,  y: -14, h: 170, flip: 1 },
+      { key: 'fg_stalactite_root', x: 2460, y: -14, h: 175, flip: -1 }
     ],
     fgBottom: [
-      { key: 'fg_shroom_pair', x: 380,  y: 715, h: 210, flip: 1 },
-      { key: 'fg_moss_frame',  x: 740,  y: 720, h: 155, flip: 1 },
-      { key: 'fg_moss_frame',  x: 1890, y: 720, h: 150, flip: -1 },
-      { key: 'fg_shroom_pair', x: 2280, y: 715, h: 215, flip: -1 }
+      { key: 'fg_shroom_pair', x: 340,  h: 132, flip: 1 },
+      { key: 'fg_moss_frame',  x: 760,  h: 108, flip: 1 },
+      { key: 'fg_moss_frame',  x: 1840, h: 108, flip: -1 },
+      { key: 'fg_shroom_pair', x: 2420, h: 135, flip: -1 }
     ]
   },
 
@@ -536,8 +519,8 @@ export const ROOMS = [
       { x0: 2280, x1: 2460, y0: -120, y1: 165 }
     ],
     solidBlocks: [
-      // Solid stone gatehouse lintel sealing above locked shortcut grate (prevents jumping over!)
-      { x0: 1825, x1: 1980, y0: -120, y1: 356 }
+      // Organic rocky gatehouse column sealing above locked shortcut grate (no black notch!)
+      { x0: 1825, x1: 1975, y0: -120, y1: 368 }
     ],
     platforms: [
       // One-way weathered bamboo-and-rope hatch over R8 return chimney (230..370)
@@ -546,10 +529,10 @@ export const ROOMS = [
       { x: 790,  y: 432, w: 195, mat: 'stone', size: 'lg' },
       { x: 930,  y: 308, w: 135, mat: 'stone', size: 'sm' },
       { x: 790,  y: 184, w: 145, mat: 'stone', size: 'sm' },
-      // Right shortcut climb UP to R6 Bell Cavern (1980..2280)
-      { x: 2050, y: 432, w: 145, mat: 'stone', size: 'sm' },
-      { x: 2015, y: 306, w: 135, mat: 'stone', size: 'sm' },
-      { x: 2075, y: 182, w: 145, mat: 'stone', size: 'sm' }
+      // Right shortcut climb UP to R6 Bell Cavern (1980..2280) — cleanly clear of gatehouse column!
+      { x: 2065, y: 432, w: 145, mat: 'stone', size: 'sm' },
+      { x: 2075, y: 306, w: 135, mat: 'stone', size: 'sm' },
+      { x: 2060, y: 182, w: 145, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [{ x0: 1120, x1: 1245 }],
     props: [
@@ -615,28 +598,24 @@ export const ROOMS = [
       { key: 'sp_waystone',   x: 1730, y: 562, h: 134, flip: 1, glowJade: true }
     ],
     ceilVines: [
-      { x: 180,  y: 155, h: 125, flip: 1 },
-      { x: 650,  y: 155, h: 118, flip: -1 },
-      { x: 1220, y: 155, h: 132, flip: 1 },
+      { x: 180,  y: 155, h: 122, flip: 1 },
+      { x: 640,  y: 155, h: 118, flip: -1 },
+      { x: 1220, y: 155, h: 128, flip: 1 },
       { x: 1680, y: 155, h: 120, flip: -1 }
     ],
     footDressing: [
-      { key: 'foot_moss_1', x: 125,  y: 628, h: 92, flip: 1 },
-      { key: 'foot_fern',   x: 430,  y: 584, h: 50, flip: -1 },
-      { key: 'foot_moss_2', x: 710,  y: 628, h: 94, flip: 1 },
-      { key: 'foot_fern',   x: 1030, y: 584, h: 52, flip: 1 },
-      { key: 'foot_moss_1', x: 1515, y: 646, h: 92, flip: -1 },
-      { key: 'foot_fern',   x: 1815, y: 584, h: 50, flip: -1 },
-      { key: 'foot_moss_2', x: 2230, y: 628, h: 96, flip: 1 }
+      { key: 'foot_fern', x: 430,  y: 584, h: 50, flip: -1 },
+      { key: 'foot_fern', x: 1030, y: 584, h: 52, flip: 1 },
+      { key: 'foot_fern', x: 1815, y: 584, h: 50, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_stalactite_root', x: 220,  y: -14, h: 210, flip: 1 },
-      { key: 'fg_vine_curtain',    x: 1480, y: -12, h: 190, flip: 1 }
+      { key: 'fg_stalactite_root', x: 240,  y: -14, h: 175, flip: 1 },
+      { key: 'fg_vine_curtain',    x: 1480, y: -12, h: 165, flip: 1 }
     ],
     fgBottom: [
-      { key: 'fg_moss_frame',  x: 1090, y: 742, h: 155, flip: 1 },
-      { key: 'fg_shroom_pair', x: 1930, y: 738, h: 215, flip: -1 },
-      { key: 'fg_moss_frame',  x: 2240, y: 742, h: 150, flip: -1 }
+      { key: 'fg_moss_frame',  x: 920,  h: 112, flip: 1 },
+      { key: 'fg_shroom_pair', x: 1960, h: 138, flip: -1 },
+      { key: 'fg_moss_frame',  x: 2280, h: 112, flip: -1 }
     ]
   },
 
