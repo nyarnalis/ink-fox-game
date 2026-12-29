@@ -1086,15 +1086,19 @@ export function update(dt) {
       }
     }
   }
-  // Collide with locked stone grates
+  // Collide with locked stone grates (match visual archway width + prevent jumping inside bars)
   if (state.gates && state.gates.length > 0) {
     for (const gt of state.gates) {
       if (gt.open) continue;
-      if (h.y > gt.y - (gt.h || 210) && h.y - 96 < gt.y + 8) {
-        if (prevX <= gt.x - 28 && nextX > gt.x - 28) {
-          nextX = gt.x - 28; hitCliffWall = true; h.vx = 0;
-        } else if (prevX >= gt.x + 28 && nextX < gt.x + 28) {
-          nextX = gt.x + 28; hitCliffWall = true; h.vx = 0;
+      const gw = 56;
+      if (h.y > gt.y - (gt.h || 210) - 10 && h.y - 96 < gt.y + 8) {
+        if (prevX <= gt.x - gw + 6 && nextX > gt.x - gw) {
+          nextX = gt.x - gw; hitCliffWall = true; h.vx = 0;
+        } else if (prevX >= gt.x + gw - 6 && nextX < gt.x + gw) {
+          nextX = gt.x + gw; hitCliffWall = true; h.vx = 0;
+        } else if (nextX > gt.x - gw && nextX < gt.x + gw) {
+          nextX = prevX <= gt.x ? (gt.x - gw) : (gt.x + gw);
+          hitCliffWall = true; h.vx = 0;
         }
       }
     }
@@ -1103,12 +1107,15 @@ export function update(dt) {
   if (state.breakables && state.breakables.length > 0) {
     for (const br of state.breakables) {
       if (br.broken || (br.kind !== 'vineBarrier' && br.kind !== 'stoneWall')) continue;
-      const bw = (br.w || 68) * 0.5 + 12;
-      if (h.y > br.y - (br.h || 200) && h.y - 96 < br.y + 8) {
+      const bw = (br.w || 68) * 0.5 + 14;
+      if (h.y > br.y - (br.h || 200) - 8 && h.y - 96 < br.y + 8) {
         if (prevX <= br.x - bw + 6 && nextX > br.x - bw) {
           nextX = br.x - bw; hitCliffWall = true; h.vx = 0;
         } else if (prevX >= br.x + bw - 6 && nextX < br.x + bw) {
           nextX = br.x + bw; hitCliffWall = true; h.vx = 0;
+        } else if (nextX > br.x - bw && nextX < br.x + bw) {
+          nextX = prevX <= br.x ? (br.x - bw) : (br.x + bw);
+          hitCliffWall = true; h.vx = 0;
         }
       }
     }

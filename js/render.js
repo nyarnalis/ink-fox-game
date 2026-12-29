@@ -1389,7 +1389,7 @@ export function render(ctx) {
     ctx.textBaseline = 'alphabetic';
     ctx.font = "500 11px 'Noto Serif Thai', sans-serif";
     ctx.fillStyle = 'rgba(220, 238, 230, 0.78)';
-    ctx.fillText('เส้นสีแดง = ประตูล็อก • แตะที่ใดก็ได้เพื่อปิดแผนที่', state.vw / 2, my + mh - 52);
+    ctx.fillText('เส้นสีแดง = ประตูล็อก • แตะที่ใดก็ได้เพื่อปิดแผนที่', state.vw / 2, my + mh - 58);
     ctx.restore();
   }
 

@@ -429,11 +429,11 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
   if (atkBox && state.gates && state.gates.length > 0) {
     for (const gt of state.gates) {
       if (gt.open || h.attackHitIds.has(gt.id)) continue;
-      if (atkBox.x1 >= gt.x - 36 && atkBox.x0 <= gt.x + 36 && atkBox.y1 >= gt.y - (gt.h || 210) && atkBox.y0 <= gt.y) {
+      if (atkBox.x1 >= gt.x - 58 && atkBox.x0 <= gt.x + 58 && atkBox.y1 >= gt.y - (gt.h || 210) && atkBox.y0 <= gt.y) {
         h.attackHitIds.add(gt.id);
         addShake(4.0, 0.11);
         playWorldClankSfx('metal');
-        spawnVfx('hitStar', gt.x - h.facing * 12, h.y - 54, { scale0: 0.4, scale1: 0.88, dur: 0.18 });
+        spawnVfx('hitStar', gt.x - h.facing * 42, h.y - 54, { scale0: 0.4, scale1: 0.88, dur: 0.18 });
         if (h.onGround) h.vx -= h.facing * 95;
         showBanner('ประตูศิลาล็อกแน่น', gt.hint || 'ลองออกสำรวจหาคันโยกหรือระฆังปลดล็อก', 3.0);
       }

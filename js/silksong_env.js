@@ -28,8 +28,12 @@ for (const key of SS_FILES) {
     entry.h = entry.img.naturalHeight || 128;
     entry.ready = true;
   };
-  entry.img.src = `./assets/silksong/${key}.webp`;
+  entry.img.src = `./assets/silksong/${key}.webp?v=2`;
   ss[key] = entry;
+}
+
+function drawCorner(ctx, sp, x, y, w, h) {
+  ctx.drawImage(sp.img, 4, 0, sp.w - 8, sp.h - 6, x, y, w, h);
 }
 
 function hash1(n) {
@@ -336,24 +340,30 @@ function drawFloorCrustRow(ctx, x0, x1, topY, drawH = 128, seed = 0) {
   ctx.restore();
 }
 
-// Helper: tile vertical rock wall crust along [y0..y1] facing right (flip=1) or left (flip=-1)
-function drawWallCrustCol(ctx, edgeX, y0, y1, faceRight = true) {
+// Helper: tile vertical rock wall crust along [y0..y1] facing right (true) or left (false)
+// World-space locked Y tiling prevents texture sliding when camera Y moves!
+function drawWallCrustCol(ctx, edgeX, y0, y1, faceRight = true, clipX0 = null, clipX1 = null) {
   const wl = ss.crust_wall;
   if (!wl.ready || y1 <= y0) return;
   const wH = 220;
   const wW = Math.round(wH * (wl.w / wl.h));
+  const step = wH - 8;
+  const yStart = Math.floor((y0 - 8) / step) * step;
+  const cx0 = clipX0 !== null ? clipX0 : (edgeX - wW);
+  const cx1 = clipX1 !== null ? clipX1 : (edgeX + wW);
+  if (cx1 <= cx0) return;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(edgeX - wW, y0 - 8, wW * 2, (y1 - y0) + 16);
+  ctx.rect(cx0, y0 - 4, cx1 - cx0, (y1 - y0) + 8);
   ctx.clip();
-  for (let y = y0 - 12; y < y1 + 12; y += wH - 6) {
+  for (let y = yStart; y < y1 + 8; y += step) {
     if (faceRight) {
-      ctx.drawImage(wl.img, 0, 2, wl.w, wl.h - 4, edgeX - Math.round(wW * 0.72), y, wW, wH);
+      ctx.drawImage(wl.img, 0, 4, wl.w, wl.h - 8, edgeX - Math.round(wW * 0.72), y, wW, wH);
     } else {
       ctx.save();
       ctx.translate(edgeX + Math.round(wW * 0.72), y);
       ctx.scale(-1, 1);
-      ctx.drawImage(wl.img, 0, 2, wl.w, wl.h - 4, 0, 0, wW, wH);
+      ctx.drawImage(wl.img, 0, 4, wl.w, wl.h - 8, 0, 0, wW, wH);
       ctx.restore();
     }
   }
@@ -499,7 +509,7 @@ export function renderSilksongWorld(
     }
   }
 
-  // ---- L4: SOLID PURE-BLACK ROOM MASS (leaving gaps & side portals open!) ----
+  // ---- L4: SOLID PURE-BLACK ROOM MASS (inset cleanly inside rock crusts so zero straight black boxes peek out!) ----
   ctx.fillStyle = '#000000';
   const leftHoles = portals.filter(p => p.dir === 'left').map(p => [p.y0 - 16, p.y1 + 10]);
   const rightHoles = portals.filter(p => p.dir === 'right').map(p => [p.y0 - 16, p.y1 + 10]);
@@ -509,195 +519,378 @@ export function renderSilksongWorld(
   if (viewLeft < 160) {
     for (const [ry0, ry1] of leftWallRanges) {
       if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      ctx.fillRect(-200, ry0, 260, ry1 - ry0);
+      const topY = ry0 > -100 ? ry0 + 30 : ry0;
+      const botY = ry1 < wH + 100 ? ry1 - 36 : ry1;
+      if (botY > topY) ctx.fillRect(-200, topY, 244, botY - topY);
     }
   }
   if (viewRight > worldW - 160) {
     for (const [ry0, ry1] of rightWallRanges) {
       if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      ctx.fillRect(worldW - 60, ry0, 260, ry1 - ry0);
+      const topY = ry0 > -100 ? ry0 + 30 : ry0;
+      const botY = ry1 < wH + 100 ? ry1 - 36 : ry1;
+      if (botY > topY) ctx.fillRect(worldW - 44, topY, 244, botY - topY);
     }
   }
 
-  // Continuous earth mass strictly under each groundSegment (gaps remain wide open!)
-  for (const seg of segs) {
-    if (seg.x1 < viewLeft - 60 || seg.x0 > viewRight + 60) continue;
-    ctx.fillRect(seg.x0 - 2, seg.y + 8, (seg.x1 - seg.x0) + 4, wH + 260 - seg.y);
+  const spans = groupContiguousSpans(segs);
+  // Continuous earth mass strictly tucked inside each ground span's rock crust
+  for (const span of spans) {
+    const first = span[0];
+    const last = span[span.length - 1];
+    if (last.x1 < viewLeft - 80 || first.x0 > viewRight + 80) continue;
+    for (let i = 0; i < span.length; i++) {
+      const seg = span[i];
+      if (seg.x1 < viewLeft - 60 || seg.x0 > viewRight + 60) continue;
+      const prevSeg = i > 0 ? span[i - 1] : null;
+      const nextSeg = i < span.length - 1 ? span[i + 1] : null;
+      const openLeft = (i === 0 && seg.x0 > 20);
+      const openRight = (i === span.length - 1 && seg.x1 < worldW - 20);
+      const stepLeft = prevSeg && seg.y < prevSeg.y - 24;
+      const stepRight = nextSeg && seg.y < nextSeg.y - 24;
+      const inL = (openLeft || stepLeft) ? Math.min(26, (seg.x1 - seg.x0) * 0.25) : -2;
+      const inR = (openRight || stepRight) ? Math.min(26, (seg.x1 - seg.x0) * 0.25) : -2;
+      const fx0 = seg.x0 + inL;
+      const fx1 = seg.x1 - inR;
+      if (fx1 > fx0) {
+        ctx.fillRect(fx0, seg.y + 40, fx1 - fx0, wH + 260 - seg.y);
+      }
+      // Below a step cliff, fuse solid underground black seamlessly with adjacent lower segment
+      if (stepLeft) {
+        ctx.fillRect(seg.x0 - 2, prevSeg.y + 40, inL + 4, wH + 260 - prevSeg.y);
+      }
+      if (stepRight) {
+        ctx.fillRect(seg.x1 - inR - 2, nextSeg.y + 40, inR + 4, wH + 260 - nextSeg.y);
+      }
+    }
   }
 
   // Solid overhanging ceiling mass tucked cleanly inside stone caps
   for (const cb of cbs) {
     if (cb.x1 < viewLeft - 140 || cb.x0 > viewRight + 140) continue;
     if (cb.y1 < viewTop - 160 || cb.y0 > viewBottom + 160) continue;
+    const cw = cb.x1 - cb.x0;
     const openL = cb.x0 > 10;
     const openR = cb.x1 < worldW - 10;
-    const insetL = openL ? 76 : 0;
-    const insetR = openR ? 76 : 0;
-    ctx.fillRect(cb.x0 + insetL, cb.y0 - 60, (cb.x1 - cb.x0) - insetL - insetR, (cb.y1 - cb.y0) + 12);
+    const insetL = openL ? Math.min(54, cw * 0.28) : 0;
+    const insetR = openR ? Math.min(54, cw * 0.28) : 0;
+    const botY = cb.y1 - 42;
+    if (cw - insetL - insetR > 0 && botY > cb.y0 - 60) {
+      ctx.fillRect(cb.x0 + insetL, cb.y0 - 60, cw - insetL - insetR, botY - (cb.y0 - 60));
+    }
   }
 
-  // Solid interior rock blocks/columns (e.g. R4 climbable shaft column — tight inner fill so crust wraps fully!)
-  for (const sb of sbs) {
-    if (sb.x1 < viewLeft - 120 || sb.x0 > viewRight + 120) continue;
-    if (sb.y1 < viewTop - 120 || sb.y0 > viewBottom + 120) continue;
-    ctx.fillRect(sb.x0 + 46, sb.y0 + 46, Math.max(0, sb.x1 - sb.x0 - 92), Math.max(0, sb.y1 - sb.y0 - 92));
-  }
-
-  // ---- L5a: TERRAIN CRUST (floors, step corners, gap walls, outer portal walls, solidBlocks, ceilings) ----
-  const spans = groupContiguousSpans(segs);
+  // ---- L5a: TERRAIN CRUST (floors, step cliffs, clipped gap walls, outer portal walls, solidBlocks, ceilings) ----
   const cL = ss.crust_corner_l;
   const cR = ss.crust_corner_r;
 
   for (let spIdx = 0; spIdx < spans.length; spIdx++) {
     const span = spans[spIdx];
+    const first = span[0];
+    const last = span[span.length - 1];
+    const spanW = last.x1 - first.x0;
+    const spanMidX = (first.x0 + last.x1) * 0.5;
+    const openLeftSpan = first.x0 > 20;
+    const openRightSpan = last.x1 < worldW - 20;
+
     for (let i = 0; i < span.length; i++) {
       const seg = span[i];
       if (seg.x1 >= viewLeft - 80 && seg.x0 <= viewRight + 80) {
-        drawFloorCrustRow(ctx, seg.x0, seg.x1, seg.y, 128, (spIdx * 11 + i * 7));
+        const fx0 = (i === 0 && openLeftSpan) ? seg.x0 + 8 : seg.x0;
+        const fx1 = (i === span.length - 1 && openRightSpan) ? seg.x1 - 8 : seg.x1;
+        if (fx1 > fx0) {
+          drawFloorCrustRow(ctx, fx0, fx1, seg.y, 128, (spIdx * 11 + i * 7));
+        }
       }
-      // Step cliff corners within contiguous span
+      // Step cliff vertical walls + corners within contiguous span (e.g. R2 right cliff & R1 terraces)
       const prevSeg = i > 0 ? span[i - 1] : null;
       const nextSeg = i < span.length - 1 ? span[i + 1] : null;
-      if (cL.ready && prevSeg && seg.y < prevSeg.y - 12 && seg.x0 > viewLeft - 240 && seg.x0 < viewRight + 240) {
-        const ch = 178, cwL = Math.round(ch * (cL.w / cL.h));
-        ctx.drawImage(cL.img, seg.x0 - Math.round(cwL * 0.18), Math.round(seg.y - ch * 0.068), cwL, ch);
+      if (prevSeg && seg.y < prevSeg.y - 12 && seg.x0 > viewLeft - 240 && seg.x0 < viewRight + 240) {
+        const stepDrop = prevSeg.y - seg.y;
+        const segMidX = (seg.x0 + seg.x1) * 0.5;
+        if (stepDrop > 28) {
+          drawWallCrustCol(ctx, seg.x0 + 10, seg.y + 42, prevSeg.y + 28, false, seg.x0 - 48, segMidX + 2);
+        }
+        if (cL.ready) {
+          const ch = Math.min(178, Math.max(120, (seg.x1 - seg.x0) * 0.9));
+          const cwL = Math.round(ch * (cL.w / cL.h));
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(seg.x0 - 48, seg.y - 40, (segMidX + 2) - (seg.x0 - 48), stepDrop + 96);
+          ctx.clip();
+          drawCorner(ctx, cL, seg.x0 - Math.round(cwL * 0.16), Math.round(seg.y - ch * 0.068), cwL, ch);
+          ctx.restore();
+        }
       }
-      if (cR.ready && nextSeg && seg.y < nextSeg.y - 12 && seg.x1 > viewLeft - 240 && seg.x1 < viewRight + 240) {
-        const ch = 178, cwR = Math.round(ch * (cR.w / cR.h));
-        ctx.drawImage(cR.img, seg.x1 - Math.round(cwR * 0.82), Math.round(seg.y - ch * 0.068), cwR, ch);
+      if (nextSeg && seg.y < nextSeg.y - 12 && seg.x1 > viewLeft - 240 && seg.x1 < viewRight + 240) {
+        const stepDrop = nextSeg.y - seg.y;
+        const segMidX = (seg.x0 + seg.x1) * 0.5;
+        if (stepDrop > 28) {
+          drawWallCrustCol(ctx, seg.x1 - 10, seg.y + 42, nextSeg.y + 28, true, segMidX - 2, seg.x1 + 48);
+        }
+        if (cR.ready) {
+          const ch = Math.min(178, Math.max(120, (seg.x1 - seg.x0) * 0.9));
+          const cwR = Math.round(ch * (cR.w / cR.h));
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(segMidX - 2, seg.y - 40, (seg.x1 + 48) - (segMidX - 2), stepDrop + 96);
+          ctx.clip();
+          drawCorner(ctx, cR, seg.x1 - Math.round(cwR * 0.84), Math.round(seg.y - ch * 0.068), cwR, ch);
+          ctx.restore();
+        }
       }
     }
-    // Inner vertical drop walls & mossy corner caps flanking open gaps (chasms/sinkholes/chimneys!)
-    const first = span[0];
-    const last = span[span.length - 1];
-    if (first.x0 > 20 && first.x0 > viewLeft - 260 && first.x0 < viewRight + 260) {
-      drawWallCrustCol(ctx, first.x0, first.y + 40, wH + 140, false);
+
+    // Inner vertical drop walls & mossy corner caps flanking open gaps (half-clipped so narrow pillars never bleed!)
+    const cornerCh = Math.min(178, Math.max(116, Math.round(spanW * 0.92)));
+    if (openLeftSpan && first.x0 > viewLeft - 260 && first.x0 < viewRight + 260) {
+      const clipR = openRightSpan ? (spanMidX + 2) : (last.x1 + 60);
+      drawWallCrustCol(ctx, first.x0 + 10, first.y + 36, wH + 140, false, first.x0 - 52, clipR);
       if (cL.ready) {
-        const ch = 178, cwL = Math.round(ch * (cL.w / cL.h));
-        ctx.drawImage(cL.img, first.x0 - Math.round(cwL * 0.14), Math.round(first.y - ch * 0.068), cwL, ch);
+        const cwL = Math.round(cornerCh * (cL.w / cL.h));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(first.x0 - 52, first.y - 40, clipR - (first.x0 - 52), cornerCh + 60);
+        ctx.clip();
+        drawCorner(ctx, cL, first.x0 - Math.round(cwL * 0.14), Math.round(first.y - cornerCh * 0.068), cwL, cornerCh);
+        ctx.restore();
       }
     }
-    if (last.x1 < worldW - 20 && last.x1 > viewLeft - 260 && last.x1 < viewRight + 260) {
-      drawWallCrustCol(ctx, last.x1, last.y + 40, wH + 140, true);
+    if (openRightSpan && last.x1 > viewLeft - 260 && last.x1 < viewRight + 260) {
+      const clipL = openLeftSpan ? (spanMidX - 2) : (first.x0 - 60);
+      drawWallCrustCol(ctx, last.x1 - 10, last.y + 36, wH + 140, true, clipL, last.x1 + 52);
       if (cR.ready) {
-        const ch = 178, cwR = Math.round(ch * (cR.w / cR.h));
-        ctx.drawImage(cR.img, last.x1 - Math.round(cwR * 0.86), Math.round(last.y - ch * 0.068), cwR, ch);
+        const cwR = Math.round(cornerCh * (cR.w / cR.h));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(clipL, last.y - 40, (last.x1 + 52) - clipL, cornerCh + 60);
+        ctx.clip();
+        drawCorner(ctx, cR, last.x1 - Math.round(cwR * 0.86), Math.round(last.y - cornerCh * 0.068), cwR, cornerCh);
+        ctx.restore();
       }
     }
   }
 
-  // Outer left & right vertical rock crusts (respecting open side portals + capping both top & bottom lips!)
+  // Outer left & right vertical rock crusts (world-locked Y + aligned portal corner lips!)
   if (viewLeft < 240) {
     for (const [ry0, ry1] of leftWallRanges) {
       if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      drawWallCrustCol(ctx, 60, Math.max(ry0, viewTop - 120), Math.min(ry1, viewBottom + 120), true);
+      const wallTop = ry0 > -100 ? ry0 + 44 : ry0;
+      const wallBot = ry1 < wH + 100 ? ry1 - 44 : ry1;
+      if (wallBot > wallTop) {
+        drawWallCrustCol(ctx, 60, Math.max(wallTop, viewTop - 160), Math.min(wallBot, viewBottom + 160), true);
+      }
       if (ry1 < wH + 100 && cR.ready) {
-        const capH = 190, capW = Math.round(capH * (cR.w / cR.h));
+        const capH = 186, capW = Math.round(capH * (cR.w / cR.h));
         ctx.save();
-        ctx.translate(60 - capW + 30, ry1 + 10);
+        ctx.translate(60 + 42 - capW, ry1 + 10);
         ctx.scale(1, -1);
-        ctx.drawImage(cR.img, 0, 0, capW, capH);
+        drawCorner(ctx, cR, 0, 0, capW, capH);
         ctx.restore();
       }
       if (ry0 > -100 && cR.ready) {
-        const capH = 172, capW = Math.round(capH * (cR.w / cR.h));
-        ctx.drawImage(cR.img, 60 - capW + 34, ry0 - 12, capW, capH);
+        const capH = 176, capW = Math.round(capH * (cR.w / cR.h));
+        drawCorner(ctx, cR, 60 + 42 - capW, ry0 - 12, capW, capH);
       }
     }
   }
   if (viewRight > worldW - 240) {
     for (const [ry0, ry1] of rightWallRanges) {
       if (ry1 < viewTop - 60 || ry0 > viewBottom + 60) continue;
-      drawWallCrustCol(ctx, worldW - 60, Math.max(ry0, viewTop - 120), Math.min(ry1, viewBottom + 120), false);
+      const wallTop = ry0 > -100 ? ry0 + 44 : ry0;
+      const wallBot = ry1 < wH + 100 ? ry1 - 44 : ry1;
+      if (wallBot > wallTop) {
+        drawWallCrustCol(ctx, worldW - 60, Math.max(wallTop, viewTop - 160), Math.min(wallBot, viewBottom + 160), false);
+      }
       if (ry1 < wH + 100 && cL.ready) {
-        const capH = 190, capW = Math.round(capH * (cL.w / cL.h));
+        const capH = 186, capW = Math.round(capH * (cL.w / cL.h));
         ctx.save();
-        ctx.translate(worldW - 60 - 30, ry1 + 10);
+        ctx.translate(worldW - 60 - 42, ry1 + 10);
         ctx.scale(1, -1);
-        ctx.drawImage(cL.img, 0, 0, capW, capH);
+        drawCorner(ctx, cL, 0, 0, capW, capH);
         ctx.restore();
       }
       if (ry0 > -100 && cL.ready) {
-        const capH = 172, capW = Math.round(capH * (cL.w / cL.h));
-        ctx.drawImage(cL.img, worldW - 60 - 34, ry0 - 12, capW, capH);
+        const capH = 176, capW = Math.round(capH * (cL.w / cL.h));
+        drawCorner(ctx, cL, worldW - 60 - 42, ry0 - 12, capW, capH);
       }
     }
   }
 
-  // Solid interior rock blocks (lush hand-painted stone column without exposed black interior box!)
+  // Solid interior rock blocks (climbable columns, gate lintels & cave overhangs — fused seamlessly over outer walls!)
   const ce = ss.crust_ceil;
   for (const sb of sbs) {
     if (sb.x1 < viewLeft - 140 || sb.x0 > viewRight + 140) continue;
     if (sb.y1 < viewTop - 140 || sb.y0 > viewBottom + 140) continue;
-    drawWallCrustCol(ctx, sb.x0 + 44, sb.y0 + 28, sb.y1 - 28, false);
-    drawWallCrustCol(ctx, sb.x1 - 44, sb.y0 + 28, sb.y1 - 28, true);
-    drawFloorCrustRow(ctx, sb.x0 + 8, sb.x1 - 8, sb.y0, 112, 3);
-    if (ce.ready) {
-      const cH = 126, cW = Math.round(cH * (ce.w / ce.h));
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(sb.x0 + 8, sb.y1 - cH, (sb.x1 - sb.x0) - 16, cH + 34);
-      ctx.clip();
-      for (let tx = sb.x0 + 4; tx < sb.x1 - 4; tx += cW - 6) {
-        ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, sb.y1 - Math.round(cH * 0.78), cW + 2, cH);
-      }
-      ctx.restore();
+    const bw = sb.x1 - sb.x0;
+    const bh = sb.y1 - sb.y0;
+    const midX = (sb.x0 + sb.x1) * 0.5;
+    const midY = (sb.y0 + sb.y1) * 0.5;
+    const openL = sb.x0 > 10;
+    const openR = sb.x1 < worldW - 10;
+    const openT = sb.y0 > 0;
+    const openB = sb.y1 < wH;
+
+    // 1. Pure-black core rendered AFTER outer walls so cave roofs/shelves absorb outer wall edges seamlessly
+    const inL = openL ? Math.min(36, bw * 0.25) : -80;
+    const inR = openR ? Math.min(36, bw * 0.25) : -80;
+    const inT = openT ? Math.min(34, bh * 0.25) : -60;
+    const inB = openB ? Math.min(38, bh * 0.25) : -60;
+    const rx0 = sb.x0 + inL;
+    const ry0 = sb.y0 + inT;
+    const rw = (sb.x1 - inR) - rx0;
+    const rh = (sb.y1 - inB) - ry0;
+    if (rw > 0 && rh > 0) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(rx0, ry0, rw, rh);
     }
+
+    // 2. Top mossy crust (inset from open sides so black backing never notches side rock walls)
+    if (openT) {
+      const fH = Math.min(112, Math.max(76, bh * 0.58));
+      const tx0 = openL ? sb.x0 + Math.min(40, bw * 0.24) : sb.x0 - 20;
+      const tx1 = openR ? sb.x1 - Math.min(40, bw * 0.24) : sb.x1 + 20;
+      if (tx1 > tx0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(tx0, sb.y0 - 36, tx1 - tx0, (openB ? midY + 8 : sb.y1 + 40) - (sb.y0 - 36));
+        ctx.clip();
+        drawFloorCrustRow(ctx, tx0 - 8, tx1 + 8, sb.y0, fH, 3);
+        ctx.restore();
+      }
+    }
+
+    // 3. Bottom mossy ceiling crust (inset from open sides so black upper strip never notches side walls)
+    if (openB && ce.ready) {
+      const cH = Math.min(132, Math.max(92, bh * 0.62));
+      const cW = Math.round(cH * (ce.w / ce.h));
+      const bx0 = openL ? sb.x0 + Math.min(40, bw * 0.24) : sb.x0 - 20;
+      const bx1 = openR ? sb.x1 - Math.min(40, bw * 0.24) : sb.x1 + 20;
+      if (bx1 > bx0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx0, openT ? midY - 12 : sb.y0 - 40, bx1 - bx0, (sb.y1 + 46) - (openT ? midY - 12 : sb.y0 - 40));
+        ctx.clip();
+        for (let tx = bx0 - 8; tx < bx1 + 12; tx += cW - 6) {
+          ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, sb.y1 - Math.round(cH * 0.76), cW + 2, cH);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4. Side rock walls clipped strictly to left/right half
+    const wallY0 = openT ? sb.y0 + 34 : sb.y0 - 40;
+    const wallY1 = openB ? sb.y1 - 34 : sb.y1 + 40;
+    if (wallY1 > wallY0) {
+      if (openL) drawWallCrustCol(ctx, sb.x0 + 35, wallY0, wallY1, false, sb.x0 - 36, openR ? midX + 2 : sb.x1 + 36);
+      if (openR) drawWallCrustCol(ctx, sb.x1 - 35, wallY0, wallY1, true, openL ? midX - 2 : sb.x0 - 36, sb.x1 + 36);
+    }
+
+    // 5. Corner caps strictly quadrant-clipped & border-cropped
     if (cL.ready && cR.ready) {
-      const ch = 136;
+      const ch = Math.min(144, Math.max(94, Math.round(Math.min(bh * (openT && openB ? 0.56 : 0.78), bw * (openL && openR ? 0.58 : 0.85)))));
       const cwL = Math.round(ch * (cL.w / cL.h));
       const cwR = Math.round(ch * (cR.w / cR.h));
-      ctx.drawImage(cL.img, sb.x0 - 8, sb.y0 - Math.round(ch * 0.068), cwL, ch);
-      ctx.drawImage(cR.img, sb.x1 + 8 - cwR, sb.y0 - Math.round(ch * 0.068), cwR, ch);
-      ctx.save();
-      ctx.translate(sb.x0 - 8, sb.y1 + 8);
-      ctx.scale(1, -1);
-      ctx.drawImage(cL.img, 0, 0, cwL, ch);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(sb.x1 + 8 - cwR, sb.y1 + 8);
-      ctx.scale(1, -1);
-      ctx.drawImage(cR.img, 0, 0, cwR, ch);
-      ctx.restore();
+      const leftClipR = openR ? (midX + 2) : (sb.x1 + 40);
+      const rightClipL = openL ? (midX - 2) : (sb.x0 - 40);
+      const topClipB = openB ? (midY + 2) : (sb.y1 + 40);
+      const botClipT = openT ? (midY - 2) : (sb.y0 - 40);
+
+      if (openT && openL) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sb.x0 - 36, sb.y0 - 36, leftClipR - (sb.x0 - 36), topClipB - (sb.y0 - 36));
+        ctx.clip();
+        drawCorner(ctx, cL, sb.x0 - 14, sb.y0 - Math.round(ch * 0.068), cwL, ch);
+        ctx.restore();
+      }
+      if (openT && openR) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rightClipL, sb.y0 - 36, (sb.x1 + 36) - rightClipL, topClipB - (sb.y0 - 36));
+        ctx.clip();
+        drawCorner(ctx, cR, sb.x1 + 14 - cwR, sb.y0 - Math.round(ch * 0.068), cwR, ch);
+        ctx.restore();
+      }
+      if (openB && openL) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sb.x0 - 36, botClipT, leftClipR - (sb.x0 - 36), (sb.y1 + 36) - botClipT);
+        ctx.clip();
+        ctx.translate(sb.x0 - 14, sb.y1 + 10);
+        ctx.scale(1, -1);
+        drawCorner(ctx, cL, 0, 0, cwL, ch);
+        ctx.restore();
+      }
+      if (openB && openR) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rightClipL, botClipT, (sb.x1 + 36) - rightClipL, (sb.y1 + 36) - botClipT);
+        ctx.clip();
+        ctx.translate(sb.x1 + 14 - cwR, sb.y1 + 10);
+        ctx.scale(1, -1);
+        drawCorner(ctx, cR, 0, 0, cwR, ch);
+        ctx.restore();
+      }
     }
   }
 
-  // Solid Overhanging Ceiling Crusts
+  // Solid Overhanging Ceiling Crusts (dynamic corner sizing & midpoint clipping eliminate vertical seams!)
   if (ce.ready) {
     const cH = 148;
     const cW = Math.round(cH * (ce.w / ce.h));
-    const capH = 235;
-    const capWL = cL.ready ? Math.round(capH * (cL.w / cL.h)) : 200;
-    const capWR = cR.ready ? Math.round(capH * (cR.w / cR.h)) : 200;
     for (const cb of cbs) {
       if (cb.x1 < viewLeft - 160 || cb.x0 > viewRight + 160) continue;
       if (cb.y1 < viewTop - 220 || cb.y0 > viewBottom + 160) continue;
+      const cw = cb.x1 - cb.x0;
+      const midX = (cb.x0 + cb.x1) * 0.5;
       const openL = cb.x0 > 10;
       const openR = cb.x1 < worldW - 10;
-      const spanL = openL ? cb.x0 + 72 : cb.x0;
-      const spanR = openR ? cb.x1 - 72 : cb.x1;
+      const capH = Math.min(210, Math.max(126, Math.round(cw * (openL && openR ? 0.58 : 0.85))));
+      const capWL = cL.ready ? Math.round(capH * (cL.w / cL.h)) : 180;
+      const capWR = cR.ready ? Math.round(capH * (cR.w / cR.h)) : 180;
+
+      const spanL = openL ? cb.x0 + Math.min(40, cw * 0.22) : cb.x0 - 12;
+      const spanR = openR ? cb.x1 - Math.min(40, cw * 0.22) : cb.x1 + 12;
       if (spanR > spanL) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(spanL - 2, cb.y0 - 60, (spanR - spanL) + 4, (cb.y1 - cb.y0) + 150);
+        ctx.rect(spanL, cb.y0 - 60, spanR - spanL, (cb.y1 - cb.y0) + 150);
         ctx.clip();
         for (let tx = spanL - 8; tx < spanR + 12; tx += cW - 6) {
           ctx.drawImage(ce.img, 6, 0, ce.w - 12, ce.h, tx, cb.y1 - Math.round(cH * 0.76), cW + 2, cH);
         }
         ctx.restore();
       }
+
+      // Vertical rock side faces above ceiling corners if block is tall
+      if (openL && (cb.y1 - cb.y0) > capH * 0.72) {
+        drawWallCrustCol(ctx, cb.x0 + 28, cb.y0 - 40, cb.y1 - capH * 0.45, false, cb.x0 - 36, openR ? midX + 2 : cb.x1 + 20);
+      }
+      if (openR && (cb.y1 - cb.y0) > capH * 0.72) {
+        drawWallCrustCol(ctx, cb.x1 - 28, cb.y0 - 40, cb.y1 - capH * 0.45, true, openL ? midX - 2 : cb.x0 - 20, cb.x1 + 36);
+      }
+
       if (openL && cL.ready) {
+        const clipR = openR ? (midX + 2) : (cb.x1 + 20);
         ctx.save();
-        ctx.translate(cb.x0 - 30, cb.y1 + 12);
+        ctx.beginPath();
+        ctx.rect(cb.x0 - 44, cb.y0 - 60, clipR - (cb.x0 - 44), (cb.y1 - cb.y0) + 150);
+        ctx.clip();
+        ctx.translate(cb.x0 - 18, cb.y1 + 12);
         ctx.scale(1, -1);
-        ctx.drawImage(cL.img, 0, 0, capWL, capH);
+        drawCorner(ctx, cL, 0, 0, capWL, capH);
         ctx.restore();
       }
       if (openR && cR.ready) {
+        const clipL = openL ? (midX - 2) : (cb.x0 - 20);
         ctx.save();
-        ctx.translate(cb.x1 + 30 - capWR, cb.y1 + 12);
+        ctx.beginPath();
+        ctx.rect(clipL, cb.y0 - 60, (cb.x1 + 44) - clipL, (cb.y1 - cb.y0) + 150);
+        ctx.clip();
+        ctx.translate(cb.x1 + 18 - capWR, cb.y1 + 12);
         ctx.scale(1, -1);
-        ctx.drawImage(cR.img, 0, 0, capWR, capH);
+        drawCorner(ctx, cR, 0, 0, capWR, capH);
         ctx.restore();
       }
     }
@@ -951,6 +1144,7 @@ export function renderSilksongFootOverlap(
 
   const segs = rm.groundSegments || [];
   if (segs.length === 0) return;
+  const worldW = rm.worldW || 2400;
   const sortedSegs = [...segs].sort((a, b) => a.x0 - b.x0);
   const spans = [[sortedSegs[0]]];
   for (let i = 1; i < sortedSegs.length; i++) {
@@ -970,15 +1164,24 @@ export function renderSilksongFootOverlap(
     const first = span[0];
     const last = span[span.length - 1];
     if (last.x1 < viewLeft - 80 || first.x0 > viewRight + 80) continue;
-    const xStart = Math.max(first.x0 - 2, Math.floor((viewLeft - 60) / 36) * 36);
-    const xEnd = Math.min(last.x1 + 2, Math.ceil((viewRight + 60) / 36) * 36);
+
+    // Inset away from open chasms, pits & downward step cliffs so Layer 6 black NEVER paints over cliff rock faces!
+    const hasDropLeft = first.x0 > 20 && !sortedSegs.some(s => Math.abs(s.x1 - first.x0) <= 6 && s.y <= first.y + 12);
+    const hasDropRight = last.x1 < worldW - 20 && !sortedSegs.some(s => Math.abs(s.x0 - last.x1) <= 6 && s.y <= last.y + 12);
+    const spanLeft = hasDropLeft ? (first.x0 + 54) : (first.x0 - 2);
+    const spanRight = hasDropRight ? (last.x1 - 54) : (last.x1 + 2);
+    if (spanRight - spanLeft < 18) continue;
+
+    const xStart = Math.max(spanLeft, Math.floor((viewLeft - 60) / 28) * 28);
+    const xEnd = Math.min(spanRight, Math.ceil((viewRight + 60) / 28) * 28);
     if (xEnd <= xStart) continue;
 
     const smoothY = (x) => {
+      let y = (x < first.x0 ? first.y : last.y) + 42;
       for (let i = 0; i < span.length; i++) {
         const s = span[i];
         if (x >= s.x0 && x <= s.x1) {
-          let y = s.y + 42;
+          y = s.y + 42;
           if (i > 0 && x - s.x0 < 56) {
             const t = (x - s.x0) / 56;
             const sm = t * t * (3 - 2 * t);
@@ -991,19 +1194,33 @@ export function renderSilksongFootOverlap(
             const mid = (span[i + 1].y + s.y) * 0.5 + 42;
             y = mid + (y - mid) * sm;
           }
-          return y;
+          break;
         }
       }
-      return (x < first.x0 ? first.y : last.y) + 42;
+      // Smoothly taper downward into the corner rock belly near cliff drops
+      if (hasDropLeft && x - spanLeft < 34) {
+        const t = Math.max(0, (x - spanLeft) / 34);
+        const sm = t * t * (3 - 2 * t);
+        y += (1 - sm) * 68;
+      }
+      if (hasDropRight && spanRight - x < 34) {
+        const t = Math.max(0, (spanRight - x) / 34);
+        const sm = t * t * (3 - 2 * t);
+        y += (1 - sm) * 68;
+      }
+      return y;
     };
+
+    const sampleY = (x) => smoothY(x) + Math.sin(x * 0.025) * 9 + Math.cos(x * 0.062) * 5;
+    const gridStart = Math.ceil(xStart / 28) * 28;
 
     ctx.beginPath();
     ctx.moveTo(xStart, bottomY);
-    for (let x = xStart; x <= xEnd; x += 28) {
-      const bump = Math.sin(x * 0.025) * 9 + Math.cos(x * 0.062) * 5;
-      ctx.lineTo(x, smoothY(x) + bump);
+    ctx.lineTo(xStart, sampleY(xStart));
+    for (let x = gridStart; x < xEnd; x += 28) {
+      ctx.lineTo(x, sampleY(x));
     }
-    ctx.lineTo(xEnd, smoothY(xEnd));
+    ctx.lineTo(xEnd, sampleY(xEnd));
     ctx.lineTo(xEnd, bottomY);
     ctx.closePath();
     ctx.fill();

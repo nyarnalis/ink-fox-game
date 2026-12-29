@@ -304,7 +304,9 @@ export const ROOMS = [
       { x0: -60,  x1: 380,  y0: -120, y1: 196 },
       { x0: 1160, x1: 1620, y0: -120, y1: 180 }
     ],
-    solidBlocks: [],
+    solidBlocks: [
+      { x0: 2050, x1: 2460, y0: -120, y1: 352 }
+    ],
     platforms: [],
     inkPuddles: [{ x0: 880, x1: 1020 }, { x0: 1760, x1: 1900 }],
     props: [
@@ -317,7 +319,7 @@ export const ROOMS = [
     microProps: makeMicroProps(2400, 16, 1, R1_SEGS),
     npcs: [],
     portals: [
-      { id: 'r1_r2', dir: 'right', x0: 2300, x1: 2420, y0: 280, y1: 620, targetRoom: 1, targetX: 150, targetY: 536, enterFacing: 1 }
+      { id: 'r1_r2', dir: 'right', x0: 2300, x1: 2420, y0: 352, y1: 620, targetRoom: 1, targetX: 150, targetY: 536, enterFacing: 1 }
     ],
     breakables: [
       { id: 'r1_sec_shards', kind: 'shardCluster', x: 190,  y: 506, w: 86, h: 92,  hp: 2, shards: 6 },
@@ -365,12 +367,13 @@ export const ROOMS = [
       { key: 'sp_broken_cage', x: 520,  y: 568, h: 192, flip: 1 },
       { key: 'lm_lantern',     x: 830,  y: 568, h: 148, flip: 1, glow: true },
       { key: 'lm_lantern',     x: 1400, y: 518, h: 138, flip: -1, glow: true },
-      { key: 'lm_lantern',     x: 2010, y: 568, h: 142, flip: 1, glow: true }
+      { key: 'lm_lantern',     x: 2000, y: 568, h: 142, flip: 1, glow: true }
     ],
     ceilVines: [
       { x: 180,  y: 186, h: 120, flip: 1 },
       { x: 1240, y: 170, h: 132, flip: 1 },
-      { x: 1475, y: 170, h: 124, flip: -1 }
+      { x: 1475, y: 170, h: 124, flip: -1 },
+      { x: 2220, y: 344, h: 104, flip: -1 }
     ],
     footDressing: [
       { key: 'foot_moss_1', x: 160,  y: 572, h: 90, flip: 1 },
@@ -388,13 +391,13 @@ export const ROOMS = [
     fgTop: [
       { key: 'fg_canopy_top',   x: 240,  y: -16, h: 270, flip: 1 },
       { key: 'fg_hanging_vine', x: 1380, y: -12, h: 215, flip: -1 },
-      { key: 'fg_arch_branch',  x: 2260, y: -8,  h: 220, flip: 1 }
+      { key: 'fg_hanging_vine', x: 2200, y: -12, h: 210, flip: 1 }
     ],
     fgBottom: [
       { key: 'fg_bamboo_tall', x: 95,   y: 745, h: 470, flip: 1 },
       { key: 'fg_reeds_low',   x: 420,  y: 726, h: 175, flip: 1 },
       { key: 'fg_mush_2',      x: 1110, y: 728, h: 220, flip: -1 },
-      { key: 'fg_bamboo_tall', x: 1595, y: 742, h: 510, flip: -1 },
+      { key: 'fg_bamboo_tall', x: 1565, y: 742, h: 430, flip: -1 },
       { key: 'fg_reeds_low',   x: 2270, y: 726, h: 185, flip: -1 }
     ]
   },
@@ -444,7 +447,7 @@ export const ROOMS = [
     pogoNodes: [],
     waterPools: [
       { x0: 980,  x1: 1200, y: 732, surfaceY: 706, glow: false },
-      { x0: 1360, x1: 1650, y: 732, surfaceY: 706, glow: false }
+      { x0: 1360, x1: 1662, y: 732, surfaceY: 706, glow: false }
     ],
     secretZones: [],
     pickups: [],
@@ -499,7 +502,7 @@ export const ROOMS = [
     ],
     fgTop: [
       { key: 'fg_canopy_top',   x: 220,  y: -16, h: 270, flip: 1 },
-      { key: 'fg_arch_branch',  x: 1260, y: -10, h: 240, flip: 1 },
+      { key: 'fg_hanging_vine', x: 2295, y: -12, h: 220, flip: 1 },
       { key: 'fg_canopy_top',   x: 2410, y: -16, h: 275, flip: -1 }
     ],
     fgBottom: [
@@ -527,10 +530,13 @@ export const ROOMS = [
     groundSegments: R3_SEGS,
     ceilingBlocks: [
       { x0: -60,  x1: 760,  y0: -120, y1: 165 },
-      { x0: 1040, x1: 1980, y0: -120, y1: 165 },
+      { x0: 1040, x1: 1845, y0: -120, y1: 165 },
       { x0: 2280, x1: 2460, y0: -120, y1: 165 }
     ],
-    solidBlocks: [],
+    solidBlocks: [
+      // Solid stone gatehouse lintel sealing above locked shortcut grate (prevents jumping over!)
+      { x0: 1825, x1: 1980, y0: -120, y1: 356 }
+    ],
     platforms: [
       // One-way cover over R8 return chimney (230..370)
       { x: 230,  y: 560, w: 140, mat: 'stone', size: 'sm' },
@@ -540,7 +546,7 @@ export const ROOMS = [
       { x: 790,  y: 184, w: 145, mat: 'stone', size: 'sm' },
       // Right shortcut climb UP to R6 Bell Cavern (1980..2280)
       { x: 2050, y: 432, w: 145, mat: 'stone', size: 'sm' },
-      { x: 1985, y: 306, w: 145, mat: 'stone', size: 'sm' },
+      { x: 2015, y: 306, w: 135, mat: 'stone', size: 'sm' },
       { x: 2075, y: 182, w: 145, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [{ x0: 1120, x1: 1245 }],
@@ -652,27 +658,31 @@ export const ROOMS = [
     ],
     solidBlocks: [
       // Central climbable mossy rock column (wall-jump up mid shaft!)
-      { x0: 675, x1: 875, y0: 960, y1: 1270, wallClimb: true }
+      { x0: 675,  x1: 875,  y0: 960,  y1: 1270, wallClimb: true },
+      // Bottom-right secret cavern roof hiding top of fg_secret_curtain cleanly
+      { x0: 1215, x1: 1640, y0: 1630, y1: 1808 },
+      // Summit solid cliff shelf anchoring locked sanctum gate & separating R7 from R6 below
+      { x0: 1265, x1: 1640, y0: 310,  y1: 482 }
     ],
     platforms: [
       // Bottom -> Mid Left (R5)
-      { x: 970,  y: 1900, w: 155, mat: 'stone', size: 'sm' },
+      { x: 985,  y: 1890, w: 145, mat: 'stone', size: 'sm' },
       { x: 420,  y: 1780, w: 235, mat: 'stone', size: 'lg' },
       { x: 910,  y: 1650, w: 235, mat: 'stone', size: 'lg' },
       { x: 560,  y: 1525, w: 155, mat: 'stone', size: 'sm' },
       { x: 110,  y: 1400, w: 340, mat: 'stone', size: 'lg' },
       // Mid -> Upper Right (R6)
-      { x: 930,  y: 1280, w: 150, mat: 'stone', size: 'sm' },
-      { x: 1160, y: 1155, w: 150, mat: 'stone', size: 'sm' },
-      { x: 940,  y: 1030, w: 150, mat: 'stone', size: 'sm' },
+      { x: 955,  y: 1275, w: 150, mat: 'stone', size: 'sm' },
+      { x: 1210, y: 1155, w: 155, mat: 'stone', size: 'sm' },
+      { x: 965,  y: 1030, w: 150, mat: 'stone', size: 'sm' },
       { x: 260,  y: 940,  w: 235, mat: 'stone', root: true },
-      { x: 960,  y: 830,  w: 160, mat: 'stone', size: 'sm' },
-      { x: 1210, y: 740,  w: 330, mat: 'stone', size: 'lg' },
-      // Upper -> Summit Right (R7, locked behind sanctum grate!)
+      { x: 1010, y: 855,  w: 155, mat: 'stone', size: 'sm' },
+      { x: 1220, y: 740,  w: 320, mat: 'stone', size: 'lg' },
+      // Upper -> Summit Right (R7, locked behind sanctum grate on solid cliff shelf!)
       { x: 910,  y: 620,  w: 155, mat: 'stone', size: 'sm' },
       { x: 420,  y: 500,  w: 240, mat: 'stone', root: true },
       { x: 810,  y: 392,  w: 155, mat: 'stone', size: 'sm' },
-      { x: 1020, y: 310,  w: 520, mat: 'stone', size: 'lg' }
+      { x: 1015, y: 310,  w: 265, mat: 'stone', size: 'lg' }
     ],
     inkPuddles: [],
     props: [
@@ -687,13 +697,13 @@ export const ROOMS = [
       { id: 'r4_r3', dir: 'down',  x0: 660,  x1: 940,  y0: 2095, y1: 2220, targetRoom: 2, targetX: 890,  targetY: 160, enterFacing: 1 },
       { id: 'r4_r5', dir: 'left',  x0: -20,  x1: 105,  y0: 1120, y1: 1440, targetRoom: 4, targetX: 2240, targetY: 560, enterFacing: -1 },
       { id: 'r4_r6', dir: 'right', x0: 1495, x1: 1620, y0: 490,  y1: 775,  targetRoom: 5, targetX: 150,  targetY: 540, enterFacing: 1 },
-      { id: 'r4_r7', dir: 'right', x0: 1495, x1: 1620, y0: 85,   y1: 340,  targetRoom: 6, targetX: 150,  targetY: 552, enterFacing: 1 }
+      { id: 'r4_r7', dir: 'right', x0: 1495, x1: 1620, y0: 95,   y1: 315,  targetRoom: 6, targetX: 150,  targetY: 552, enterFacing: 1 }
     ],
     breakables: [
       { id: 'r4_sec_shards', kind: 'shardCluster', x: 1405, y: 2020, w: 86, h: 92, hp: 2, shards: 6 }
     ],
     gates: [
-      { id: 'r7_sanctum_seal', x: 1295, y: 310, h: 220, open: false, hint: 'ตีระฆังโบราณในถ้ำระฆังศิลาฝั่งขวาชั้นกลาง' }
+      { id: 'r7_sanctum_seal', x: 1320, y: 310, h: 215, open: false, hint: 'ตีระฆังโบราณในถ้ำระฆังศิลาฝั่งขวาชั้นกลาง' }
     ],
     levers: [],
     pogoNodes: [
@@ -702,7 +712,7 @@ export const ROOMS = [
     ],
     waterPools: [],
     secretZones: [
-      { id: 'r4_sec', x0: 1235, x1: 1545, y0: 1790, y1: 2030, sprite: 'fg_secret_curtain' }
+      { id: 'r4_sec', x0: 1235, x1: 1545, y0: 1775, y1: 2030, sprite: 'fg_secret_curtain' }
     ],
     pickups: [],
     hazardPits: [],
@@ -747,7 +757,7 @@ export const ROOMS = [
     footDressing: [
       { key: 'foot_moss_1', x: 200,  y: 2088, h: 92, flip: 1 },
       { key: 'foot_moss_2', x: 520,  y: 2088, h: 94, flip: -1 },
-      { key: 'foot_moss_1', x: 1040, y: 2088, h: 96, flip: 1 }
+      { key: 'foot_moss_1', x: 1140, y: 2088, h: 96, flip: 1 }
     ],
     fgTop: [
       { key: 'fg_hanging_vine', x: 420,  y: -14, h: 250, flip: 1 },
@@ -775,13 +785,16 @@ export const ROOMS = [
     mapRect: { x: 2.3, y: 2.1, w: 2.3, h: 1.1, label: 'ชะง่อนผาสายลม' },
     groundSegments: R5_SEGS,
     ceilingBlocks: [
-      { x0: -60, x1: 280, y0: -120, y1: 140 }
+      { x0: -60,  x1: 280,  y0: -120, y1: 140 },
+      { x0: 1960, x1: 2460, y0: -120, y1: 155 }
     ],
     solidBlocks: [],
     platforms: [
       { x: 1070, y: 495, w: 215, mat: 'stone', root: true },
-      // Optional right-upper treasure alcove guarded by cracked wall!
-      { x: 1960, y: 420, w: 360, mat: 'stone', size: 'lg' }
+      // Stepping ledge up to the right-upper treasure vault (clear of ground & lantern!)
+      { x: 1885, y: 456, w: 105, mat: 'stone', size: 'sm' },
+      // Optional right-upper treasure alcove guarded by cracked wall under stone ceiling!
+      { x: 1965, y: 350, w: 345, mat: 'stone', size: 'lg' }
     ],
     inkPuddles: [],
     props: [],
@@ -791,11 +804,11 @@ export const ROOMS = [
     microProps: makeMicroProps(2400, 12, 13, R5_SEGS),
     npcs: [],
     portals: [
-      { id: 'r5_r4', dir: 'right', x0: 2295, x1: 2420, y0: 280, y1: 620, targetRoom: 3, targetX: 165, targetY: 1340, enterFacing: 1 }
+      { id: 'r5_r4', dir: 'right', x0: 2295, x1: 2420, y0: 365, y1: 620, targetRoom: 3, targetX: 165, targetY: 1340, enterFacing: 1 }
     ],
     breakables: [
-      { id: 'r5_wall',   kind: 'stoneWall',    x: 2045, y: 420, w: 72, h: 185, hp: 3 },
-      { id: 'r5_shards', kind: 'shardCluster', x: 2225, y: 420, w: 86, h: 92,  hp: 2, shards: 8 }
+      { id: 'r5_wall',   kind: 'stoneWall',    x: 2045, y: 350, w: 72, h: 195, hp: 3 },
+      { id: 'r5_shards', kind: 'shardCluster', x: 2205, y: 350, w: 86, h: 92,  hp: 2, shards: 8 }
     ],
     gates: [],
     levers: [],
@@ -842,12 +855,13 @@ export const ROOMS = [
       { key: 'bg_mid_pillar', x: 1920, y: 660, h: 580, flip: -1, alpha: 0.50 }
     ],
     landmarks: [
-      { key: 'sp_sanctum_pillar', x: 170, y: 492, h: 205, flip: 1 },
-      { key: 'lm_lantern',        x: 405, y: 492, h: 148, flip: 1, glow: true },
-      { key: 'lm_lantern',        x: 1850, y: 562, h: 142, flip: -1, glow: true }
+      { key: 'sp_sanctum_pillar', x: 170,  y: 492, h: 205, flip: 1 },
+      { key: 'lm_lantern',        x: 405,  y: 492, h: 148, flip: 1, glow: true },
+      { key: 'lm_lantern',        x: 1810, y: 562, h: 142, flip: -1, glow: true }
     ],
     ceilVines: [
-      { x: 140, y: 132, h: 135, flip: 1 }
+      { x: 140,  y: 132, h: 135, flip: 1 },
+      { x: 2140, y: 148, h: 105, flip: -1 }
     ],
     footDressing: [
       { key: 'foot_moss_1', x: 210,  y: 558, h: 92, flip: 1 },
@@ -856,8 +870,8 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2210, y: 632, h: 94, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_canopy_top',  x: 180,  y: -16, h: 265, flip: 1 },
-      { key: 'fg_arch_branch', x: 1180, y: -12, h: 240, flip: -1 }
+      { key: 'fg_canopy_top',   x: 180,  y: -16, h: 265, flip: 1 },
+      { key: 'fg_hanging_vine', x: 2290, y: -12, h: 210, flip: -1 }
     ],
     fgBottom: [
       { key: 'fg_bamboo_tall', x: 90,   y: 920, h: 490, flip: 1 },
@@ -881,13 +895,13 @@ export const ROOMS = [
     mapRect: { x: 6.1, y: 2.1, w: 2.0, h: 1.3, label: 'ถ้ำระฆังศิลา' },
     groundSegments: R6_SEGS,
     ceilingBlocks: [
-      { x0: -60, x1: 2060, y0: -120, y1: 155 }
+      { x0: -60, x1: 2060, y0: -120, y1: 112 }
     ],
     solidBlocks: [],
     platforms: [
-      { x: 520,  y: 422, w: 210, mat: 'stone', root: true },
-      { x: 800,  y: 312, w: 260, mat: 'stone', size: 'lg' },
-      { x: 1170, y: 418, w: 170, mat: 'stone', size: 'sm' }
+      { x: 500,  y: 440, w: 210, mat: 'stone', root: true },
+      { x: 800,  y: 346, w: 260, mat: 'stone', size: 'lg' },
+      { x: 1145, y: 438, w: 155, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [{ x0: 420, x1: 560 }, { x0: 1020, x1: 1160 }],
     props: [
@@ -895,8 +909,8 @@ export const ROOMS = [
     ],
     grass: [],
     inkEmitters: [
-      { x: 660,  y: 165, groundY: 540, timer: 1.0, period: 2.6, swell: 0 },
-      { x: 1380, y: 165, groundY: 540, timer: 1.7, period: 3.1, swell: 0 }
+      { x: 660,  y: 120, groundY: 540, timer: 1.0, period: 2.6, swell: 0 },
+      { x: 1380, y: 120, groundY: 540, timer: 1.7, period: 3.1, swell: 0 }
     ],
     talismans: [],
     microProps: makeMicroProps(2000, 12, 17, R6_SEGS),
@@ -909,7 +923,7 @@ export const ROOMS = [
     gates: [],
     levers: [
       {
-        id: 'r6_sanctum_bell', kind: 'bell', x: 930, y: 312,
+        id: 'r6_sanctum_bell', kind: 'bell', x: 930, y: 346,
         unlocks: 'r7_sanctum_seal',
         bannerTitle: 'เสียงระฆังก้องทั่วหุบเขา!',
         bannerSub: 'ประตูผนึกสู่วิหารร้างยอดผาเปิดออกแล้ว'
@@ -949,14 +963,14 @@ export const ROOMS = [
     landmarks: [
       { key: 'sp_glow_fungus', x: 420,  y: 544, h: 108, flip: 1,  glowJade: true },
       { key: 'lm_lantern',     x: 780,  y: 542, h: 140, flip: 1,  glow: true },
-      { key: 'sp_glow_fungus', x: 1320, y: 544, h: 122, flip: -1, glowJade: true },
+      { key: 'sp_glow_fungus', x: 1415, y: 544, h: 122, flip: -1, glowJade: true },
       { key: 'lm_lantern',     x: 1645, y: 542, h: 136, flip: -1, glow: true }
     ],
     ceilVines: [
-      { x: 260,  y: 148, h: 138, flip: 1 },
-      { x: 640,  y: 148, h: 122, flip: -1 },
-      { x: 1260, y: 148, h: 140, flip: 1 },
-      { x: 1640, y: 148, h: 125, flip: -1 }
+      { x: 260,  y: 106, h: 138, flip: 1 },
+      { x: 640,  y: 106, h: 122, flip: -1 },
+      { x: 1260, y: 106, h: 140, flip: 1 },
+      { x: 1640, y: 106, h: 125, flip: -1 }
     ],
     footDressing: [
       { key: 'foot_moss_1', x: 240,  y: 620, h: 92, flip: 1 },
@@ -992,7 +1006,7 @@ export const ROOMS = [
     solidBlocks: [],
     platforms: [
       { x: 640,  y: 422, w: 165, mat: 'stone', size: 'sm' },
-      { x: 1580, y: 422, w: 165, mat: 'stone', size: 'sm' }
+      { x: 1515, y: 422, w: 165, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [{ x0: 1080, x1: 1320 }],
     props: [],
@@ -1072,8 +1086,8 @@ export const ROOMS = [
       { key: 'foot_moss_2', x: 2290, y: 620, h: 92, flip: -1 }
     ],
     fgTop: [
-      { key: 'fg_arch_branch', x: 280,  y: -10, h: 225, flip: 1 },
-      { key: 'fg_arch_branch', x: 2040, y: -10, h: 235, flip: -1 }
+      { key: 'fg_canopy_top', x: 170,  y: -16, h: 245, flip: 1 },
+      { key: 'fg_canopy_top', x: 2295, y: -16, h: 250, flip: -1 }
     ],
     fgBottom: [
       { key: 'fg_reeds_low',   x: 165,  y: 726, h: 185, flip: 1 },
@@ -1098,11 +1112,15 @@ export const ROOMS = [
     groundSegments: R8_SEGS,
     ceilingBlocks: [
       { x0: -60,  x1: 190,  y0: -120, y1: 185 },
-      { x0: 390,  x1: 1680, y0: -120, y1: 185 },
+      { x0: 390,  x1: 735,  y0: -120, y1: 185 },
+      { x0: 1050, x1: 1680, y0: -120, y1: 185 },
       { x0: 1870, x1: 2150, y0: -120, y1: 185 },
       { x0: 2350, x1: 2660, y0: -120, y1: 185 }
     ],
-    solidBlocks: [],
+    solidBlocks: [
+      // Cave roof overhang sealing top of cracked wall & secret curtain on Magnet Charm terrace!
+      { x0: 715, x1: 1070, y0: -120, y1: 302 }
+    ],
     platforms: [
       // Left climb out -> R2 under-bridge stream
       { x: 205,  y: 565, w: 190, mat: 'stone', root: true },
@@ -1136,7 +1154,7 @@ export const ROOMS = [
       { id: 'r8_r3', dir: 'up', x0: 1680, x1: 1875, y0: -50, y1: 105, targetRoom: 2, targetX: 300,  targetY: 530, enterFacing: 1 }
     ],
     breakables: [
-      { id: 'r8_charm_wall',    kind: 'stoneWall',    x: 745,  y: 480, w: 68, h: 185, hp: 3 },
+      { id: 'r8_charm_wall',    kind: 'stoneWall',    x: 748,  y: 480, w: 68, h: 185, hp: 3 },
       { id: 'r8_dive_treasure', kind: 'shardCluster', x: 2255, y: 360, w: 104, h: 112, hp: 2, shards: 14 }
     ],
     gates: [],
@@ -1146,7 +1164,7 @@ export const ROOMS = [
       { x0: 440, x1: 1180, y: 700, surfaceY: 678, glow: true }
     ],
     secretZones: [
-      { id: 'r8_sec', x0: 750, x1: 1045, y0: 255, y1: 495, sprite: 'fg_secret_curtain' }
+      { id: 'r8_sec', x0: 752, x1: 1042, y0: 304, y1: 495, sprite: 'fg_secret_curtain' }
     ],
     pickups: [
       {
@@ -1160,7 +1178,7 @@ export const ROOMS = [
     enemies: [
       createEnemy('r8_e1', 660,  700, 460,  1020,  1, 'inkCrawler'),
       createEnemy('r8_e2', 1420, 700, 1210, 1620, -1, 'inkCrawler'),
-      createEnemy('r8_e3', 1290, 430, 1080, 1600, -1, 'lanternWisp')
+      createEnemy('r8_e3', 1290, 430, 1125, 1600, -1, 'lanternWisp')
     ],
     clearings: [
       { x: 290,  y: 230, r: 340, a: 0.30 },
@@ -1190,7 +1208,7 @@ export const ROOMS = [
     ],
     ceilVines: [
       { x: 520,  y: 178, h: 145, flip: 1 },
-      { x: 960,  y: 178, h: 155, flip: -1 },
+      { x: 905,  y: 296, h: 115, flip: -1 },
       { x: 1420, y: 178, h: 138, flip: 1 },
       { x: 2010, y: 178, h: 142, flip: -1 }
     ],
