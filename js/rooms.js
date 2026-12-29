@@ -249,8 +249,8 @@ const R1_SEGS = [
 
 const R2_SEGS = [
   { x0: 0,    x1: 980,  y: 536 },
-  { x0: 980,  x1: 1200, y: 732 },
-  { x0: 1360, x1: 1650, y: 732 },
+  { x0: 980,  x1: 1165, y: 732 },
+  { x0: 1315, x1: 1650, y: 732 },
   { x0: 1650, x1: 2600, y: 536 }
 ];
 
@@ -330,7 +330,7 @@ export const ROOMS = [
     pogoNodes: [],
     waterPools: [],
     secretZones: [
-      { id: 'r1_sec', x0: 60, x1: 355, y0: 170, y1: 525, sprite: 'fg_secret_curtain' }
+      { id: 'r1_sec', x0: 65, x1: 355, y0: 195, y1: 515, sprite: 'sp_secret_rock_veil', flip: 1 }
     ],
     pickups: [],
     hazardPits: [],
@@ -423,8 +423,9 @@ export const ROOMS = [
     ],
     solidBlocks: [],
     platforms: [
-      { x: 965,  y: 528, w: 510, mat: 'stone', bridge: true },
-      { x: 1500, y: 632, w: 125, mat: 'stone', size: 'sm' }
+      { x: 970,  y: 528, w: 535, mat: 'stone', bridge: true },
+      // Ruined mossy stone staircase abutment anchored solidly into right cliff & stream bedrock
+      { x: 1495, y: 636, w: 155, mat: 'stone', steps: true, drawX: 1478, drawY: 578, drawW: 218, drawH: 186 }
     ],
     inkPuddles: [{ x0: 260, x1: 390 }, { x0: 1920, x1: 2050 }],
     props: [
@@ -439,15 +440,19 @@ export const ROOMS = [
     portals: [
       { id: 'r2_r1', dir: 'left',  x0: -20,  x1: 100,  y0: 280, y1: 620, targetRoom: 0, targetX: 2240, targetY: 566, enterFacing: -1 },
       { id: 'r2_r3', dir: 'right', x0: 2490, x1: 2620, y0: 280, y1: 620, targetRoom: 2, targetX: 140,  targetY: 560, enterFacing: 1 },
-      { id: 'r2_r8', dir: 'down',  x0: 1185, x1: 1375, y0: 880, y1: 1000, targetRoom: 7, targetX: 290, targetY: 165, enterFacing: 1 }
+      { id: 'r2_r8', dir: 'down',  x0: 1155, x1: 1325, y0: 880, y1: 1000, targetRoom: 7, targetX: 290, targetY: 165, enterFacing: 1 }
     ],
     breakables: [],
     gates: [],
     levers: [],
     pogoNodes: [],
     waterPools: [
-      { x0: 980,  x1: 1200, y: 732, surfaceY: 706, glow: false },
-      { x0: 1360, x1: 1662, y: 732, surfaceY: 706, glow: false }
+      { x0: 980,  x1: 1172, y: 732, surfaceY: 706, glow: false, pourRight: true },
+      { x0: 1308, x1: 1655, y: 732, surfaceY: 706, glow: false, pourLeft: true }
+    ],
+    waterfalls: [
+      { x: 1192, y: 705, w: 108, h: 270, flip: -1 },
+      { x: 1288, y: 705, w: 108, h: 270, flip: 1 }
     ],
     secretZones: [],
     pickups: [],
@@ -538,8 +543,8 @@ export const ROOMS = [
       { x0: 1825, x1: 1980, y0: -120, y1: 356 }
     ],
     platforms: [
-      // One-way cover over R8 return chimney (230..370)
-      { x: 230,  y: 560, w: 140, mat: 'stone', size: 'sm' },
+      // One-way weathered bamboo-and-rope hatch over R8 return chimney (230..370)
+      { x: 230,  y: 560, w: 140, mat: 'wood', hatch: true },
       // Chimney climb UP to R4 Bamboo Shaft (760..1040)
       { x: 790,  y: 432, w: 195, mat: 'stone', size: 'lg' },
       { x: 930,  y: 308, w: 135, mat: 'stone', size: 'sm' },
@@ -657,12 +662,12 @@ export const ROOMS = [
       { x0: -60, x1: 1660, y0: -120, y1: 100 }
     ],
     solidBlocks: [
-      // Central climbable mossy rock column (wall-jump up mid shaft!)
-      { x0: 675,  x1: 875,  y0: 960,  y1: 1270, wallClimb: true },
-      // Bottom-right secret cavern roof hiding top of fg_secret_curtain cleanly
+      // Central climbable mossy rock column rendered with solid hand-painted pillar sprite (zero hollow box!)
+      { x0: 675,  x1: 875,  y0: 960,  y1: 1270, wallClimb: true, pillarSprite: true },
+      // Bottom-right secret cavern roof sealing top of sp_secret_rock_veil cleanly
       { x0: 1215, x1: 1640, y0: 1630, y1: 1808 },
-      // Summit solid cliff shelf anchoring locked sanctum gate & separating R7 from R6 below
-      { x0: 1265, x1: 1640, y0: 310,  y1: 482 }
+      // Unified summit solid cliff shelf anchoring both lm_lantern (1165) & locked sanctum gate (1320)
+      { x0: 1030, x1: 1640, y0: 310,  y1: 465 }
     ],
     platforms: [
       // Bottom -> Mid Left (R5)
@@ -678,11 +683,10 @@ export const ROOMS = [
       { x: 260,  y: 940,  w: 235, mat: 'stone', root: true },
       { x: 1010, y: 855,  w: 155, mat: 'stone', size: 'sm' },
       { x: 1220, y: 740,  w: 320, mat: 'stone', size: 'lg' },
-      // Upper -> Summit Right (R7, locked behind sanctum grate on solid cliff shelf!)
+      // Upper -> Summit Right (R7, locked behind sanctum grate on unified cliff shelf!)
       { x: 910,  y: 620,  w: 155, mat: 'stone', size: 'sm' },
       { x: 420,  y: 500,  w: 240, mat: 'stone', root: true },
-      { x: 810,  y: 392,  w: 155, mat: 'stone', size: 'sm' },
-      { x: 1015, y: 310,  w: 265, mat: 'stone', size: 'lg' }
+      { x: 810,  y: 392,  w: 155, mat: 'stone', size: 'sm' }
     ],
     inkPuddles: [],
     props: [
@@ -712,7 +716,7 @@ export const ROOMS = [
     ],
     waterPools: [],
     secretZones: [
-      { id: 'r4_sec', x0: 1235, x1: 1545, y0: 1775, y1: 2030, sprite: 'fg_secret_curtain' }
+      { id: 'r4_sec', x0: 1235, x1: 1545, y0: 1802, y1: 2028, sprite: 'sp_secret_rock_veil', flip: -1 }
     ],
     pickups: [],
     hazardPits: [],
@@ -755,9 +759,9 @@ export const ROOMS = [
       { x: 1420, y: 95, h: 125, flip: -1 }
     ],
     footDressing: [
-      { key: 'foot_moss_1', x: 200,  y: 2088, h: 92, flip: 1 },
-      { key: 'foot_moss_2', x: 520,  y: 2088, h: 94, flip: -1 },
-      { key: 'foot_moss_1', x: 1140, y: 2088, h: 96, flip: 1 }
+      { key: 'foot_moss_1', x: 200,  y: 2098, h: 92, flip: 1 },
+      { key: 'foot_moss_2', x: 520,  y: 2098, h: 94, flip: -1 },
+      { key: 'foot_moss_1', x: 1140, y: 2098, h: 96, flip: 1 }
     ],
     fgTop: [
       { key: 'fg_hanging_vine', x: 420,  y: -14, h: 250, flip: 1 },
@@ -1150,7 +1154,7 @@ export const ROOMS = [
     microProps: makeMicroProps(2600, 14, 29, R8_SEGS),
     npcs: [],
     portals: [
-      { id: 'r8_r2', dir: 'up', x0: 190,  x1: 390,  y0: -50, y1: 105, targetRoom: 1, targetX: 1110, targetY: 710, enterFacing: 1 },
+      { id: 'r8_r2', dir: 'up', x0: 190,  x1: 390,  y0: -50, y1: 105, targetRoom: 1, targetX: 1085, targetY: 710, enterFacing: 1 },
       { id: 'r8_r3', dir: 'up', x0: 1680, x1: 1875, y0: -50, y1: 105, targetRoom: 2, targetX: 300,  targetY: 530, enterFacing: 1 }
     ],
     breakables: [
@@ -1163,9 +1167,10 @@ export const ROOMS = [
     waterPools: [
       { x0: 440, x1: 1180, y: 700, surfaceY: 678, glow: true }
     ],
-    secretZones: [
-      { id: 'r8_sec', x0: 752, x1: 1042, y0: 304, y1: 495, sprite: 'fg_secret_curtain' }
+    waterfalls: [
+      { x: 290, y: -12, w: 140, h: 250, flip: 1 }
     ],
+    secretZones: [],
     pickups: [
       {
         id: 'ravine_magnet_charm', kind: 'magnetCharm', x: 925, y: 480,

@@ -13,6 +13,7 @@ import {
   renderModularForeground
 } from './modular.js';
 import {
+  ss,
   renderSilksongBackground,
   renderSilksongWorld,
   renderSilksongFootOverlap,
@@ -210,11 +211,26 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // ---- LAYER 3b: UPGRADED TAPERED HAND-DRAWN REACTIVE GRASS (sways & slashable!) ----
+  // ---- LAYER 3b: HAND-PAINTED REACTIVE GRASS TUFTS (sways & slashable!) ----
+  const fernSp = useSS ? ss.sp_fern_tuft : null;
   for (const g of state.grass) {
-    if (g.x < viewLeft - 40 || g.x > viewRight + 40) continue;
+    if (g.x < viewLeft - 60 || g.x > viewRight + 60) continue;
     ctx.save();
-    ctx.translate(g.x, g.y);
+    ctx.translate(g.x, g.y + 4);
+    if (fernSp && fernSp.ready) {
+      const targetH = g.cut ? 12 : Math.round(24 + g.h * 0.55);
+      const targetW = Math.round(targetH * (fernSp.w / fernSp.h));
+      const flip = ((Math.round(g.x) % 2) === 0) ? 1 : -1;
+      const sway = (g.cut ? g.angle * 0.15 : g.angle) * 0.55;
+      ctx.transform(flip, 0, Math.sin(sway) * 0.42, 1, 0, 0);
+      if (g.cut) {
+        ctx.drawImage(fernSp.img, 0, fernSp.h * 0.58, fernSp.w, fernSp.h * 0.42, -targetW * 0.5, -targetH, targetW, targetH);
+      } else {
+        ctx.drawImage(fernSp.img, -targetW * 0.5, -targetH, targetW, targetH);
+      }
+      ctx.restore();
+      continue;
+    }
     for (let b = 0; b < g.blades; b++) {
       const frac = (b / Math.max(1, g.blades - 1)) - 0.5;
       const bx = frac * 15;
