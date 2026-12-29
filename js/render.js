@@ -1311,20 +1311,12 @@ export function render(ctx) {
     const toY = gy => mapY0 + (gy / gyMax) * mapH;
 
     const links = [
-      { a: 0, b: 1, pts: [[2.3, 5.0], [2.5, 5.0]] },
-      { a: 1, b: 2, pts: [[4.5, 5.0], [4.7, 5.0]] },
-      { a: 1, b: 7, pts: [[3.5, 5.7], [3.5, 6.0]] },
-      { a: 2, b: 7, pts: [[5.2, 5.7], [5.2, 6.0]] },
-      { a: 2, b: 7, pts: [[6.2, 5.7], [6.2, 6.0]], dashed: !state.brokenIds.r3_dive_slab },
-      { a: 2, b: 3, pts: [[5.35, 4.5], [5.35, 4.3]] },
-      { a: 2, b: 5, pts: [[6.45, 4.5], [6.45, 3.4]], lock: 'r3_r6_shortcut' },
-      { a: 3, b: 4, pts: [[4.6, 2.65], [4.8, 2.65]] },
-      { a: 3, b: 5, pts: [[5.9, 2.75], [6.1, 2.75]] },
-      { a: 3, b: 6, pts: [[5.9, 1.25], [6.1, 1.25]], lock: 'r7_sanctum_seal' }
+      { a: 0, b: 1, pts: [[3.4, 4.15], [3.7, 4.15]] }
     ];
 
     const visitedSet = new Set(state.visitedRooms || [0]);
     for (const lk of links) {
+      if (!ROOMS[lk.a] || !ROOMS[lk.b]) continue;
       const visA = visitedSet.has(lk.a);
       const visB = visitedSet.has(lk.b);
       if (!visA && !visB) continue;
