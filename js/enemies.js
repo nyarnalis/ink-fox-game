@@ -11,7 +11,7 @@ import {
 import { spawnVfx, addShake, spawnInkDroplets, spawnBurstDust, spawnFootDust } from './vfx.js';
 import { currentRoom, getGroundYAt } from './rooms.js';
 
-const SAVE_KEY = 'ink_fox_zone1_save_v3';
+const SAVE_KEY = 'ink_fox_bamboo_ravine_v1';
 
 export function saveProgress() {
   try {
@@ -20,6 +20,12 @@ export function saveProgress() {
       gateUnlocked: state.gateUnlocked,
       bossGateUnlocked: state.bossGateUnlocked,
       bossDefeated: state.bossDefeated,
+      unlockedGates: state.unlockedGates,
+      brokenIds: state.brokenIds,
+      collectedIds: state.collectedIds,
+      benchRoomId: state.benchRoomId,
+      benchX: state.benchX,
+      benchY: state.benchY,
       visitedRooms: state.visitedRooms,
       upgrades: state.upgrades,
       shards: state.hero.shards
@@ -38,6 +44,12 @@ export function loadProgress() {
       if (data.gateUnlocked) state.gateUnlocked = true;
       if (data.bossGateUnlocked) state.bossGateUnlocked = true;
       if (data.bossDefeated) state.bossDefeated = true;
+      if (data.unlockedGates && typeof data.unlockedGates === 'object') Object.assign(state.unlockedGates, data.unlockedGates);
+      if (data.brokenIds && typeof data.brokenIds === 'object') Object.assign(state.brokenIds, data.brokenIds);
+      if (data.collectedIds && typeof data.collectedIds === 'object') Object.assign(state.collectedIds, data.collectedIds);
+      if (typeof data.benchRoomId === 'number') state.benchRoomId = data.benchRoomId;
+      if (typeof data.benchX === 'number') state.benchX = data.benchX;
+      if (typeof data.benchY === 'number') state.benchY = data.benchY;
       if (Array.isArray(data.visitedRooms)) state.visitedRooms = data.visitedRooms;
       if (data.upgrades && typeof data.upgrades === 'object') {
         Object.assign(state.upgrades, data.upgrades);
@@ -208,8 +220,8 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
   const heroDmg = state.upgrades.brushOil ? 2 : 1;
   const inkMul = state.upgrades.inkBell ? 1.5 : 1.0;
 
-  // 1. Crimson Ink Seal Relic pickup (drops in Underground Boss Arena after defeating Mini-Boss!)
-  if (rm.relic && !state.hasCrimsonSeal && (rm.id !== 1 || state.bossDefeated)) {
+  // 1. Crimson Ink Seal Relic pickup (drops in Boss Arena after defeating Boss!)
+  if (rm.relic && !state.hasCrimsonSeal && ((rm.id !== 1 && rm.id !== 6) || state.bossDefeated)) {
     const rx = rm.relic.x;
     const ry = rm.relic.y - 44;
     if (Math.hypot(h.x - rx, (h.y - 54) - ry) < 58) {
@@ -220,14 +232,215 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       playShardChime(6);
       spawnVfx('pogoRing', rx, ry, { scale0: 0.45, scale1: 1.55, dur: 0.46 });
       spawnInkDroplets(rx, ry, -Math.PI / 2, Math.PI * 2, 18, 90, 260);
-      showBanner('ได้รับ ตราประทับหมึกชาด', 'กลับไปฟันประตูโทริอิที่ลานบ่อน้ำกลางหมู่บ้าน', 4.4);
+      showBanner('ได้รับ ตราประทับหมึกชาด', 'มุ่งหน้าสู่ประตูโทริอิริมผาฝั่งตะวันออก', 4.4);
       saveProgress();
+    }
+  }
+
+  // 1a. Collectible upgrades & relics placed around the ravine (Mask Fragment, Magnet Charm, etc.)
+  if (state.pickups && state.pickups.length > 0) {
+    for (const pk of state.pickups) {
+      if (pk.collected) continue;
+      const py = pk.y - 44;
+      if (Math.hypot(h.x - pk.x, (h.y - 50) - py) < 54) {
+        pk.collected = true;
+        state.collectedIds[pk.id] = true;
+        if (pk.kind === 'foxMask') {
+          state.upgrades.foxMask = true;
+          h.maxHp = 6;
+          h.hp = 6;
+        } else if (pk.kind === 'magnetCharm') {
+          state.upgrades.magnetCharm = true;
+        } else if (pk.kind === 'brushOil') {
+          state.upgrades.brushOil = true;
+        } else if (pk.kind === 'inkBell') {
+          state.upgrades.inkBell = true;
+        }
+        h.ink = 100;
+        h.inkPulse = 1.0;
+        addShake(5.0, 0.15);
+        playShardChime(7);
+        spawnVfx('pogoRing', pk.x, py, { scale0: 0.45, scale1: 1.75, dur: 0.48 });
+        spawnInkDroplets(pk.x, py, -Math.PI / 2, Math.PI * 2, 16, 80, 230);
+        showBanner(pk.name || 'ได้รับของวิเศษ!', pk.sub || '', 4.0);
+        saveProgress();
+      }
+    }
+  }
+
+  // Decay visual timers on interactive setpieces
+  if (state.pogoNodes) {
+    for (const pn of state.pogoNodes) {
+      if (pn.pulse > 0) pn.pulse = Math.max(0, pn.pulse - dt * 3.8);
+    }
+  }
+  if (state.breakables) {
+    for (const br of state.breakables) {
+      if (br.hitTimer > 0) br.hitTimer = Math.max(0, br.hitTimer - dt);
+      if (br.shake > 0.05) br.shake *= Math.pow(0.001, dt);
+      else br.shake = 0;
+    }
+  }
+  if (state.gates) {
+    for (const gt of state.gates) {
+      const target = gt.open ? 1 : 0;
+      if (gt.openFrac === undefined) gt.openFrac = target;
+      gt.openFrac += (target - gt.openFrac) * Math.min(1, dt * 6.5);
+    }
+  }
+  if (state.levers) {
+    for (const lv of state.levers) {
+      if (lv.hitTimer > 0) lv.hitTimer = Math.max(0, lv.hitTimer - dt);
+      if (lv.swing > 0.01) lv.swing *= Math.pow(0.08, dt);
+      else lv.swing = 0;
     }
   }
 
   const atkBox = getHeroAttackBox();
 
-  // 1b. Underground Unlock Shrine Bell (Left Cavern -> unlocks Boss Gate on the far right!)
+  // 1a2. Pogo Bounce Blooms (sp_pogo_bloom) — downward/any slash bounces fox cleanly upward!
+  if (atkBox && state.pogoNodes && state.pogoNodes.length > 0) {
+    for (const pn of state.pogoNodes) {
+      if (h.attackHitIds.has(pn.id)) continue;
+      if (atkBox.x1 >= pn.x - 58 && atkBox.x0 <= pn.x + 58 && atkBox.y1 >= pn.y - 44 && atkBox.y0 <= pn.y + 38) {
+        h.attackHitIds.add(pn.id);
+        pn.pulse = 1.0;
+        h.diveActive = false;
+        h.diveSlamTimer = 0;
+        h.attackTimer = 0;
+        h.attackType = null;
+        h.vy = -665;
+        h.airDashUsed = false;
+        h.airPeakY = h.y;
+        h.flipTimer = 0;
+        h.flipUsedThisFall = false;
+        h.anim = 'jump';
+        h.jumpPhase = 'rise';
+        h.frame = 0;
+        h.frameTimer = 0;
+        h.squashX = 0.84;
+        h.squashY = 1.20;
+        h.ink = Math.min(100, h.ink + 6);
+        state.slashes = state.slashes.filter(sl => sl.type !== 'dive');
+        state.hitstopTimer = 0.032;
+        addShake(2.8, 0.07);
+        playPogoSfx();
+        spawnVfx('pogoRing', pn.x, pn.y - 8, { scale0: 0.45, scale1: 1.45, dur: 0.30 });
+        spawnVfx('hitStar', pn.x, pn.y - 6, { scale0: 0.4, scale1: 0.9, dur: 0.16 });
+      }
+    }
+  }
+
+  // 1a3. Breakable barriers, cracked walls, Dive-Slash cracked floors & crystal shard clusters!
+  if (atkBox && state.breakables && state.breakables.length > 0) {
+    for (const br of state.breakables) {
+      if (br.broken || h.attackHitIds.has(br.id)) continue;
+      let bx0, bx1, by0, by1;
+      if (br.kind === 'crackedFloor') {
+        bx0 = br.x0 - 8; bx1 = br.x1 + 8; by0 = br.y - 34; by1 = br.y + 52;
+      } else {
+        const bw = br.w || 66;
+        const bh = br.h || 200;
+        bx0 = br.x - bw * 0.58; bx1 = br.x + bw * 0.58; by0 = br.y - bh; by1 = br.y + 6;
+      }
+      if (atkBox.x1 >= bx0 && atkBox.x0 <= bx1 && atkBox.y1 >= by0 && atkBox.y0 <= by1) {
+        h.attackHitIds.add(br.id);
+        if (br.kind === 'crackedFloor') {
+          if (!h.diveActive && h.diveSlamTimer <= 0) {
+            // Gentle hint when regular slashing a cracked floor
+            br.hitTimer = 0.14;
+            br.shake = 4;
+            playWorldClankSfx('stone');
+            spawnVfx('hitStar', (br.x0 + br.x1) * 0.5, br.y, { scale0: 0.35, scale1: 0.72, dur: 0.16 });
+            showBanner('พื้นศิลามีรอยร้าว', 'กระโดดแล้วกด ลง + โจมตี (Dive-Slash) เพื่อทุบทะลุ', 2.8);
+            continue;
+          }
+          br.hp = 0;
+        } else {
+          br.hp -= (br.kind === 'shardCluster' ? 1 : heroDmg);
+        }
+        br.hitTimer = 0.14;
+        br.shake = 8;
+        const ix = br.kind === 'crackedFloor' ? (br.x0 + br.x1) * 0.5 : br.x;
+        const iy = br.kind === 'crackedFloor' ? br.y : (br.y - (br.h || 140) * 0.48);
+        const isBroken = br.hp <= 0;
+        state.hitstopTimer = isBroken ? 0.08 : 0.042;
+        addShake(isBroken ? 8.5 : 4.0, isBroken ? 0.24 : 0.10);
+        playBreakSfx(br.kind === 'vineBarrier' ? 'crate' : 'jar', isBroken);
+        spawnVfx('hitStar', ix, iy, { scale0: 0.55, scale1: isBroken ? 1.75 : 1.0, dur: 0.22 });
+        spawnBurstDust(ix, isBroken ? 16 : 6, iy);
+        spawnInkDroplets(ix, iy, h.facing === 1 ? 0 : Math.PI, 1.8, isBroken ? 22 : 8, 90, 290);
+        if (isBroken) {
+          br.broken = true;
+          state.brokenIds[br.id] = true;
+          if (br.kind === 'shardCluster') {
+            spawnRollingShards(ix, iy, br.y, br.shards || 6);
+            playShardChime(5);
+          } else if (br.kind === 'crackedFloor') {
+            h.onGround = false;
+            h.vy = 260;
+            h.diveActive = false;
+            h.diveSlamTimer = 0;
+            spawnVfx('pogoRing', ix, br.y + 8, { scale0: 0.5, scale1: 1.9, dur: 0.36 });
+          } else {
+            spawnRollingShards(ix, iy, br.y, 2);
+          }
+          saveProgress();
+        } else if (br.kind !== 'crackedFloor' && h.onGround) {
+          h.vx -= h.facing * 95;
+        }
+      }
+    }
+  }
+
+  // 1a4. Ancient Bells & Mechanical Gate Levers (unlock target stone grate!)
+  if (atkBox && state.levers && state.levers.length > 0) {
+    for (const lv of state.levers) {
+      if (h.attackHitIds.has(lv.id)) continue;
+      const bw = lv.kind === 'bell' ? 88 : 68;
+      const bh = lv.kind === 'bell' ? 165 : 112;
+      if (atkBox.x1 >= lv.x - bw * 0.5 && atkBox.x0 <= lv.x + bw * 0.5 && atkBox.y1 >= lv.y - bh && atkBox.y0 <= lv.y + 6) {
+        h.attackHitIds.add(lv.id);
+        lv.hitTimer = 0.22;
+        lv.swing = 1.0;
+        const already = !!state.unlockedGates[lv.unlocks];
+        state.hitstopTimer = already ? 0.04 : 0.085;
+        addShake(already ? 3.5 : 8.5, already ? 0.12 : 0.32);
+        if (lv.kind === 'bell') playTempleBellSfx();
+        else playWorldClankSfx('metal');
+        spawnVfx('pogoRing', lv.x, lv.y - bh * 0.55, { scale0: 0.45, scale1: 2.1, dur: 0.52 });
+        spawnVfx('hitStar', lv.x, lv.y - bh * 0.55, { scale0: 0.55, scale1: 1.4, dur: 0.24 });
+        if (!already) {
+          lv.activated = true;
+          state.unlockedGates[lv.unlocks] = true;
+          if (state.gates) {
+            for (const gt of state.gates) {
+              if (gt.id === lv.unlocks) gt.open = true;
+            }
+          }
+          showBanner(lv.bannerTitle || 'กลไกเปิดออกแล้ว!', lv.bannerSub || '', 4.0);
+          saveProgress();
+        }
+      }
+    }
+  }
+
+  // 1a5. Clank feedback when slashing a locked stone grate
+  if (atkBox && state.gates && state.gates.length > 0) {
+    for (const gt of state.gates) {
+      if (gt.open || h.attackHitIds.has(gt.id)) continue;
+      if (atkBox.x1 >= gt.x - 36 && atkBox.x0 <= gt.x + 36 && atkBox.y1 >= gt.y - (gt.h || 210) && atkBox.y0 <= gt.y) {
+        h.attackHitIds.add(gt.id);
+        addShake(4.0, 0.11);
+        playWorldClankSfx('metal');
+        spawnVfx('hitStar', gt.x - h.facing * 12, h.y - 54, { scale0: 0.4, scale1: 0.88, dur: 0.18 });
+        if (h.onGround) h.vx -= h.facing * 95;
+        showBanner('ประตูศิลาล็อกแน่น', gt.hint || 'ลองออกสำรวจหาคันโยกหรือระฆังปลดล็อก', 3.0);
+      }
+    }
+  }
+
+  // 1b. Underground Unlock Shrine Bell (legacy Room 1 compatibility)
   if (rm.unlockBell && !state.bossGateUnlocked && atkBox && !h.attackHitIds.has('unlock_bell')) {
     const bx = rm.unlockBell.x;
     const by = rm.unlockBell.y;
@@ -245,7 +458,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
     }
   }
 
-  // 1c. Locked Underground Boss Gate (clanks loudly with sparks when slashed — must ring bell first!)
+  // 1c. Locked Underground Boss Gate (legacy Room 1 compatibility)
   if (rm.lockedBossGate && !state.bossGateUnlocked && atkBox && !h.attackHitIds.has('locked_boss_gate')) {
     const gx = rm.lockedBossGate.x;
     if (atkBox.x1 >= gx - 36 && atkBox.x0 <= gx + 36 && atkBox.y1 >= GROUND_Y - 220 && atkBox.y0 <= GROUND_Y) {
@@ -258,7 +471,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
     }
   }
 
-  // 2. Sealed Torii Gate interaction (Surface Courtyard)
+  // 2. Sealed Torii Gate interaction (legacy Surface Courtyard)
   if (rm.sealedGate && !state.gateUnlocked && atkBox && !h.attackHitIds.has('torii_gate')) {
     const gx = rm.sealedGate.x;
     const gy = rm.sealedGate.y;
@@ -542,7 +755,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
       boss.aiTimer = 0.85;
       playBossRoarSfx();
       addShake(7.5, 0.28);
-      showBanner('ผู้พิทักษ์จมหมึก', 'THE DROWNED WARDEN — ผู้เฝ้าตราประทับแห่งหมู่บ้านจมหมึก', 3.4);
+      showBanner(boss.name || 'ผู้เฝ้าวิหารยอดผา', boss.sub || 'CLIFFSIDE SANCTUM WARDEN', 3.4);
     }
 
     // Hero Attack vs Boss (includes Silksong Parry / Clash during Boss cleave & thrust!)
@@ -604,19 +817,21 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
         }
 
         if (isKill) {
+          const bf = boss.floorY || GROUND_Y;
           boss.dead = true;
           state.bossDefeated = true;
           state.enemyProjectiles = [];
-          spawnVfx('inkSplash', boss.x - 24, GROUND_Y, { scale0: 0.9, scale1: 2.2, dur: 0.52, flip: 1 });
-          spawnVfx('inkSplash', boss.x + 24, GROUND_Y, { scale0: 0.9, scale1: 2.2, dur: 0.52, flip: -1 });
-          spawnRollingShards(boss.x, boss.y - 70, GROUND_Y, 12);
-          showBanner('โค่นผู้พิทักษ์จมหมึกสำเร็จ!', 'เก็บ ตราประทับหมึกชาด ที่ปรากฏกลางโถงศาล', 4.4);
+          spawnVfx('inkSplash', boss.x - 24, bf, { scale0: 0.9, scale1: 2.2, dur: 0.52, flip: 1 });
+          spawnVfx('inkSplash', boss.x + 24, bf, { scale0: 0.9, scale1: 2.2, dur: 0.52, flip: -1 });
+          spawnRollingShards(boss.x, boss.y - 70, bf, 12);
+          showBanner(`โค่น${boss.name || 'ผู้เฝ้าวิหารยอดผา'}สำเร็จ!`, 'เก็บ ตราประทับหมึกชาด ที่ปรากฏกลางลานวิหาร', 4.4);
           saveProgress();
         }
       }
     }
 
     // Boss AI Loop (2 Phases, 3 distinct punishing patterns!)
+    const bFloor = boss.floorY || GROUND_Y;
     if (!boss.dead && boss.active) {
       const dx = h.x - boss.x;
       const absDx = Math.abs(dx);
@@ -669,26 +884,26 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
           boss.ai = 'leap_air';
           boss.vy = -780;
           boss.vx = Math.max(-440, Math.min(440, dx * 1.18));
-          spawnBurstDust(boss.x, 10, GROUND_Y - 1);
+          spawnBurstDust(boss.x, 10, bFloor - 1);
         }
       } else if (boss.ai === 'leap_air') {
         boss.vy = Math.min(1080, boss.vy + 2100 * dt);
         boss.x = Math.max(bossMinX, Math.min(bossMaxX, boss.x + boss.vx * dt));
         boss.y += boss.vy * dt;
-        if (boss.y >= GROUND_Y) {
-          boss.y = GROUND_Y;
+        if (boss.y >= bFloor) {
+          boss.y = bFloor;
           boss.vy = 0;
           boss.vx = 0;
           boss.ai = 'slam_recover';
           boss.aiTimer = p2 ? 0.48 : 0.66;
           addShake(9.5, 0.22);
           playEnemyHitSfx(false);
-          spawnVfx('inkSplash', boss.x, GROUND_Y, { scale0: 0.7, scale1: 1.5, dur: 0.36 });
-          spawnBurstDust(boss.x, 14, GROUND_Y - 1);
+          spawnVfx('inkSplash', boss.x, bFloor, { scale0: 0.7, scale1: 1.5, dur: 0.36 });
+          spawnBurstDust(boss.x, 14, bFloor - 1);
           // Twin rolling ground ink shockwaves left & right!
           const wSpd = p2 ? 390 : 320;
-          state.enemyProjectiles.push({ x: boss.x - 28, y: GROUND_Y - 18, vx: -wSpd, vy: 0, r: 16, life: 2.2, kind: 'wave', unparryable: true });
-          state.enemyProjectiles.push({ x: boss.x + 28, y: GROUND_Y - 18, vx:  wSpd, vy: 0, r: 16, life: 2.2, kind: 'wave', unparryable: true });
+          state.enemyProjectiles.push({ x: boss.x - 28, y: bFloor - 18, vx: -wSpd, vy: 0, r: 16, life: 2.2, kind: 'wave', unparryable: true });
+          state.enemyProjectiles.push({ x: boss.x + 28, y: bFloor - 18, vx:  wSpd, vy: 0, r: 16, life: 2.2, kind: 'wave', unparryable: true });
         }
       } else if (boss.ai === 'slam_recover') {
         boss.aiTimer -= dt;
@@ -700,7 +915,7 @@ export function updateEnemiesAndProgression(dt, triggerHurt) {
           boss.aiTimer = 0.34;
           boss.vx = boss.facing * (p2 ? 640 : 540);
           playInkSlashSfx('dive');
-          spawnFootDust(boss.x, boss.facing, 8, 1.5, GROUND_Y - 1);
+          spawnFootDust(boss.x, boss.facing, 8, 1.5, bFloor - 1);
         }
       } else if (boss.ai === 'thrust') {
         boss.aiTimer -= dt;

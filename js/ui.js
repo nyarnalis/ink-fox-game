@@ -194,11 +194,17 @@ export function triggerContextualInteract() {
     h.hp = h.maxHp;
     h.ink = 100;
     h.inkPulse = 1.0;
+    state.benchRoomId = rm.id;
+    state.benchX = rm.shrine.x;
+    state.benchY = rm.shrine.y;
     state.shrineCooldown = 1.4;
     playShardChime(4);
     spawnVfx('pogoRing', rm.shrine.x, rm.shrine.y - 68, { scale0: 0.45, scale1: 1.25, dur: 0.36 });
     saveProgress();
-    showBanner('พักที่ศาลเจ้าจิ้งจอก', 'ฟื้นพลังเต็มและบันทึกความคืบหน้าแล้ว', 2.4);
+    showBanner(rm.shrine.isBench ? 'พักที่แท่นจิ้งจอก' : 'พักที่ศาลเจ้าจิ้งจอก', 'ฟื้นพลังเต็มและบันทึกจุดเกิดแล้ว', 2.4);
+  } else if (target.kind === 'vista' && target.item) {
+    playShardChime(5);
+    showBanner(target.item.title || 'สิ้นสุดโซนทางเข้า', target.item.sub || '', 4.8);
   } else if (target.kind === 'wellDown' && rm.wellDown) {
     startRoomTransition(rm.wellDown.targetRoom, 'wellTop');
   } else if (target.kind === 'wellUp' && rm.wellUp) {

@@ -5,7 +5,7 @@ import {
   env, sheets, state,
   VIEW_W, WORLD_H, GROUND_Y, HERO_BASE_H
 } from './config.js';
-import { currentRoom, findShadowY } from './rooms.js';
+import { ROOMS, currentRoom, findShadowY } from './rooms.js';
 import { drawSumiSlash } from './vfx.js';
 import {
   renderModularParallax,
@@ -25,13 +25,19 @@ export function render(ctx) {
   ctx.fillStyle = '#080707';
   ctx.fillRect(0, 0, state.vw, state.vh);
 
+  const rmTop = currentRoom();
+  const useSS = !!rmTop.useSilksongEnv;
   const isPortrait = state.vh > state.vw;
   const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
   const scale = baseScale * (isPortrait ? 1.18 : 1.0);
-  const focusY = isPortrait ? GROUND_Y - 72 : WORLD_H / 2;
+  const camY = useSS ? (state.camY ?? (WORLD_H / 2)) : (isPortrait ? GROUND_Y - 72 : WORLD_H / 2);
   const viewWorldW = state.vw / scale;
+  const viewWorldH = state.vh / scale;
   const viewLeft = state.camX - viewWorldW / 2;
   const viewRight = state.camX + viewWorldW / 2;
+  const viewTop = camY - viewWorldH / 2;
+  const viewBottom = camY + viewWorldH / 2;
+  const focusY = camY;
 
   const sx = state.shakeTime > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
   const sy = state.shakeTime > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
@@ -40,33 +46,36 @@ export function render(ctx) {
   ctx.translate(state.vw / 2 + sx, state.vh / 2 + sy);
   ctx.scale(scale, scale);
 
-  const rmTop = currentRoom();
-  const useSS = !!rmTop.useSilksongEnv;
   if (useSS) {
     ctx.fillStyle = '#060d10';
-    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
-    ctx.translate(-state.camX, -focusY);
+    ctx.fillRect(-viewWorldW / 2 - 40, -viewWorldH / 2 - 40, viewWorldW + 80, viewWorldH + 80);
+    ctx.translate(-state.camX, -camY);
   } else if (rmTop.isUnderground) {
     ctx.fillStyle = '#090b0d';
-    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
-    ctx.translate(-state.camX, -focusY);
+    ctx.fillRect(-viewWorldW / 2 - 40, -viewWorldH / 2 - 40, viewWorldW + 80, viewWorldH + 80);
+    ctx.translate(-state.camX, -camY);
   } else {
     // ---- LAYER 1: PALE OVERCAST GHOST VILLAGE SKY (0.0x) ----
-    const skyGrad = ctx.createLinearGradient(0, -focusY - 120, 0, WORLD_H - focusY + 120);
+    const skyGrad = ctx.createLinearGradient(0, -camY - 120, 0, WORLD_H - camY + 120);
     skyGrad.addColorStop(0.0, '#dcd8ce');
     skyGrad.addColorStop(0.42, '#ebe8df');
     skyGrad.addColorStop(0.76, '#d9d4c9');
     skyGrad.addColorStop(1.0, '#141210');
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(-viewWorldW / 2 - 40, -state.vh / scale / 2 - 40, viewWorldW + 80, state.vh / scale + 80);
-    ctx.translate(-state.camX, -focusY);
+    ctx.fillRect(-viewWorldW / 2 - 40, -viewWorldH / 2 - 40, viewWorldW + 80, viewWorldH + 80);
+    ctx.translate(-state.camX, -camY);
   }
 
   const rm = currentRoom();
   if (useSS) {
-    // ---- SILKSONG LAYERS 0..5: SKY, VISTA, SILHOUETTES, FEATHERED RAYS, BLACK MASS, CRUST & LANDMARKS ----
-    renderSilksongBackground(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
-    renderSilksongWorld(ctx, rm, state.platforms, state.hero, viewLeft, viewRight, viewWorldW, state.worldW, state.elapsed);
+    renderSilksongBackground(
+      ctx, rm, state.camX, camY, viewLeft, viewRight, viewTop, viewBottom,
+      viewWorldW, viewWorldH, state.worldH, state.elapsed
+    );
+    renderSilksongWorld(
+      ctx, rm, state, viewLeft, viewRight, viewTop, viewBottom,
+      viewWorldW, state.worldW, state.worldH, state.elapsed
+    );
   } else {
     // ---- LAYERS 1 & 2: SEAMLESS PARALLAX BACKGROUNDS (NO OUTLINES) ----
     renderModularParallax(ctx, rm, state.camX, viewLeft, viewRight, viewWorldW, state.elapsed);
@@ -131,7 +140,9 @@ export function render(ctx) {
   for (const rp of state.ripples) {
     const a = Math.max(0, rp.life / rp.maxLife);
     ctx.save();
-    ctx.strokeStyle = rp.crimson ? `rgba(220, 38, 38, ${(a * 0.85).toFixed(2)})` : `rgba(14, 12, 12, ${(a * 0.72).toFixed(2)})`;
+    ctx.strokeStyle = rp.crimson
+      ? `rgba(220, 38, 38, ${(a * 0.85).toFixed(2)})`
+      : (rp.water ? `rgba(176, 242, 224, ${(a * 0.72).toFixed(2)})` : `rgba(14, 12, 12, ${(a * 0.72).toFixed(2)})`);
     ctx.lineWidth = rp.crimson ? 2.4 : 1.8;
     ctx.beginPath();
     ctx.ellipse(rp.x, rp.y, rp.r, rp.crimson ? rp.r * 0.55 : rp.r * 0.24, 0, 0, Math.PI * 2);
@@ -590,6 +601,7 @@ export function render(ctx) {
   }
   if (state.boss && state.boss.active && !state.boss.dead && rmDraw.bossArenaMinX) {
     const bx = rmDraw.bossArenaMinX - 24;
+    const bFy = state.boss.floorY || GROUND_Y;
     if (bx > viewLeft - 80 && bx < viewRight + 80) {
       ctx.save();
       const sealG = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
@@ -597,13 +609,13 @@ export function render(ctx) {
       sealG.addColorStop(0.5, 'rgba(185, 28, 28, 0.55)');
       sealG.addColorStop(1, 'rgba(180, 24, 24, 0)');
       ctx.fillStyle = sealG;
-      ctx.fillRect(bx - 16, 160, 32, GROUND_Y - 160);
+      ctx.fillRect(bx - 16, 160, 32, bFy - 160);
       ctx.restore();
     }
   }
 
-  // ---- LAYER 3e: CRIMSON INK SEAL RELIC (appears in Boss Arena after defeating Mini-Boss!) ----
-  if (rmDraw.relic && !state.hasCrimsonSeal && (rmDraw.id !== 1 || state.bossDefeated) && env.relicSeal.ready) {
+  // ---- LAYER 3e: CRIMSON INK SEAL RELIC (appears in Boss Arena after defeating Boss!) ----
+  if (rmDraw.relic && !state.hasCrimsonSeal && ((rmDraw.id !== 1 && rmDraw.id !== 6) || state.bossDefeated) && env.relicSeal.ready) {
     const rx = rmDraw.relic.x;
     const ry = rmDraw.relic.y - 46 + Math.sin(state.elapsed * 3.2) * 7;
     ctx.save();
@@ -621,6 +633,39 @@ export function render(ctx) {
     ctx.rotate(Math.sin(state.elapsed * 1.8) * 0.08);
     ctx.drawImage(env.relicSeal.img, -36, -36, 72, 72);
     ctx.restore();
+  }
+
+  // ---- LAYER 3e2: COLLECTIBLE RAVINE PICKUPS (Fox Mask, Jade Magnet Charm, etc.) ----
+  if (state.pickups && state.pickups.length > 0) {
+    const keyMap = {
+      foxMask: env.itemFoxMask,
+      magnetCharm: env.itemMagnetCharm,
+      brushOil: env.itemBrushOil,
+      inkBell: env.itemInkBell
+    };
+    for (const pk of state.pickups) {
+      if (pk.collected) continue;
+      if (pk.x < viewLeft - 120 || pk.x > viewRight + 120) continue;
+      const sp = keyMap[pk.kind] || env.relicSeal;
+      if (!sp || !sp.ready) continue;
+      const bob = Math.sin(state.elapsed * 3.2 + pk.x * 0.02) * 7;
+      const py = pk.y - 48 + bob;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const pg = ctx.createRadialGradient(pk.x, py, 6, pk.x, py, 62);
+      pg.addColorStop(0.0, 'rgba(176, 250, 224, 0.48)');
+      pg.addColorStop(0.55, 'rgba(92, 206, 178, 0.20)');
+      pg.addColorStop(1.0, 'rgba(30, 110, 96, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(pk.x, py, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.translate(pk.x, py);
+      ctx.rotate(Math.sin(state.elapsed * 1.7 + pk.x) * 0.06);
+      ctx.drawImage(sp.img, -28, -28, 56, 56);
+      ctx.restore();
+    }
   }
 
   // ---- LAYER 3f: INK-CORRUPTED ENEMIES (Ink Husk, Lantern Wisp, Ink Crawler) ----
@@ -676,13 +721,14 @@ export function render(ctx) {
     }
   }
 
-  // ---- LAYER 3g: ZONE 1 MINI-BOSS (THE DROWNED WARDEN) ----
+  // ---- LAYER 3g: ZONE MINI-BOSS ----
   const boss = state.boss;
   if (boss && !boss.dead && sheets.drownedWarden.ready) {
     const bCfg = sheets.drownedWarden;
+    const bFloor = boss.floorY || GROUND_Y;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
     ctx.beginPath();
-    ctx.ellipse(boss.x, GROUND_Y + 2, 54, 7.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(boss.x, bFloor + 2, 54, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     let bf = 0, shakeX = 0, bobY = 0;
@@ -870,9 +916,9 @@ export function render(ctx) {
     renderModularForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
   } else {
     ctx.restore();
-    // ---- SILKSONG LAYERS 6 & 7: FOOT-OVERLAP MOSS + PURE-BLACK FOREGROUND SILHOUETTES ----
-    renderSilksongFootOverlap(ctx, rm, viewLeft, viewRight, state.elapsed);
-    renderSilksongForeground(ctx, rm, state.camX, viewLeft, viewRight, state.elapsed);
+    // ---- SILKSONG LAYERS 6 & 7: FOOT-OVERLAP MOSS + SECRET CURTAINS + PURE-BLACK FOREGROUND SILHOUETTES ----
+    renderSilksongFootOverlap(ctx, rm, viewLeft, viewRight, viewTop, viewBottom, state.worldH, state.elapsed);
+    renderSilksongForeground(ctx, rm, state, state.camX, camY, viewLeft, viewRight, viewTop, viewBottom, state.elapsed);
   }
 
   // Interactive subtle diegetic cues for Well Shaft (Down/Up) & Fox Shrine (Heal)
@@ -930,8 +976,8 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // Atmospheric Right-Edge Room Transition Mist Cue (only if an exit exists!)
-  if (rm.exitRight !== null && viewRight > state.worldW - 300) {
+  // Legacy overcast room edge mist cues (Silksong rooms use soft teal portal beacons instead!)
+  if (!useSS && rm.exitRight !== null && viewRight > state.worldW - 300) {
     const ex0 = state.worldW - 245;
     const exGrad = ctx.createLinearGradient(ex0, 0, state.worldW + 20, 0);
     exGrad.addColorStop(0, 'rgba(224, 220, 210, 0)');
@@ -939,24 +985,21 @@ export function render(ctx) {
     exGrad.addColorStop(1, 'rgba(205, 200, 190, 0.88)');
     ctx.fillStyle = exGrad;
     ctx.fillRect(ex0, 0, 280, GROUND_Y + 30);
-    if (rm.exitRight !== null) {
-      const chevA = 0.42 + Math.sin(state.elapsed * 2.6) * 0.22;
-      const chevX = state.worldW - 88 + Math.sin(state.elapsed * 2.6) * 5;
-      ctx.save();
-      ctx.strokeStyle = `rgba(24, 20, 18, ${chevA.toFixed(2)})`;
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(chevX - 8, GROUND_Y - 76);
-      ctx.lineTo(chevX + 6, GROUND_Y - 62);
-      ctx.lineTo(chevX - 8, GROUND_Y - 48);
-      ctx.stroke();
-      ctx.restore();
-    }
+    const chevA = 0.42 + Math.sin(state.elapsed * 2.6) * 0.22;
+    const chevX = state.worldW - 88 + Math.sin(state.elapsed * 2.6) * 5;
+    ctx.save();
+    ctx.strokeStyle = `rgba(24, 20, 18, ${chevA.toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(chevX - 8, GROUND_Y - 76);
+    ctx.lineTo(chevX + 6, GROUND_Y - 62);
+    ctx.lineTo(chevX - 8, GROUND_Y - 48);
+    ctx.stroke();
+    ctx.restore();
   }
-  // Atmospheric Left-Edge Return Mist Cue (Room 2 -> Room 1)
-  if (rm.exitLeft !== null && viewLeft < 280) {
+  if (!useSS && rm.exitLeft !== null && viewLeft < 280) {
     const lxGrad = ctx.createLinearGradient(240, 0, -20, 0);
     lxGrad.addColorStop(0, 'rgba(224, 220, 210, 0)');
     lxGrad.addColorStop(0.65, 'rgba(218, 214, 204, 0.45)');
@@ -1124,12 +1167,12 @@ export function render(ctx) {
     }
   }
 
-  // ---- SILKSONG-STYLE ZONE TITLE CARD (SINGLE TITLE: "หมู่บ้านจมหมึก") ----
+  // ---- SILKSONG-STYLE ZONE TITLE CARD (SINGLE TITLE: "หุบเขาป่าไผ่หมอกหมึก") ----
   if (state.titleCardTimer > 0) {
     const t = state.titleCardTimer;
     const ta = t > 3.1 ? (3.8 - t) / 0.7 : (t < 0.85 ? t / 0.85 : 1.0);
-    const mainTitle = 'หมู่บ้านจมหมึก';
-    const subTitle = 'INK-DROWNED VILLAGE';
+    const mainTitle = state.titleName || 'หุบเขาป่าไผ่หมอกหมึก';
+    const subTitle = state.titleSub || 'MISTY BAMBOO RAVINE';
     const isCompactTitle = state.vw < 720;
 
     ctx.save();
@@ -1137,17 +1180,15 @@ export function render(ctx) {
     ctx.textAlign = 'center';
     const cy = state.vh * (isCompactTitle ? 0.21 : 0.195);
 
-    // Subtle ink-wash backdrop haze behind title for crisp legibility over misty sky & dark cavern
-    const hazeW = Math.min(state.vw * 0.82, 480);
+    const hazeW = Math.min(state.vw * 0.82, 500);
     const haze = ctx.createRadialGradient(state.vw / 2, cy + 12, 12, state.vw / 2, cy + 12, hazeW * 0.55);
-    haze.addColorStop(0, 'rgba(10, 8, 8, 0.52)');
-    haze.addColorStop(0.65, 'rgba(10, 8, 8, 0.20)');
+    haze.addColorStop(0, 'rgba(10, 8, 8, 0.56)');
+    haze.addColorStop(0.65, 'rgba(10, 8, 8, 0.22)');
     haze.addColorStop(1, 'rgba(10, 8, 8, 0)');
     ctx.fillStyle = haze;
     ctx.fillRect(state.vw / 2 - hazeW * 0.6, cy - 42, hazeW * 1.2, 110);
 
-    // Main Thai calligraphy display title
-    const titlePx = isCompactTitle ? 32 : 42;
+    const titlePx = isCompactTitle ? 28 : 38;
     ctx.font = `400 ${titlePx}px 'Chonburi', 'Noto Serif Thai', Georgia, serif`;
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
@@ -1156,14 +1197,12 @@ export function render(ctx) {
     ctx.fillStyle = '#f6efe2';
     ctx.fillText(mainTitle, state.vw / 2, cy + 4);
 
-    // Hand-drawn Sumi-e ornament flourish divider
     if (env.titleOrnament.ready) {
       const ornW = Math.min(state.vw * 0.68, isCompactTitle ? 280 : 370);
       const ornH = ornW * (env.titleOrnament.h / env.titleOrnament.w);
       ctx.drawImage(env.titleOrnament.img, state.vw / 2 - ornW / 2, cy + 8, ornW, ornH);
     }
 
-    // English subtitle
     const subPx = isCompactTitle ? 11 : 13;
     ctx.font = `600 ${subPx}px 'Cinzel', 'Noto Serif Thai', Georgia, serif`;
     ctx.lineWidth = 3;
@@ -1174,7 +1213,7 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // ---- PROGRESSION / RELIC / TORII UNLOCK BANNER ----
+  // ---- PROGRESSION / RELIC / UNLOCK BANNER ----
   if (state.bannerTimer > 0 && state.bannerTitle) {
     const t = state.bannerTimer;
     const maxT = state.bannerMax || 3.6;
@@ -1214,23 +1253,25 @@ export function render(ctx) {
     ctx.fillRect(0, 0, state.vw, state.vh);
   }
 
-  // Subtle atmospheric ink edge vignette (screen-space)
-  const vig = ctx.createRadialGradient(state.vw / 2, state.vh * 0.48, Math.min(state.vw, state.vh) * 0.32, state.vw / 2, state.vh * 0.5, Math.max(state.vw, state.vh) * 0.72);
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(10, 8, 7, 0.58)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, state.vw, state.vh);
+  // Legacy vignette (Silksong rooms already apply deep twilight vignette inside renderSilksongAtmosphere)
+  if (!useSS) {
+    const vig = ctx.createRadialGradient(state.vw / 2, state.vh * 0.48, Math.min(state.vw, state.vh) * 0.32, state.vw / 2, state.vh * 0.5, Math.max(state.vw, state.vh) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(10, 8, 7, 0.58)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, state.vw, state.vh);
+  }
 
   // (Silksong-style: No Boss Health Bar! Boss stagger & Phase 2 crimson aura telegraph remaining vitality.)
 
-  // ---- SUMI-E SEAMLESS 2-TIER ZONE 1 MINI-MAP OVERLAY ("หมู่บ้านจมหมึก") ----
+  // ---- SILKSONG-STYLE 2D INTERCONNECTED 8-ROOM MINI-MAP ("หุบเขาป่าไผ่หมอกหมึก") ----
   if (state.mapOpen) {
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 5, 5, 0.72)';
+    ctx.fillStyle = 'rgba(4, 8, 10, 0.78)';
     ctx.fillRect(0, 0, state.vw, state.vh);
 
-    const mw = Math.min(state.vw * 0.88, 560);
-    const mh = Math.min(state.vh * 0.78, 305);
+    const mw = Math.min(state.vw * 0.90, 620);
+    const mh = Math.min(state.vh * 0.88, 360);
     const mx = (state.vw - mw) / 2;
     const my = (state.vh - mh) / 2;
     if (env.uiDialogueFrame.ready) {
@@ -1238,98 +1279,117 @@ export function render(ctx) {
     }
 
     ctx.textAlign = 'center';
-    ctx.font = "400 20px 'Chonburi', 'Noto Serif Thai', Georgia, serif";
+    ctx.font = `400 ${state.vw < 720 ? 16 : 19}px 'Chonburi', 'Noto Serif Thai', Georgia, serif`;
     ctx.fillStyle = '#f6e8d4';
-    ctx.fillText('แผนที่: หมู่บ้านจมหมึก', state.vw / 2, my + 48);
+    ctx.fillText('แผนที่: หุบเขาป่าไผ่หมอกหมึก', state.vw / 2, my + 66);
 
-    const barW = mw * 0.78;
-    const barX = mx + (mw - barW) / 2;
-    const surfY = my + mh * 0.41;
-    const underY = my + mh * 0.67;
-    const barH = 38;
+    // Map coordinate space (gx: 0..8.8, gy: 0..7.7) cleanly fitted inside frame borders
+    const padX = mw * 0.12;
+    const mapX0 = mx + padX;
+    const mapY0 = my + 72;
+    const mapW = mw - padX * 2;
+    const mapH = mh - 136;
+    const gxMax = 8.8;
+    const gyMax = 7.7;
+    const toX = gx => mapX0 + (gx / gxMax) * mapW;
+    const toY = gy => mapY0 + (gy / gyMax) * mapH;
 
-    // Vertical Well Shaft Connector (Surface Well at ~90% of surface -> Underground Well at 50% of underground)
-    const surfWellX = barX + barW * (8074 / 8914);
-    const underWellX = barX + barW * 0.50;
-    ctx.strokeStyle = 'rgba(220, 200, 175, 0.58)';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(surfWellX, surfY + barH / 2);
-    ctx.lineTo(surfWellX, (surfY + underY) / 2);
-    ctx.lineTo(underWellX, (surfY + underY) / 2);
-    ctx.lineTo(underWellX, underY - barH / 2);
-    ctx.stroke();
+    const links = [
+      { a: 0, b: 1, pts: [[2.3, 5.0], [2.5, 5.0]] },
+      { a: 1, b: 2, pts: [[4.5, 5.0], [4.7, 5.0]] },
+      { a: 1, b: 7, pts: [[3.5, 5.7], [3.5, 6.0]] },
+      { a: 2, b: 7, pts: [[5.2, 5.7], [5.2, 6.0]] },
+      { a: 2, b: 7, pts: [[6.2, 5.7], [6.2, 6.0]], dashed: !state.brokenIds.r3_dive_slab },
+      { a: 2, b: 3, pts: [[5.35, 4.5], [5.35, 4.3]] },
+      { a: 2, b: 5, pts: [[6.45, 4.5], [6.45, 3.4]], lock: 'r3_r6_shortcut' },
+      { a: 3, b: 4, pts: [[4.6, 2.65], [4.8, 2.65]] },
+      { a: 3, b: 5, pts: [[5.9, 2.75], [6.1, 2.75]] },
+      { a: 3, b: 6, pts: [[5.9, 1.25], [6.1, 1.25]], lock: 'r7_sanctum_seal' }
+    ];
 
-    // 1. Top Continuous Bar: Surface World ("หมู่บ้านจมหมึก" 8,914px)
-    const isSurface = state.roomId === 0;
-    ctx.fillStyle = isSurface ? 'rgba(138, 28, 28, 0.52)' : 'rgba(38, 34, 32, 0.86)';
-    ctx.strokeStyle = isSurface ? '#fca5a5' : 'rgba(230, 214, 192, 0.72)';
-    ctx.lineWidth = isSurface ? 2.2 : 1.4;
-    ctx.fillRect(barX, surfY - barH / 2, barW, barH);
-    ctx.strokeRect(barX, surfY - barH / 2, barW, barH);
-
-    // Subtle landmark dividers inside continuous Surface bar
-    ctx.strokeStyle = 'rgba(230, 214, 192, 0.22)';
-    ctx.lineWidth = 1;
-    for (const frac of [4024 / 8914, 7234 / 8914]) {
+    const visitedSet = new Set(state.visitedRooms || [0]);
+    for (const lk of links) {
+      const visA = visitedSet.has(lk.a);
+      const visB = visitedSet.has(lk.b);
+      if (!visA && !visB) continue;
+      const isLocked = lk.lock && !state.unlockedGates[lk.lock];
+      ctx.save();
+      if (lk.dashed) ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = isLocked
+        ? 'rgba(239, 68, 68, 0.92)'
+        : ((visA && visB) ? 'rgba(182, 234, 218, 0.80)' : 'rgba(160, 185, 180, 0.36)');
+      ctx.lineWidth = isLocked ? 3.2 : 2.4;
       ctx.beginPath();
-      ctx.moveTo(barX + barW * frac, surfY - barH / 2 + 4);
-      ctx.lineTo(barX + barW * frac, surfY + barH / 2 - 4);
+      ctx.moveTo(toX(lk.pts[0][0]), toY(lk.pts[0][1]));
+      ctx.lineTo(toX(lk.pts[1][0]), toY(lk.pts[1][1]));
       ctx.stroke();
-    }
-    ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
-    ctx.fillStyle = '#f6efe4';
-    ctx.fillText('ชานเมืองร้าง', barX + barW * 0.22, surfY + 4);
-    ctx.fillText('ตรอกบ้านร้าง', barX + barW * 0.63, surfY + 4);
-    ctx.fillText('ลานบ่อน้ำ', barX + barW * 0.90, surfY + 4);
-
-    // 2. Bottom Continuous Bar: Underground World (5,040px)
-    const visitedUnder = state.visitedRooms.includes(1);
-    const isUnder = state.roomId === 1;
-    ctx.fillStyle = isUnder ? 'rgba(138, 28, 28, 0.52)' : (visitedUnder ? 'rgba(38, 34, 32, 0.86)' : 'rgba(16, 14, 14, 0.65)');
-    ctx.strokeStyle = isUnder ? '#fca5a5' : (visitedUnder ? 'rgba(230, 214, 192, 0.72)' : 'rgba(140, 130, 120, 0.35)');
-    ctx.lineWidth = isUnder ? 2.2 : 1.4;
-    ctx.fillRect(barX, underY - barH / 2, barW, barH);
-    ctx.strokeRect(barX, underY - barH / 2, barW, barH);
-
-    // Subtle dividers inside continuous Underground bar (1/3 Left Cavern, 1/3 Well Cistern, 1/3 Boss Arena)
-    ctx.strokeStyle = 'rgba(230, 214, 192, 0.22)';
-    ctx.lineWidth = 1;
-    for (const frac of [1 / 3, 2 / 3]) {
-      ctx.beginPath();
-      ctx.moveTo(barX + barW * frac, underY - barH / 2 + 4);
-      ctx.lineTo(barX + barW * frac, underY + barH / 2 - 4);
-      ctx.stroke();
-    }
-    // Locked Boss Gate crimson mark at 2/3 if not yet unlocked
-    if (!state.bossGateUnlocked) {
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(barX + barW * (2 / 3), underY - barH / 2);
-      ctx.lineTo(barX + barW * (2 / 3), underY + barH / 2);
-      ctx.stroke();
+      ctx.restore();
     }
 
-    ctx.font = "600 10.5px 'Noto Serif Thai', sans-serif";
-    ctx.fillStyle = visitedUnder ? '#f6efe4' : 'rgba(180, 170, 160, 0.48)';
-    ctx.fillText(visitedUnder ? (state.bossGateUnlocked ? 'ถ้ำซ้าย (ระฆัง ✓)' : 'ถ้ำซ้าย (ระฆัง)') : '???', barX + barW * (1 / 6), underY + 4);
-    ctx.fillText(visitedUnder ? 'บ่อน้ำใต้ดิน' : '???', barX + barW * 0.50, underY + 4);
-    ctx.fillText(visitedUnder ? (state.bossDefeated ? 'โถงผู้พิทักษ์ ✓' : (state.bossGateUnlocked ? 'โถงผู้พิทักษ์' : 'โถงล็อก')) : '???', barX + barW * (5 / 6), underY + 4);
+    // Draw room rectangles
+    for (const r of ROOMS) {
+      const mr = r.mapRect;
+      if (!mr) continue;
+      const visited = visitedSet.has(r.id);
+      const adjVisited = links.some(lk => (lk.a === r.id && visitedSet.has(lk.b)) || (lk.b === r.id && visitedSet.has(lk.a)));
+      if (!visited && !adjVisited) continue;
+      const isActive = state.roomId === r.id;
+      const rx = toX(mr.x), ry = toY(mr.y);
+      const rw = (mr.w / gxMax) * mapW;
+      const rh = (mr.h / gyMax) * mapH;
 
-    // Live Fox-Mask Hero Position Marker!
-    if (env.hudFoxFull.ready) {
-      const frac = Math.max(0.02, Math.min(0.98, h.x / Math.max(1, state.worldW)));
-      const fx = barX + barW * frac;
-      const fy = isSurface ? surfY : underY;
+      ctx.save();
+      if (!visited) {
+        ctx.setLineDash([3, 3]);
+        ctx.fillStyle = 'rgba(10, 20, 22, 0.56)';
+        ctx.strokeStyle = 'rgba(148, 182, 178, 0.36)';
+        ctx.lineWidth = 1.2;
+      } else if (isActive) {
+        ctx.fillStyle = 'rgba(128, 36, 40, 0.62)';
+        ctx.strokeStyle = '#ffd2c8';
+        ctx.lineWidth = 2.4;
+      } else {
+        ctx.fillStyle = 'rgba(20, 48, 52, 0.86)';
+        ctx.strokeStyle = 'rgba(182, 232, 218, 0.72)';
+        ctx.lineWidth = 1.5;
+      }
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+
+      if (visited && r.id === 2 && env.hudFoxEmpty.ready) {
+        ctx.drawImage(env.hudFoxEmpty.img, rx + rw - 16, ry + 3, 12, 12);
+      }
+      if (visited && r.id === 5 && env.itemInkBell.ready) {
+        ctx.drawImage(env.itemInkBell.img, rx + 3, ry + 2, 14, 14);
+      }
+      if (visited && r.id === 6 && env.relicSeal.ready) {
+        ctx.drawImage(env.relicSeal.img, rx + rw - 16, ry + 3, 13, 13);
+      }
+
+      ctx.font = `600 ${r.id === 3 ? 8.5 : 9.5}px 'Noto Serif Thai', sans-serif`;
+      ctx.fillStyle = visited ? '#f4ede0' : 'rgba(176, 198, 192, 0.55)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(visited ? (r.id === 3 ? 'ปล่องไผ่' : mr.label) : '?', rx + rw * 0.5, ry + rh * (isActive ? 0.62 : 0.54));
+      ctx.restore();
+    }
+
+    // Live Fox-Mask Hero Position Marker tucked along upper edge so room label stays 100% readable!
+    const activeRm = currentRoom();
+    if (activeRm.mapRect && env.hudFoxFull.ready) {
+      const mr = activeRm.mapRect;
+      const fxNorm = Math.max(0.12, Math.min(0.88, h.x / Math.max(1, activeRm.worldW)));
+      const fx = toX(mr.x + mr.w * fxNorm);
+      const fy = toY(mr.y) - 2;
       const pulse = 1 + Math.sin(state.elapsed * 6) * 0.12;
-      const fSz = 22 * pulse;
-      ctx.drawImage(env.hudFoxFull.img, fx - fSz / 2, fy - barH / 2 - fSz * 0.68, fSz, fSz);
+      const fSz = 18 * pulse;
+      ctx.drawImage(env.hudFoxFull.img, fx - fSz / 2, fy - fSz * 0.55, fSz, fSz);
     }
 
+    ctx.textBaseline = 'alphabetic';
     ctx.font = "500 11px 'Noto Serif Thai', sans-serif";
-    ctx.fillStyle = 'rgba(235, 220, 200, 0.78)';
-    ctx.fillText('แตะที่ใดก็ได้เพื่อปิดแผนที่', state.vw / 2, my + mh - 24);
+    ctx.fillStyle = 'rgba(220, 238, 230, 0.78)';
+    ctx.fillText('เส้นสีแดง = ประตูล็อก • แตะที่ใดก็ได้เพื่อปิดแผนที่', state.vw / 2, my + mh - 52);
     ctx.restore();
   }
 

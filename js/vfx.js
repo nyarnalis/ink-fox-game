@@ -19,12 +19,13 @@ export function spawnVfx(type, x, y, opts = {}) {
 
 export function initEmbers() {
   state.embers.length = 0;
+  const hBound = state.worldH || WORLD_H;
   for (let i = 0; i < 105; i++) {
     const depth = i < 38 ? 0 : (i < 76 ? 1 : 2);
     const isInk = (i % 7 === 0);
     state.embers.push({
       x: Math.random() * state.worldW,
-      y: Math.random() * WORLD_H,
+      y: Math.random() * hBound,
       vx: (depth === 2 ? -14 : -7) + (Math.random() - 0.5) * 10,
       vy: -6 - Math.random() * (depth === 2 ? 16 : 10),
       r: (depth === 0 ? 1.1 : depth === 1 ? 1.8 : 2.6) + Math.random() * 1.2,

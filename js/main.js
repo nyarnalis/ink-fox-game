@@ -312,8 +312,22 @@ canvas.addEventListener('pointerdown', (ev) => {
 
 function startGame() {
   loadProgress();
-  if (state.bossGateUnlocked && ROOMS[1]) ROOMS[1].lockedBossGate = null;
-  initWorldZero();
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('unlock') === '1') {
+    state.unlockedGates.r3_r6_shortcut = true;
+    state.unlockedGates.r7_sanctum_seal = true;
+    state.visitedRooms = [0, 1, 2, 3, 4, 5, 6, 7];
+  }
+  const rParam = params.get('room');
+  const roomIdx = (rParam !== null && rParam !== '' && Number.isFinite(Number(rParam)))
+    ? Math.max(0, Math.min(ROOMS.length - 1, Math.floor(Number(rParam))))
+    : 0;
+  const xParam = params.get('x');
+  const yParam = params.get('y');
+  const customX = (xParam !== null && xParam !== '' && Number.isFinite(Number(xParam))) ? Number(xParam) : null;
+  const customY = (yParam !== null && yParam !== '' && Number.isFinite(Number(yParam))) ? Number(yParam) : null;
+  if (rParam !== null) state.zoneTitleShown = true;
+  initWorldZero(roomIdx, customX, customY);
   initEmbers();
   bindEvents();
   bindOverlayUI();

@@ -19,7 +19,7 @@ import {
 } from './vfx.js';
 import {
   currentRoom, switchRoom, startRoomTransition,
-  isInInkPuddle, getSurfaceMaterial, findSurfaceBelow, hasSupportAt,
+  isInInkPuddle, isInWaterPool, getSurfaceMaterial, findSurfaceBelow, hasSupportAt,
   getGroundYAt, isOnSolidGround
 } from './rooms.js';
 import { updateEnemiesAndProgression, saveProgress, showBanner } from './enemies.js';
@@ -409,23 +409,26 @@ export function update(dt) {
     const tr = state.transition;
     tr.timer += dt;
     state.elapsed += dt;
-    const isWell = tr.enterSide === 'wellTop' || tr.enterSide === 'wellBottom';
+    const pDir = (tr.portalSpec && typeof tr.portalSpec === 'object') ? tr.portalSpec.dir : tr.portalSpec;
+    const isVert = pDir === 'up' || pDir === 'down' || pDir === 'wellTop' || pDir === 'wellBottom';
     if (tr.phase === 'out') {
-      if (isWell) {
-        state.hero.y += (tr.enterSide === 'wellTop' ? 140 : -180) * dt;
+      if (isVert) {
+        const dySign = (pDir === 'up' || pDir === 'wellBottom') ? -1 : 1;
+        state.hero.y += dySign * 140 * dt;
       } else {
         state.hero.x += state.hero.facing * 140 * dt;
       }
       if (tr.timer >= tr.dur) {
-        switchRoom(tr.targetRoom, tr.enterSide);
+        switchRoom(tr.targetRoom, tr.portalSpec);
         tr.phase = 'in';
         tr.timer = 0;
-        tr.dur = 0.26;
+        tr.dur = 0.24;
       }
       return;
     } else {
-      if (isWell) {
-        state.hero.y += (tr.enterSide === 'wellTop' ? 120 : -90) * dt;
+      if (isVert) {
+        const dySign = (pDir === 'up' || pDir === 'wellBottom') ? -1 : 1;
+        state.hero.y += dySign * 95 * dt;
       } else {
         state.hero.x += state.hero.facing * 155 * dt;
       }
@@ -444,6 +447,9 @@ export function update(dt) {
   if (state.impactFlash > 0) {
     state.impactFlash = Math.max(0, state.impactFlash - dt);
   }
+  if (state.portalCooldown > 0) {
+    state.portalCooldown = Math.max(0, state.portalCooldown - dt);
+  }
   if (state.hero.dropThroughTimer > 0) {
     state.hero.dropThroughTimer = Math.max(0, state.hero.dropThroughTimer - dt);
   }
@@ -456,10 +462,11 @@ export function update(dt) {
   }
 
   // Ambient embers
+  const wHBound = state.worldH || WORLD_H;
   for (const em of state.embers) {
     em.x += (em.vx + Math.sin(state.elapsed * 2 + em.ph) * 12) * dt;
     em.y += em.vy * dt;
-    if (em.y < -10) { em.y = WORLD_H + 10; em.x = Math.random() * state.worldW; }
+    if (em.y < -10) { em.y = wHBound + 10; em.x = Math.random() * state.worldW; }
     if (em.x < -10) em.x = state.worldW + 10;
     if (em.x > state.worldW + 10) em.x = -10;
   }
@@ -535,12 +542,20 @@ export function update(dt) {
     if (h.deathTimer === 0) {
       h.hp = h.maxHp;
       h.ink = 45;
-      h.x = h.safeX;
-      h.y = h.safeY;
-      h.onGround = true;
-      h.anim = 'idle';
-      h.frame = 0;
-      state.respawnFlash = 0.45;
+      if (state.benchRoomId !== undefined && state.benchRoomId !== state.roomId) {
+        switchRoom(state.benchRoomId, { targetX: state.benchX, targetY: state.benchY, enterFacing: 1, dir: 'left' });
+        h.vx = 0;
+        h.onGround = true;
+        h.anim = 'idle';
+      } else {
+        h.x = state.benchRoomId === state.roomId ? (state.benchX || h.safeX) : h.safeX;
+        h.y = state.benchRoomId === state.roomId ? (state.benchY || h.safeY) : h.safeY;
+        h.onGround = true;
+        h.anim = 'idle';
+        h.frame = 0;
+      }
+      state.respawnFlash = 0.55;
+      showBanner('ฟื้นคืนสติที่แท่นพักจิ้งจอก', '', 1.9);
     }
     return;
   }
@@ -599,26 +614,34 @@ export function update(dt) {
   const maxRightEarly = curRmEarly.sealedGate ? Math.min(state.arenaRight, curRmEarly.sealedGate.x - 42) : state.arenaRight;
 
   // Detect Wall-Slide BEFORE jump buffer & airborne gravity so there is zero 1-frame lag!
+  const isNearLeftPortal = (state.portals || []).some(p => p.dir === 'left' && h.y > p.y0 && h.y - 80 < p.y1);
+  const isNearRightPortal = (state.portals || []).some(p => p.dir === 'right' && h.y > p.y0 && h.y - 80 < p.y1);
   h.wallSlideDir = 0;
   if (!h.onGround && !h.diveActive && h.dashTimer <= 0 && h.wallJumpLockTimer <= 0) {
-    if (curRmEarly.exitLeft === null && h.x <= ARENA_LEFT + 6 && aim.dirX === -1 && h.vy > -40) {
-      h.wallSlideDir = -1;
-      h.facing = -1;
+    let slideDir = 0;
+    if (!isNearLeftPortal && h.x <= ARENA_LEFT + 6 && aim.dirX === -1 && h.vy > -40) {
+      slideDir = -1;
+    } else if (!isNearRightPortal && h.x >= maxRightEarly - 6 && aim.dirX === 1 && h.vy > -40) {
+      slideDir = 1;
+    } else if (state.solidBlocks && state.solidBlocks.length > 0 && h.vy > -40) {
+      const HW = 18;
+      for (const sb of state.solidBlocks) {
+        if (!sb.wallClimb) continue;
+        if (h.y > sb.y0 + 18 && h.y - 96 < sb.y1) {
+          if (aim.dirX === 1 && Math.abs(h.x - (sb.x0 - HW)) <= 10) { slideDir = 1; break; }
+          if (aim.dirX === -1 && Math.abs(h.x - (sb.x1 + HW)) <= 10) { slideDir = -1; break; }
+        }
+      }
+    }
+    if (slideDir !== 0) {
+      h.wallSlideDir = slideDir;
+      h.facing = slideDir;
       h.vy = Math.min(h.vy, 145);
       h.airDashUsed = false;
       h.airPeakY = h.y;
       h.flipTimer = 0;
       h.flipUsedThisFall = false;
-      if (Math.random() < 0.25) spawnFootDust(h.x - 10, -1, 1, 0.5, h.y - 42);
-    } else if ((curRmEarly.exitRight === null || curRmEarly.sealedGate) && h.x >= maxRightEarly - 6 && aim.dirX === 1 && h.vy > -40) {
-      h.wallSlideDir = 1;
-      h.facing = 1;
-      h.vy = Math.min(h.vy, 145);
-      h.airDashUsed = false;
-      h.airPeakY = h.y;
-      h.flipTimer = 0;
-      h.flipUsedThisFall = false;
-      if (Math.random() < 0.25) spawnFootDust(h.x + 10, 1, 1, 0.5, h.y - 42);
+      if (Math.random() < 0.25) spawnFootDust(h.x + slideDir * 10, slideDir, 1, 0.5, h.y - 42);
     }
   }
 
@@ -733,14 +756,25 @@ export function update(dt) {
       }
     }
 
-    // Solid overhanging ceiling collision (when jumping upward beneath rocky canopies)
-    if (h.vy < 0 && state.ceilingBlocks && state.ceilingBlocks.length > 0) {
+    // Solid overhanging ceiling & solidBlock underside collision
+    if (h.vy < 0) {
       const headH = 108;
-      for (const cb of state.ceilingBlocks) {
-        if (h.x + 14 > cb.x0 && h.x - 14 < cb.x1 && h.y - headH < cb.y1 && prevY - headH >= cb.y1 - 16) {
-          h.y = cb.y1 + headH;
-          h.vy = 0;
-          break;
+      if (state.ceilingBlocks && state.ceilingBlocks.length > 0) {
+        for (const cb of state.ceilingBlocks) {
+          if (h.x + 14 > cb.x0 && h.x - 14 < cb.x1 && h.y - headH < cb.y1 && prevY - headH >= cb.y1 - 16) {
+            h.y = cb.y1 + headH;
+            h.vy = 0;
+            break;
+          }
+        }
+      }
+      if (state.solidBlocks && state.solidBlocks.length > 0) {
+        for (const sb of state.solidBlocks) {
+          if (h.x + 14 > sb.x0 && h.x - 14 < sb.x1 && h.y - headH < sb.y1 && prevY - headH >= sb.y1 - 18) {
+            h.y = sb.y1 + headH;
+            h.vy = 0;
+            break;
+          }
         }
       }
     }
@@ -785,28 +819,35 @@ export function update(dt) {
         h.squashY = 0.88;
         spawnBurstDust(h.x, 8, hitY - 1);
         const landMat = getSurfaceMaterial(h.x, h.y);
-        playLandSfx(landMat);
+        playLandSfx(landMat === 'water' ? 'ink' : landMat);
         if (landMat === 'ink') {
           h.inkSteps = 4;
           spawnInkDroplets(h.x, h.y - 4, -Math.PI / 2, 1.8, 8, 65, 165);
           state.ripples.push({ x: h.x, y: h.y + 1, r: 4, maxR: 32, life: 0.36, maxLife: 0.36, crimson: false });
+        } else if (landMat === 'water') {
+          const wp = isInWaterPool(h.x, h.y);
+          const wy = wp ? wp.surfaceY : h.y;
+          state.ripples.push({ x: h.x, y: wy, r: 6, maxR: 46, life: 0.45, maxLife: 0.45, water: true });
+          state.ripples.push({ x: h.x, y: wy, r: 3, maxR: 26, life: 0.30, maxLife: 0.30, water: true });
         }
       }
-    } else if (h.x > 4440 && h.x < 5840 && h.y >= WATER_Y) {
-      // Splash into shallow ink lake -> dramatic droplets & gentle respawn onto last safe stone!
-      spawnInkDroplets(h.x, WATER_Y - 4, -Math.PI / 2, 2.0, 26, 150, 380);
-      addShake(4.5, 0.12);
-      playBumpSfx();
-      h.x = h.safeX;
-      h.y = h.safeY;
-      h.vx = 0;
-      h.vy = 0;
-      h.onGround = true;
-      h.diveActive = false;
-      h.airDashUsed = false;
-      state.respawnFlash = 0.45;
-    } else if (h.y > 760) {
-      // Fell into Zone 3 chasm -> swift ink-mist respawn on last safe ledge
+    } else if (state.hazardPits && state.hazardPits.some(pt => h.x >= pt.x0 && h.x <= pt.x1 && h.y >= pt.y)) {
+      // Fell into windswept chasm pit -> 1 HP damage + safe ledge respawn!
+      triggerHurt(-h.facing);
+      if (h.hp > 0) {
+        h.hurtTimer = 0.18;
+        h.invulnTimer = 1.25;
+        h.x = h.safeX;
+        h.y = h.safeY;
+        h.vx = 0;
+        h.vy = 0;
+        h.onGround = true;
+        h.diveActive = false;
+        h.airDashUsed = false;
+        state.respawnFlash = 0.45;
+      }
+    } else if (h.y > (state.worldH || WORLD_H) + 90 && !(state.portals || []).some(p => p.dir === 'down' && h.x >= p.x0 && h.x <= p.x1)) {
+      // Fell past bottom boundary with no down-portal -> swift mist respawn onto last safe ledge
       h.x = h.safeX;
       h.y = h.safeY;
       h.vx = 0;
@@ -973,15 +1014,40 @@ export function update(dt) {
     h.hp = h.maxHp;
     h.ink = 100;
     h.inkPulse = 1.0;
+    state.benchRoomId = rm.id;
+    state.benchX = rm.shrine.x;
+    state.benchY = rm.shrine.y;
     state.shrineCooldown = 1.4;
     playShardChime(4);
     spawnVfx('pogoRing', rm.shrine.x, rm.shrine.y - 68, { scale0: 0.45, scale1: 1.25, dur: 0.36 });
     saveProgress();
-    showBanner('พักที่ศาลเจ้าจิ้งจอก', 'ฟื้นพลังเต็มและบันทึกความคืบหน้าแล้ว', 2.4);
+    showBanner(rm.shrine.isBench ? 'พักที่แท่นจิ้งจอก' : 'พักที่ศาลเจ้าจิ้งจอก', 'ฟื้นพลังเต็มและบันทึกจุดเกิดแล้ว', 2.4);
   }
   if (state.shrineCooldown > 0) state.shrineCooldown = Math.max(0, state.shrineCooldown - dt);
 
-  // Horizontal movement + Wall-Bump on closed edges, Sealed Torii, Locked Boss Gate, and Active Boss Arena Lock
+  // 4-Directional Portal Triggers (left/right/up/down with cooldown & multi-exit support)
+  if (state.portalCooldown <= 0 && !state.transition && state.portals && state.portals.length > 0) {
+    for (const pt of state.portals) {
+      if (pt.dir === 'down' && h.x >= pt.x0 && h.x <= pt.x1 && h.y >= pt.y0 && h.vy >= 0) {
+        startRoomTransition(pt.targetRoom, pt);
+        return;
+      }
+      if (pt.dir === 'up' && h.x >= pt.x0 && h.x <= pt.x1 && h.y - 72 <= pt.y1 && h.vy < 0) {
+        startRoomTransition(pt.targetRoom, pt);
+        return;
+      }
+      if (pt.dir === 'right' && h.y > pt.y0 && h.y - 72 < pt.y1 && h.x >= pt.x0 && (h.vx > 0 || aim.dirX === 1)) {
+        startRoomTransition(pt.targetRoom, pt);
+        return;
+      }
+      if (pt.dir === 'left' && h.y > pt.y0 && h.y - 72 < pt.y1 && h.x <= pt.x1 && (h.vx < 0 || aim.dirX === -1)) {
+        startRoomTransition(pt.targetRoom, pt);
+        return;
+      }
+    }
+  }
+
+  // Horizontal movement + Wall-Bump on closed edges, solidBlocks, locked gates & unbroken barriers
   const minLeft = (state.boss && state.boss.active && !state.boss.dead && rm.bossArenaMinX) ? rm.bossArenaMinX : ARENA_LEFT;
   let maxRight = state.arenaRight;
   if (rm.sealedGate) maxRight = Math.min(maxRight, rm.sealedGate.x - 42);
@@ -989,8 +1055,8 @@ export function update(dt) {
   let nextX = h.x + h.vx * dt;
   const prevX = h.x;
   let hitCliffWall = false;
+  const HW = 18;
   if (state.groundSegments && state.groundSegments.length > 1) {
-    const HW = 18;
     for (const seg of state.groundSegments) {
       if (h.y > seg.y + 18) {
         if (prevX <= seg.x0 - HW + 4 && nextX > seg.x0 - HW) {
@@ -1009,26 +1075,60 @@ export function update(dt) {
       }
     }
   }
-  if (rm.exitRight !== null && !rm.sealedGate && nextX >= state.arenaRight - 2 && h.vx > 0) {
-    startRoomTransition(rm.exitRight, 'left');
-    return;
+  if (state.solidBlocks && state.solidBlocks.length > 0) {
+    for (const sb of state.solidBlocks) {
+      if (h.y > sb.y0 + 18 && h.y - 96 < sb.y1) {
+        if (prevX <= sb.x0 - HW + 6 && nextX > sb.x0 - HW) {
+          nextX = sb.x0 - HW; hitCliffWall = true; h.vx = 0;
+        } else if (prevX >= sb.x1 + HW - 6 && nextX < sb.x1 + HW) {
+          nextX = sb.x1 + HW; hitCliffWall = true; h.vx = 0;
+        }
+      }
+    }
   }
-  if (rm.exitLeft !== null && nextX <= ARENA_LEFT + 2 && h.vx < 0) {
-    startRoomTransition(rm.exitLeft, 'right');
-    return;
+  // Collide with locked stone grates
+  if (state.gates && state.gates.length > 0) {
+    for (const gt of state.gates) {
+      if (gt.open) continue;
+      if (h.y > gt.y - (gt.h || 210) && h.y - 96 < gt.y + 8) {
+        if (prevX <= gt.x - 28 && nextX > gt.x - 28) {
+          nextX = gt.x - 28; hitCliffWall = true; h.vx = 0;
+        } else if (prevX >= gt.x + 28 && nextX < gt.x + 28) {
+          nextX = gt.x + 28; hitCliffWall = true; h.vx = 0;
+        }
+      }
+    }
   }
+  // Collide with unbroken vertical breakable barriers & cracked walls
+  if (state.breakables && state.breakables.length > 0) {
+    for (const br of state.breakables) {
+      if (br.broken || (br.kind !== 'vineBarrier' && br.kind !== 'stoneWall')) continue;
+      const bw = (br.w || 68) * 0.5 + 12;
+      if (h.y > br.y - (br.h || 200) && h.y - 96 < br.y + 8) {
+        if (prevX <= br.x - bw + 6 && nextX > br.x - bw) {
+          nextX = br.x - bw; hitCliffWall = true; h.vx = 0;
+        } else if (prevX >= br.x + bw - 6 && nextX < br.x + bw) {
+          nextX = br.x + bw; hitCliffWall = true; h.vx = 0;
+        }
+      }
+    }
+  }
+  const hasRightPortal = (state.portals || []).some(p => p.dir === 'right' && h.y > p.y0 && h.y - 72 < p.y1);
+  const hasLeftPortal = (state.portals || []).some(p => p.dir === 'left' && h.y > p.y0 && h.y - 72 < p.y1);
+  const effMinLeft = hasLeftPortal ? -20 : minLeft;
+  const effMaxRight = hasRightPortal ? state.worldW + 20 : maxRight;
   if (h.onGround && h.anim === 'run' && Math.abs(h.vx) > 210) {
-    if (nextX <= minLeft && h.facing === -1) {
+    if (!hasLeftPortal && nextX <= minLeft && h.facing === -1) {
       h.x = minLeft;
       startWallBump(-1);
-    } else if (nextX >= maxRight && h.facing === 1) {
+    } else if (!hasRightPortal && nextX >= maxRight && h.facing === 1) {
       h.x = maxRight;
       startWallBump(1);
     } else {
-      h.x = Math.max(minLeft, Math.min(maxRight, nextX));
+      h.x = Math.max(effMinLeft, Math.min(effMaxRight, nextX));
     }
   } else {
-    if (h.diveActive && (nextX <= minLeft || nextX >= maxRight)) {
+    if (h.diveActive && ((!hasLeftPortal && nextX <= minLeft) || (!hasRightPortal && nextX >= maxRight))) {
       h.diveActive = false;
       h.vx = -h.facing * 120;
       addShake(4.0, 0.08);
@@ -1038,7 +1138,7 @@ export function update(dt) {
       h.dashTimer = 0;
       h.anim = h.onGround ? 'idle' : 'jump';
     }
-    h.x = Math.max(minLeft, Math.min(maxRight, nextX));
+    h.x = Math.max(effMinLeft, Math.min(effMaxRight, nextX));
   }
 
   // Step looping animations (idle 9fps, velocity-synced run 13-23fps to eliminate foot skating!)
@@ -1054,11 +1154,15 @@ export function update(dt) {
       if (h.anim === 'run' && (h.frame === 3 || h.frame === 13)) {
         spawnFootDust(h.x, h.facing, 3, 1.0, h.y - 1);
         const stepMat = getSurfaceMaterial(h.x, h.y);
-        playFootstep(stepMat);
+        playFootstep(stepMat === 'water' ? 'ink' : stepMat);
         if (stepMat === 'ink') {
           h.inkSteps = 4;
           spawnInkDroplets(h.x, h.y - 2, -Math.PI / 2 - h.facing * 0.4, 0.9, 4, 45, 120);
           state.ripples.push({ x: h.x, y: h.y + 1, r: 2, maxR: 20, life: 0.30, maxLife: 0.30, crimson: false });
+        } else if (stepMat === 'water') {
+          const wp = isInWaterPool(h.x, h.y);
+          const wy = wp ? wp.surfaceY : h.y;
+          state.ripples.push({ x: h.x, y: wy, r: 3, maxR: 28, life: 0.38, maxLife: 0.38, water: true });
         } else if (h.inkSteps > 0) {
           h.inkSteps -= 1;
           state.footprints.push({ x: h.x, y: h.y + 1, life: 3.2, maxLife: 3.2, alpha: 0.22 + h.inkSteps * 0.14 });
@@ -1181,7 +1285,7 @@ export function update(dt) {
       sh.y += sh.vy * dt;
       sh.rot += sh.vx * dt * 0.032;
       const surfY = sh.vy >= 0 ? findSurfaceBelow(sh.x, prevY, sh.y + 10) : null;
-      const floorLimit = surfY !== null ? (surfY - 10) : ((sh.floorY || GROUND_Y) - 10);
+      const floorLimit = surfY !== null ? (surfY - 10) : ((sh.floorY || getGroundYAt(sh.x, sh.y)) - 10);
       if (sh.y >= floorLimit) {
         sh.y = floorLimit;
         if (Math.abs(sh.vy) > 95) {
@@ -1217,7 +1321,18 @@ export function update(dt) {
     }
   }
 
-  // Contextual Interact Target Detection (NPC -> Shrine -> Well Down -> Well Up)
+  // Smooth Secret Alcove Curtain Fade (Silksong-style foreground reveal!)
+  if (state.secretZones && state.secretZones.length > 0) {
+    const fadeK = 1 - Math.exp(-8.0 * dt);
+    for (const sz of state.secretZones) {
+      const inside = h.x >= sz.x0 - 24 && h.x <= sz.x1 + 24 && h.y >= sz.y0 + 10 && h.y - 90 <= sz.y1 + 24;
+      const targetA = inside ? 0.12 : 0.97;
+      if (sz.alpha === undefined) sz.alpha = 0.97;
+      sz.alpha += (targetA - sz.alpha) * fadeK;
+    }
+  }
+
+  // Contextual Interact Target Detection (NPC -> Shrine -> Interactables/Vista -> Well Down -> Well Up)
   state.nearInteract = null;
   if (rm.npcs) {
     for (const npc of rm.npcs) {
@@ -1229,6 +1344,19 @@ export function update(dt) {
   }
   if (!state.nearInteract && rm.shrine && Math.abs(h.x - rm.shrine.x) < 68 && Math.abs(h.y - rm.shrine.y) < 30) {
     state.nearInteract = { kind: 'shrine', label: 'พัก / เซฟ' };
+  }
+  if (!state.nearInteract && rm.interactables) {
+    for (const it of rm.interactables) {
+      if (Math.abs(h.x - it.x) < 82 && Math.abs(h.y - it.y) < 44) {
+        state.nearInteract = { kind: it.kind, item: it, label: it.label || 'สำรวจ' };
+        if (it.kind === 'vista' && aim.dirY === -1 && (state.shrineCooldown || 0) <= 0) {
+          state.shrineCooldown = 2.0;
+          playShardChime(5);
+          showBanner(it.title || 'สิ้นสุดโซนทางเข้า', it.sub || '', 4.8);
+        }
+        break;
+      }
+    }
   }
   if (!state.nearInteract && rm.wellDown && h.x >= rm.wellDown.x0 && h.x <= rm.wellDown.x1 && Math.abs(h.y - rm.wellDown.y) < 22) {
     state.nearInteract = { kind: 'wellDown', label: 'ลงบ่อน้ำ' };
@@ -1255,7 +1383,7 @@ export function update(dt) {
     lb.x += (lb.vx + Math.sin(state.elapsed * 7 + lb.rot) * 28) * dt;
     lb.y += lb.vy * dt;
     lb.rot += lb.vrot * dt;
-    const lbFloor = getGroundYAt(lb.x);
+    const lbFloor = getGroundYAt(lb.x, lb.y);
     if (lb.y >= lbFloor) { lb.y = lbFloor; lb.vy = 0; lb.vx *= 0.4; lb.vrot *= 0.4; }
   }
 
@@ -1284,13 +1412,13 @@ export function update(dt) {
         if (Math.random() < 0.35) playShardBounceSfx();
       }
 
-      const mpFloor = getGroundYAt(mp.x) - 2;
+      const mpFloor = getGroundYAt(mp.x, mp.y) - 2;
       if (!mp.grounded) {
         mp.vy = Math.min(920, mp.vy + 1280 * dt);
         mp.x += mp.vx * dt;
         mp.y += mp.vy * dt;
         mp.rot += mp.vrot * dt;
-        const curFloor = getGroundYAt(mp.x) - 2;
+        const curFloor = getGroundYAt(mp.x, mp.y) - 2;
         if (mp.y >= curFloor) {
           mp.y = curFloor;
           if (Math.abs(mp.vy) > 95) {
@@ -1306,7 +1434,7 @@ export function update(dt) {
         mp.x += mp.vx * dt;
         mp.rot += mp.vx * dt * 0.06;
         mp.vx *= Math.pow(0.06, dt);
-        const curFloor = getGroundYAt(mp.x) - 2;
+        const curFloor = getGroundYAt(mp.x, mp.y) - 2;
         if (mp.y < curFloor - 3) mp.grounded = false;
         else mp.y = curFloor;
         if (Math.abs(mp.vx) < 4) { mp.vx = 0; mp.vrot = 0; }
@@ -1338,7 +1466,7 @@ export function update(dt) {
     h.flipUsedThisFall = false;
   }
 
-  // Smooth wide-map camera follow with momentum-based look-ahead (zero whip on quick turns!)
+  // Smooth 2D wide-map camera follow (X + vertical Y unlocked for multi-screen shafts/grottos!)
   const isPortrait = state.vh > state.vw;
   const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
   const camScale = baseScale * (isPortrait ? 1.18 : 1.0);
@@ -1354,4 +1482,17 @@ export function update(dt) {
   const desiredCam = h.x + state.camLookAhead;
   const targetCam = Math.max(halfViewW, Math.min(state.worldW - halfViewW, desiredCam));
   state.camX += (targetCam - state.camX) * (1 - Math.exp(-7.5 * dt));
+
+  const wH = state.worldH || WORLD_H;
+  const halfViewH = Math.min(wH / 2, (state.vh / camScale) / 2);
+  if (wH <= WORLD_H + 16 && !isPortrait) {
+    state.camY = wH / 2;
+    state.camLookY = 0;
+  } else {
+    const targetLookY = h.vy > 360 ? 36 : aim.dirY * 44;
+    state.camLookY += (targetLookY - state.camLookY) * (1 - Math.exp(-4.5 * dt));
+    const desiredCamY = (h.y - 76) + state.camLookY;
+    const targetCamY = Math.max(halfViewH, Math.min(wH - halfViewH, desiredCamY));
+    state.camY += (targetCamY - state.camY) * (1 - Math.exp(-7.0 * dt));
+  }
 }
