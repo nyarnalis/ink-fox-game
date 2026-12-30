@@ -316,6 +316,8 @@ function startGame() {
   if (params.get('reset') === '1') {
     state.brokenIds = {};
     state.collectedIds = {};
+    state.upgrades = {};
+    state.hero.shards = 0;
   }
   if (params.get('unlock') === '1') {
     state.unlockedGates.r3_r6_shortcut = true;

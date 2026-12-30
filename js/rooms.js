@@ -194,203 +194,98 @@ function makeGrass(xs, segs, seed = 0) {
 }
 
 // =========================================================
-// ROOM 1: ปากทางหุบเขาป่าไผ่ (MISTY BAMBOO RAVINE — GROTTO ENTRANCE)
-// Hand-Painted 5-Layer Panoramic Scene (3120 x 720)
-// Left: 3-Stage Cracked Rock Wall hiding Kitsune Fox Secret Alcove
-// Right: 2-Stage Slashable Bamboo Thicket guarding Tunnel -> R2
+// ROOM 1: ชายป่าไผ่หมอกหมึก (MISTY INK-BAMBOO EDGE — CLEAN SLATE SUMI-E)
+// Hand-Painted 5-Layer Warm Washi Sumi-e Scene (3350 x 720)
+// Left: 3-Stage Cracked Stone Wall hiding Ancient Beast-Spirit Alcove
+// Top: Open Washi Sky (ready for R5 One-Way Plunge Drop!)
+// Right: 2-Stage Sumi-e Bamboo Barricade guarding Overhang Tunnel -> R2
 // =========================================================
 const R1_SEGS = [
-  { x0: 0, x1: 3120, y: 544 }
-];
-
-// =========================================================
-// ROOM 2: สะพานโทริอิ & เหวไผ่แหลม (TORII BRIDGE & SPIKE CHASM)
-// Hand-Painted 5-Layer Panoramic Scene (2480 x 720)
-// Narrow Mossy Cave Tunnel -> Vaulted Torii Stone Bridge -> Water & Bamboo Spike Chasm
-// =========================================================
-const R2_SEGS = [
-  { x0: 0,    x1: 1465, y: 468 },
-  { x0: 1465, x1: 2060, y: 602 },
-  { x0: 2060, x1: 2480, y: 468 }
+  { x0: 0, x1: 3350, y: 520 }
 ];
 
 export const ROOMS = [
   {
     id: 0,
     name: 'หุบเขาป่าไผ่หมอกหมึก',
-    sub: 'MISTY BAMBOO RAVINE',
-    roomLabel: 'ปากทางหุบเขา',
-    worldW: 3120,
+    sub: 'MISTY INK-BAMBOO EDGE',
+    roomLabel: 'R1 ปากทางป่าไผ่',
+    worldW: 3350,
     worldH: 720,
     useSilksongEnv: true,
     farKey:     'r1_far',
     midKey:     'r1_mid',
     terrainKey: 'r1_terrain',
     fgKey:      'r1_fg',
-    spawnX: 1160,
-    spawnY: 544,
+    fgDrawH:    142,
+    spawnX: 1260,
+    spawnY: 520,
     mapRect: { x: 0.8, y: 3.6, w: 2.6, h: 1.1, label: 'R1 ปากทาง' },
 
-    // Pixel-exact invisible collisions aligned directly to assets/scenes/r1_terrain.webp!
+    // Exact pixel-measured collisions aligned to assets/scenes/r1_terrain.webp (3350x720)
     groundSegments: R1_SEGS,
     ceilingBlocks: [
-      { x0: -60,  x1: 600,  y0: -120, y1: 280 },
-      { x0: 600,  x1: 1120, y0: -120, y1: 140 },
-      { x0: 2480, x1: 2790, y0: -120, y1: 140 },
-      { x0: 2790, x1: 3200, y0: -120, y1: 310 }
+      { x0: -60,  x1: 680,  y0: -120, y1: 265 },
+      { x0: 680,  x1: 910,  y0: -120, y1: 150 },
+      { x0: 2740, x1: 3420, y0: -120, y1: 280 }
     ],
     solidBlocks: [
-      // Outer left wall behind secret Kitsune Fox statue
-      { x0: -80,  x1: 92,   y0: -120, y1: 760 }
+      // Outer left wall behind ancient Beast-Spirit Monolith (generous floor clearance!)
+      { x0: -80,  x1: 150,  y0: -120, y1: 760 },
+      // Right tunnel edge boundary (connects seamlessly to new Sumi-e R2 next!)
+      { x0: 3260, x1: 3420, y0: -120, y1: 760 }
     ],
     platforms: [
-      // Exact pixel coordinates measured from r1_terrain.webp floating mossy ledges (+560 offset)
-      { x: 1256, y: 310, w: 338, mat: 'stone' },
-      { x: 1979, y: 377, w: 236, mat: 'stone' },
-      { x: 2461, y: 262, w: 242, mat: 'stone' }
+      // 3 STRICT 0-degree flat stone-and-root platforms measured from r1_terrain.webp!
+      { x: 1384, y: 266, w: 270, mat: 'stone' },
+      { x: 1835, y: 340, w: 326, mat: 'stone' },
+      { x: 2474, y: 212, w: 270, mat: 'stone' }
     ],
 
-    // Live flickering warm lantern flames + mystical jade shrine glow inside Kitsune alcove
+    // Subtle atmospheric spirit glow around Beast Monolith & crimson-banner Waygate
     lights: [
-      { x: 300,  y: 418, coreR: 14, haloR: 130, jade: true },
-      { x: 1094, y: 440, coreR: 16, haloR: 118 },
-      { x: 2519, y: 479, coreR: 22, haloR: 152 }
+      { x: 340,  y: 385, haloR: 125, crimson: true },
+      { x: 2335, y: 380, haloR: 110, crimson: true }
     ],
     godRays: [
-      { x: 1240, w: 170, tilt: 76, a: 0.22, rgb: '190, 236, 222' },
-      { x: 1800, w: 190, tilt: 82, a: 0.20, rgb: '176, 228, 214' },
-      { x: 2400, w: 180, tilt: 70, a: 0.24, rgb: '216, 240, 220' }
+      { x: 1450, w: 190, tilt: 72, a: 0.16, rgb: '255, 250, 232' },
+      { x: 2150, w: 210, tilt: 78, a: 0.15, rgb: '255, 248, 226' }
     ],
 
-    // Interactive living world elements
-    inkPuddles: [{ x0: 1640, x1: 1770 }],
+    inkPuddles: [{ x0: 1580, x1: 1740 }],
     props: [],
-    grass: makeGrass([210, 420, 880, 1020, 1230, 1380, 1530, 1840, 2040, 2250, 2400, 2620, 2810], R1_SEGS, 3),
+    grass: makeGrass([280, 500, 960, 1140, 1480, 1680, 1920, 2120, 2460, 2660, 2860, 3020], R1_SEGS, 3),
     inkEmitters: [],
     talismans: [],
     microProps: [],
     npcs: [],
-    portals: [
-      // Right cave tunnel exit into R2 (unblocked once r1_exit_bamboo is slashed!)
-      { dir: 'right', x0: 3045, x1: 3140, y0: 290, y1: 580, targetRoom: 1, targetX: 168, targetY: 468, enterFacing: 1 }
-    ],
+    portals: [],
     breakables: [
-      // Left: 3-stage cracked mossy rock wall tucked BEHIND left cave archway (fills arch floor-to-ceiling!)
-      { id: 'r1_secret_rock', kind: 'stoneWall', behindTerrain: true, x: 618, y: 572, w: 128, drawW: 198, h: 294, hp: 3, maxHp: 3 },
-      // Right: 2-stage dark moody slashable bamboo thicket tucked BEHIND right cave archway!
-      { id: 'r1_exit_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: true, x: 2960, y: 572, w: 132, drawW: 238, h: 288, hp: 2, maxHp: 2 }
+      // Left: 3-stage sumi-e cracked stone wall tucked BEHIND the secret beast-alcove arch!
+      { id: 'r1_secret_rock', kind: 'stoneWall', behindTerrain: true, x: 668, y: 548, w: 126, drawW: 196, h: 278, hp: 3, maxHp: 3 },
+      // Right: 2-stage sumi-e slashable bamboo thicket tucked BEHIND the right rocky overhang!
+      { id: 'r1_exit_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: true, x: 3145, y: 548, w: 136, drawW: 266, h: 280, hp: 2, maxHp: 2 }
     ],
     gates: [],
     levers: [],
     pogoNodes: [],
     waterPools: [],
     secretZones: [
-      { x0: 0, x1: 598, y0: 140, y1: 600, linkedBreakableId: 'r1_secret_rock' }
+      { x0: 0, x1: 635, y0: 120, y1: 600, linkedBreakableId: 'r1_secret_rock' }
     ],
     pickups: [
-      { id: 'r1_kitsune_charm', kind: 'magnetCharm', x: 302, y: 544, name: 'เครื่องรางจิ้งจอกหยก', sub: 'ดูดเศษหยกหมึกเข้าหาตัวโดยอัตโนมัติ' }
+      // Placed at x=475 (right beside the Beast Monolith, well clear of the bottom-left joystick!)
+      { id: 'r1_beast_charm', kind: 'magnetCharm', x: 475, y: 520, name: 'เครื่องรางศิลาวิญญาณ', sub: 'ดูดเศษหยกหมึกเข้าหาตัวโดยอัตโนมัติ' }
     ],
     hazardPits: [],
     worldTargets: [
-      { id: 'r1_wt_cage',    x: 1000, y: 544, w: 72, h: 160, mat: 'metal' },
-      { id: 'r1_wt_lantern', x: 1094, y: 544, w: 34, h: 130, mat: 'lantern' },
-      { id: 'r1_wt_torii',   x: 2390, y: 544, w: 96, h: 210, mat: 'stone' }
+      { id: 'r1_wt_cage',    x: 1270, y: 520, w: 76, h: 170, mat: 'metal' },
+      { id: 'r1_wt_waygate', x: 2335, y: 520, w: 140, h: 210, mat: 'stone' }
     ],
     enemies: [
-      createEnemy('r1_e1', 1800, 544, 1520, 2060, -1, 'inkHusk'),
-      createEnemy('r1_e2', 2320, 544, 2080, 2600, -1, 'inkCrawler'),
-      createEnemy('r1_e3', 1770, 285, 1480, 2080, -1, 'lanternWisp')
-    ]
-  },
-  {
-    id: 1,
-    name: 'สะพานโทริอิ & เหวไผ่แหลม',
-    sub: 'TORII BRIDGE & SPIKE CHASM',
-    roomLabel: 'สะพานโทริอิ',
-    worldW: 2480,
-    worldH: 720,
-    useSilksongEnv: true,
-    farKey:     'r2_far',
-    midKey:     'r2_mid',
-    terrainKey: 'r2_terrain',
-    fgKey:      'r1_fg',
-    fgDrawH:    96,
-    spawnX: 168,
-    spawnY: 468,
-    mapRect: { x: 3.7, y: 3.6, w: 2.6, h: 1.1, label: 'R2 สะพานโทริอิ' },
-
-    groundSegments: R2_SEGS,
-    ceilingBlocks: [
-      { x0: -60,  x1: 560,  y0: -120, y1: 280 },
-      { x0: 560,  x1: 920,  y0: -120, y1: 145 },
-      { x0: 1850, x1: 2120, y0: -120, y1: 145 },
-      { x0: 2120, x1: 2560, y0: -120, y1: 280 }
-    ],
-    solidBlocks: [
-      // East exit tunnel boundary (opens into R3 Shrine Hub in next batch!)
-      { x0: 2400, x1: 2560, y0: -120, y1: 760 }
-    ],
-    platforms: [
-      // Exact pixel coordinates measured from native r2_terrain.webp floating mossy islands!
-      { x: 1538, y: 382, w: 226, mat: 'stone' },
-      { x: 1824, y: 272, w: 220, mat: 'stone' }
-    ],
-
-    // Live warm flames matched pixel-exact to BOTH recessed cave wall lanterns!
-    lights: [
-      { x: 318,  y: 376, coreR: 18, haloR: 148 },
-      { x: 2303, y: 391, coreR: 18, haloR: 148 }
-    ],
-    godRays: [
-      { x: 960,  w: 210, tilt: 68, a: 0.22, rgb: '172, 232, 222' },
-      { x: 1640, w: 220, tilt: 74, a: 0.20, rgb: '188, 240, 226' }
-    ],
-
-    inkPuddles: [],
-    props: [],
-    grass: makeGrass([220, 410, 560, 1210, 2150, 2260], R2_SEGS, 9),
-    inkEmitters: [],
-    talismans: [],
-    microProps: [],
-    npcs: [],
-    portals: [
-      // Return west through narrow tunnel back to R1 right archway
-      { dir: 'left', x0: -20, x1: 68, y0: 260, y1: 500, targetRoom: 0, targetX: 2940, targetY: 544, enterFacing: -1 }
-    ],
-    breakables: [
-      // Dark moody bamboo barricade tucked at the far east exit mouth toward R3
-      { id: 'r2_east_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: false, x: 2430, y: 478, w: 110, drawW: 196, h: 236, hp: 2, maxHp: 2 }
-    ],
-    gates: [],
-    levers: [],
-    // Pogo-able sharpened bamboo spike tips across the sunken mossy water chasm!
-    pogoNodes: [
-      { id: 'r2_spk_1', x: 1545, y: 534, kind: 'bambooSpike' },
-      { id: 'r2_spk_2', x: 1650, y: 534, kind: 'bambooSpike' },
-      { id: 'r2_spk_3', x: 1755, y: 534, kind: 'bambooSpike' },
-      { id: 'r2_spk_4', x: 1860, y: 534, kind: 'bambooSpike' },
-      { id: 'r2_spk_5', x: 1965, y: 534, kind: 'bambooSpike' }
-    ],
-    waterPools: [
-      // Shimmering emerald-ink water tucked cleanly BEHIND double-arched Torii stone bridge piers
-      { x0: 710,  x1: 1160, surfaceY: 610, y: 695, behindTerrain: true, decorative: true },
-      // Interactive shallow emerald-ink water tucked cleanly BEHIND sloping mossy chasm cliffs!
-      { x0: 1410, x1: 2110, surfaceY: 562, y: 650, behindTerrain: true }
-    ],
-    secretZones: [],
-    pickups: [
-      { id: 'r2_brush_oil', kind: 'brushOil', x: 1934, y: 272, name: 'น้ำมันพู่กันหมึกโบราณ', sub: 'คมพู่กันแข็งแกร่งขึ้น (+1 ดาเมจ)' }
-    ],
-    hazardPits: [
-      { x0: 1475, x1: 2045, y: 552, style: 'bambooSpikes', behindTerrain: true, drawBaseY: 620, drawH: 116 }
-    ],
-    worldTargets: [
-      { id: 'r2_wt_torii', x: 705, y: 468, w: 88, h: 175, mat: 'stone' }
-    ],
-    enemies: [
-      createEnemy('r2_e1', 1020, 468, 790,  1260, -1, 'inkHusk'),
-      createEnemy('r2_e2', 1730, 338, 1490, 2000, -1, 'lanternWisp'),
-      createEnemy('r2_e3', 2210, 468, 2090, 2340, -1, 'inkCrawler')
+      createEnemy('r1_e1', 1840, 520, 1520, 2120, -1, 'inkHusk'),
+      createEnemy('r1_e2', 2680, 520, 2450, 2940, -1, 'inkCrawler'),
+      createEnemy('r1_e3', 1820, 250, 1500, 2120, -1, 'lanternWisp')
     ]
   }
 ];
