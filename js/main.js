@@ -1,7 +1,7 @@
 // =========================================================
 // MAIN ENTRY POINT (CANVAS, FIXED-TIMESTEP LOOP & INPUT)
 // =========================================================
-import { state, FIXED_DT } from './config.js';
+import { state, FIXED_DT, VIEW_W, WORLD_H } from './config.js';
 import { unlockAudio } from './audio.js';
 import { initEmbers } from './vfx.js';
 import { ROOMS, initWorldZero } from './rooms.js';
@@ -44,6 +44,35 @@ let physicsAccum = 0;
 let healBtnEl = null;
 let interactBtnEl = null;
 let resetBtnEl = null;
+function updateSecretCliffReveal(dt) {
+  const secrets = state.secretZones || [];
+  let goalMinLeft = 0;
+  const fadeK = 1 - Math.exp(-6.5 * dt);
+  for (const sz of secrets) {
+    const unlocked = !!(sz.linkedBreakableId && state.brokenIds && state.brokenIds[sz.linkedBreakableId]);
+    if (sz.coverKey) {
+      const targetA = unlocked ? 0 : 1;
+      if (sz.coverAlpha === undefined) sz.coverAlpha = targetA;
+      sz.coverAlpha += (targetA - sz.coverAlpha) * fadeK;
+      if (Math.abs(sz.coverAlpha - targetA) < 0.005) sz.coverAlpha = targetA;
+    }
+    if (sz.camLockLeft && !unlocked) {
+      goalMinLeft = Math.max(goalMinLeft, sz.camLockLeft);
+    }
+  }
+  if (state.camMinLeft === undefined) state.camMinLeft = goalMinLeft;
+  state.camMinLeft += (goalMinLeft - state.camMinLeft) * (1 - Math.exp(-5.0 * dt));
+  if (Math.abs(state.camMinLeft - goalMinLeft) < 0.5) state.camMinLeft = goalMinLeft;
+  if (state.camMinLeft > 0.5) {
+    const isPortrait = state.vh > state.vw;
+    const baseScale = Math.max(state.vw / VIEW_W, state.vh / WORLD_H);
+    const camScale = baseScale * (isPortrait ? 1.18 : 1.0);
+    const halfViewW = Math.min(state.worldW / 2, (state.vw / camScale) / 2);
+    const minCamX = Math.min(state.worldW - halfViewW, state.camMinLeft + halfViewW);
+    if (state.camX < minCamX) state.camX = minCamX;
+  }
+}
+
 function loop(now) {
   syncCanvasSize(false);
   const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
@@ -52,6 +81,7 @@ function loop(now) {
   let steps = 0;
   while (physicsAccum >= FIXED_DT && steps < 6) {
     update(FIXED_DT);
+    updateSecretCliffReveal(FIXED_DT);
     physicsAccum -= FIXED_DT;
     steps++;
   }

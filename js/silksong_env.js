@@ -5,19 +5,19 @@
 // =========================================================
 import { WORLD_H } from './config.js';
 
-const SCENE_VER = '?v=17';
+const SCENE_VER = '?v=19';
 
 const SCENE_FILES = {
   sp_fern_tuft:    'assets/silksong/sp_fern_tuft.webp',
   r1_far:          'assets/scenes/r1_far.webp',
   r1_mid:          'assets/scenes/r1_mid.webp',
   r1_terrain:      'assets/scenes/r1_terrain.webp',
+  r1_secret_cover: 'assets/scenes/r1_secret_cover.webp',
+  r1_secret_brow:  'assets/scenes/r1_secret_brow.webp',
   r1_fg:           'assets/scenes/r1_fg.webp',
   gimmick_rock_0:  'assets/scenes/gimmick_rock_0.webp',
   gimmick_rock_1:  'assets/scenes/gimmick_rock_1.webp',
-  gimmick_rock_2:  'assets/scenes/gimmick_rock_2.webp',
-  gimmick_bamboo_0:'assets/scenes/gimmick_bamboo_0.webp',
-  gimmick_bamboo_1:'assets/scenes/gimmick_bamboo_1.webp'
+  gimmick_rock_2:  'assets/scenes/gimmick_rock_2.webp'
 };
 
 export const ss = {};
@@ -268,16 +268,57 @@ export function renderSilksongWorld(
     ctx.drawImage(terr.img, 0, 0, wW, wH);
   }
 
-  // L3b: Foreground breakables (if any sit outside archways)
+  // L3a: Silksong Painted Cliff Cover (seals secret caverns with matching hand-drawn mountain rock;
+  // dissolves smoothly when the linked breakable cliff seam shatters!)
+  const secrets = gameState.secretZones || [];
+  for (const sz of secrets) {
+    if (!sz.coverKey) continue;
+    const unlocked = sz.linkedBreakableId && gameState.brokenIds && gameState.brokenIds[sz.linkedBreakableId];
+    const ca = sz.coverAlpha !== undefined ? sz.coverAlpha : (unlocked ? 0 : 1);
+    if (ca <= 0.01) continue;
+    const cov = ss[sz.coverKey];
+    if (cov && cov.ready) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, ca));
+      ctx.drawImage(cov.img, sz.coverX || 0, sz.coverY || 0, sz.coverW || cov.w, sz.coverH || cov.h);
+      ctx.restore();
+    }
+  }
+
+  // L3b: Embedded cliff-face breakables (e.g., 3-stage cracked boulder seam on painted cliff wall)
   for (const br of breakables) {
     if (br.broken || br.behindTerrain !== false) continue;
     if (br.x < viewLeft - 180 || br.x > viewRight + 180) continue;
     drawBreakableSprite(ctx, br, elapsed);
   }
 
+  // L3c: Overhanging cliff brow & hanging roots draping IN FRONT of the embedded boulder crown!
+  for (const sz of secrets) {
+    if (!sz.browKey) continue;
+    const unlocked = sz.linkedBreakableId && gameState.brokenIds && gameState.brokenIds[sz.linkedBreakableId];
+    const ca = sz.coverAlpha !== undefined ? sz.coverAlpha : (unlocked ? 0 : 1);
+    if (ca <= 0.01) continue;
+    const brow = ss[sz.browKey];
+    if (brow && brow.ready) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, ca));
+      ctx.drawImage(brow.img, sz.browX || 0, sz.browY || 0, sz.browW || brow.w, sz.browH || brow.h);
+      ctx.restore();
+    }
+  }
+
   // Subtle spirit-shrine / crimson-banner aura lights
   for (const lt of (rm.lights || [])) {
     if (lt.x < viewLeft - 220 || lt.x > viewRight + 220) continue;
+    // Don't glow through sealed secret cavern before breaking!
+    let hidden = false;
+    for (const sz of secrets) {
+      if (sz.coverKey && lt.x >= sz.x0 && lt.x <= sz.x1) {
+        const ca = sz.coverAlpha !== undefined ? sz.coverAlpha : 1;
+        if (ca > 0.5) { hidden = true; break; }
+      }
+    }
+    if (hidden) continue;
     const flk = 0.88 + Math.sin(elapsed * 4.2 + lt.x * 0.03) * 0.08 + Math.sin(elapsed * 9.1 + lt.x) * 0.04;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
@@ -329,14 +370,15 @@ export function renderSilksongFootOverlap(
 }
 
 // =========================================================
-// LAYER 5: SECRET ALCOVE VEIL + SUMI-E INK BAMBOO FOREGROUND RIM
+// LAYER 5: SECRET ALCOVE VEIL (FALLBACK ONLY) + SUMI-E INK BAMBOO FOREGROUND RIM
 // =========================================================
 export function renderSilksongForeground(
   ctx, rm, gameState, camX, camY, viewLeft, viewRight, viewTop, viewBottom, elapsed
 ) {
-  // 5a. Soft feathered charcoal darkness veil hiding secret alcoves until rock wall breaks!
+  // 5a. Only draw dark fallback veil for secret zones that do NOT have a painted cliff coverKey
   const secrets = gameState.secretZones || [];
   for (const sz of secrets) {
+    if (sz.coverKey) continue;
     if (sz.x1 < viewLeft - 120 || sz.x0 > viewRight + 120) continue;
     const unlocked = sz.linkedBreakableId && gameState.brokenIds && gameState.brokenIds[sz.linkedBreakableId];
     const effA = unlocked ? Math.min(sz.alpha ?? 0, 0.06) : (sz.alpha ?? 0.96);

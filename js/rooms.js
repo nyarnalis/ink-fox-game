@@ -225,13 +225,12 @@ export const ROOMS = [
     // Exact pixel-measured collisions aligned to assets/scenes/r1_terrain.webp (3350x720)
     groundSegments: R1_SEGS,
     ceilingBlocks: [
-      { x0: -60,  x1: 680,  y0: -120, y1: 265 },
-      { x0: 680,  x1: 910,  y0: -120, y1: 150 },
+      { x0: -60,  x1: 780,  y0: -120, y1: 235 },
       { x0: 2740, x1: 3420, y0: -120, y1: 280 }
     ],
     solidBlocks: [
       // Outer left wall behind ancient Beast-Spirit Monolith (generous floor clearance!)
-      { x0: -80,  x1: 150,  y0: -120, y1: 760 },
+      { x0: -80,  x1: 120,  y0: -120, y1: 760 },
       // Right tunnel edge boundary (connects seamlessly to new Sumi-e R2 next!)
       { x0: 3260, x1: 3420, y0: -120, y1: 760 }
     ],
@@ -244,7 +243,7 @@ export const ROOMS = [
 
     // Subtle atmospheric spirit glow around Beast Monolith & crimson-banner Waygate
     lights: [
-      { x: 340,  y: 385, haloR: 125, crimson: true },
+      { x: 300,  y: 385, haloR: 125, crimson: true },
       { x: 2335, y: 380, haloR: 110, crimson: true }
     ],
     godRays: [
@@ -254,24 +253,28 @@ export const ROOMS = [
 
     inkPuddles: [{ x0: 1580, x1: 1740 }],
     props: [],
-    grass: makeGrass([280, 500, 960, 1140, 1480, 1680, 1920, 2120, 2460, 2660, 2860, 3020], R1_SEGS, 3),
+    grass: makeGrass([280, 520, 960, 1140, 1480, 1680, 1920, 2120, 2460, 2660, 2860, 3020], R1_SEGS, 3),
     inkEmitters: [],
     talismans: [],
     microProps: [],
     npcs: [],
     portals: [],
     breakables: [
-      // Left: 3-stage sumi-e cracked stone wall tucked BEHIND the secret beast-alcove arch!
-      { id: 'r1_secret_rock', kind: 'stoneWall', behindTerrain: true, x: 668, y: 548, w: 126, drawW: 196, h: 278, hp: 3, maxHp: 3 },
-      // Right: 2-stage sumi-e slashable bamboo thicket tucked BEHIND the right rocky overhang!
-      { id: 'r1_exit_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: true, x: 3145, y: 548, w: 136, drawW: 266, h: 280, hp: 2, maxHp: 2 }
+      // Left: 3-stage hand-drawn Sumi-e cracked boulder wall embedded into the painted cliff cover!
+      { id: 'r1_secret_rock', kind: 'stoneWall', behindTerrain: false, x: 724, y: 526, w: 132, drawW: 192, h: 278, hp: 3, maxHp: 3 }
     ],
     gates: [],
     levers: [],
     pogoNodes: [],
     waterPools: [],
     secretZones: [
-      { x0: 0, x1: 635, y0: 120, y1: 600, linkedBreakableId: 'r1_secret_rock' }
+      {
+        x0: 0, x1: 720, y0: 0, y1: 540,
+        linkedBreakableId: 'r1_secret_rock',
+        coverKey: 'r1_secret_cover', coverX: 0, coverY: 0, coverW: 1040, coverH: 720,
+        browKey: 'r1_secret_brow', browX: 540, browY: 0, browW: 500, browH: 330,
+        camLockLeft: 520
+      }
     ],
     pickups: [
       // Placed at x=475 (right beside the Beast Monolith, well clear of the bottom-left joystick!)
@@ -328,7 +331,17 @@ function hydrateRoom(rm) {
   }));
   state.pogoNodes = (rm.pogoNodes || []).map(pn => ({ ...pn, pulse: 0 }));
   state.waterPools = (rm.waterPools || []).map(wp => ({ ...wp }));
-  state.secretZones = (rm.secretZones || []).map(sz => ({ ...sz, alpha: 0.96 }));
+  state.secretZones = (rm.secretZones || []).map(sz => {
+    const unlocked = !!(sz.linkedBreakableId && state.brokenIds && state.brokenIds[sz.linkedBreakableId]);
+    return { ...sz, alpha: unlocked ? 0 : 0.96, coverAlpha: unlocked ? 0 : 1 };
+  });
+  let initCamMinLeft = 0;
+  for (const sz of state.secretZones) {
+    if (sz.camLockLeft && !(sz.linkedBreakableId && state.brokenIds && state.brokenIds[sz.linkedBreakableId])) {
+      initCamMinLeft = Math.max(initCamMinLeft, sz.camLockLeft);
+    }
+  }
+  state.camMinLeft = initCamMinLeft;
   state.pickups = (rm.pickups || []).map(pk => ({
     ...pk,
     collected: !!state.collectedIds[pk.id]
@@ -348,7 +361,8 @@ function snapCamera(hx, hy, lookX = 0) {
   const camScale = baseScale * (isPortrait ? 1.18 : 1.0);
   const halfViewW = Math.min(state.worldW / 2, (state.vw / camScale) / 2);
   const halfViewH = Math.min(state.worldH / 2, (state.vh / camScale) / 2);
-  state.camX = Math.max(halfViewW, Math.min(state.worldW - halfViewW, hx + lookX));
+  const minCamX = (state.camMinLeft || 0) + halfViewW;
+  state.camX = Math.max(minCamX, Math.min(state.worldW - halfViewW, hx + lookX));
   const rawCamY = state.worldH <= WORLD_H + 16 && !isPortrait ? state.worldH / 2 : (hy - 78);
   state.camY = Math.max(halfViewH, Math.min(state.worldH - halfViewH, rawCamY));
 }
