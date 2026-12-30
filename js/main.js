@@ -5,7 +5,7 @@ import { state, FIXED_DT } from './config.js';
 import { unlockAudio } from './audio.js';
 import { initEmbers } from './vfx.js';
 import { ROOMS, initWorldZero } from './rooms.js';
-import { loadProgress } from './enemies.js';
+import { loadProgress, showBanner } from './enemies.js';
 import { bindOverlayUI, toggleMiniMap, triggerContextualInteract, closeDialogue, closeShop } from './ui.js';
 import {
   requestJumpPress, requestJumpRelease,
@@ -43,6 +43,7 @@ function resize() {
 let physicsAccum = 0;
 let healBtnEl = null;
 let interactBtnEl = null;
+let resetBtnEl = null;
 function loop(now) {
   syncCanvasSize(false);
   const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
@@ -62,6 +63,10 @@ function loop(now) {
   if (!interactBtnEl) interactBtnEl = document.getElementById('btn-interact');
   if (interactBtnEl) {
     interactBtnEl.classList.toggle('visible', !!state.nearInteract && !state.dialogue && !state.shopOpen && !state.mapOpen);
+  }
+  if (!resetBtnEl) resetBtnEl = document.getElementById('btn-reset-save');
+  if (resetBtnEl) {
+    resetBtnEl.classList.toggle('visible', !!state.mapOpen);
   }
   render(ctx);
   state.rafId = requestAnimationFrame(loop);
@@ -290,6 +295,51 @@ function bindEvents() {
     mBtn.addEventListener('pointercancel', mUp);
     mBtn.addEventListener('pointerleave', mUp);
   }
+
+  // Reset Save Button (shown inside Mini-Map overlay)
+  const rBtn = document.getElementById('btn-reset-save');
+  if (rBtn) {
+    rBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      resetSaveData();
+      state.mapOpen = false;
+      initWorldZero(0);
+      showBanner('เริ่มเซฟใหม่แล้ว', 'FRESH SAVE', 2.2);
+    });
+  }
+}
+
+function resetSaveData() {
+  try {
+    localStorage.removeItem('ink_fox_bamboo_ravine_v1');
+    localStorage.removeItem('ink_fox_sumi_washi_v2');
+    localStorage.setItem('ink_fox_washi_reset_v2', '1');
+  } catch (_) {}
+  state.hasCrimsonSeal = false;
+  state.gateUnlocked = false;
+  state.bossGateUnlocked = false;
+  state.bossDefeated = false;
+  state.unlockedGates = {};
+  state.brokenIds = {};
+  state.collectedIds = {};
+  state.benchRoomId = 0;
+  state.benchX = 1260;
+  state.benchY = 520;
+  state.visitedRooms = [0];
+  state.zoneTitleShown = false;
+  state.upgrades = {
+    brushOil: false,
+    foxMask: false,
+    magnetCharm: false,
+    inkBell: false
+  };
+  state.hero.shards = 0;
+  state.hero.maxHp = 5;
+  state.hero.hp = 5;
+  state.hero.ink = 36;
+  state.hero.inkDisplay = 36;
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
@@ -311,13 +361,18 @@ canvas.addEventListener('pointerdown', (ev) => {
 });
 
 function startGame() {
-  loadProgress();
   const params = new URLSearchParams(window.location.search);
+  let migrated = false;
+  try {
+    if (localStorage.getItem('ink_fox_washi_reset_v2') !== '1') {
+      resetSaveData();
+      migrated = true;
+    }
+  } catch (_) {}
   if (params.get('reset') === '1') {
-    state.brokenIds = {};
-    state.collectedIds = {};
-    state.upgrades = {};
-    state.hero.shards = 0;
+    resetSaveData();
+  } else if (!migrated) {
+    loadProgress();
   }
   if (params.get('unlock') === '1') {
     state.unlockedGates.r3_r6_shortcut = true;

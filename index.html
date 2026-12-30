@@ -368,6 +368,22 @@
         height: 80px;
       }
     }
+    #btn-reset-save {
+      position: absolute;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      font-size: 13px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+    }
+    #btn-reset-save.visible {
+      display: inline-flex;
+    }
   </style>
 </head>
 <body>
@@ -376,6 +392,9 @@
 
     <button id="btn-map" class="action-btn" aria-label="แผนที่">
       <img src="./assets/ui/ui_btn_map.webp" alt="แผนที่" />
+    </button>
+    <button id="btn-reset-save" type="button" class="sumi-pill-btn" aria-label="รีเซ็ตเซฟเริ่มใหม่">
+      ↻ เริ่มเซฟใหม่
     </button>
 
     <!-- Minimal Game-Only Controls: Hand-Drawn Sumi-e Joystick & Action Medallions -->
@@ -443,6 +462,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=17"></script>
+  <script type="module" src="./js/main.js?v=18"></script>
 </body>
 </html>

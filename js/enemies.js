@@ -11,7 +11,38 @@ import {
 import { spawnVfx, addShake, spawnInkDroplets, spawnBurstDust, spawnFootDust } from './vfx.js';
 import { currentRoom, getGroundYAt } from './rooms.js';
 
-const SAVE_KEY = 'ink_fox_bamboo_ravine_v1';
+const LEGACY_SAVE_KEY = 'ink_fox_bamboo_ravine_v1';
+const SAVE_KEY = 'ink_fox_sumi_washi_v2';
+
+export function resetProgress() {
+  try {
+    localStorage.removeItem(LEGACY_SAVE_KEY);
+    localStorage.removeItem(SAVE_KEY);
+  } catch (_) {}
+  state.hasCrimsonSeal = false;
+  state.gateUnlocked = false;
+  state.bossGateUnlocked = false;
+  state.bossDefeated = false;
+  state.unlockedGates = {};
+  state.brokenIds = {};
+  state.collectedIds = {};
+  state.benchRoomId = 0;
+  state.benchX = 1260;
+  state.benchY = 520;
+  state.visitedRooms = [0];
+  state.zoneTitleShown = false;
+  state.upgrades = {
+    brushOil: false,
+    foxMask: false,
+    magnetCharm: false,
+    inkBell: false
+  };
+  state.hero.shards = 0;
+  state.hero.maxHp = 5;
+  state.hero.hp = 5;
+  state.hero.ink = 36;
+  state.hero.inkDisplay = 36;
+}
 
 export function saveProgress() {
   try {
@@ -36,6 +67,8 @@ export function saveProgress() {
 
 export function loadProgress() {
   try {
+    // Clean up legacy mossy-cave save so players start fresh in the rebuilt Sumi-e world
+    localStorage.removeItem(LEGACY_SAVE_KEY);
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
