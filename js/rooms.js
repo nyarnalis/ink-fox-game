@@ -209,9 +209,9 @@ const R1_SEGS = [
 // Narrow Mossy Cave Tunnel -> Vaulted Torii Stone Bridge -> Water & Bamboo Spike Chasm
 // =========================================================
 const R2_SEGS = [
-  { x0: 0,    x1: 1365, y: 468 },
-  { x0: 1365, x1: 1935, y: 598 },
-  { x0: 1935, x1: 2480, y: 468 }
+  { x0: 0,    x1: 1465, y: 468 },
+  { x0: 1465, x1: 2060, y: 602 },
+  { x0: 2060, x1: 2480, y: 468 }
 ];
 
 export const ROOMS = [
@@ -275,10 +275,10 @@ export const ROOMS = [
       { dir: 'right', x0: 3045, x1: 3140, y0: 290, y1: 580, targetRoom: 1, targetX: 168, targetY: 468, enterFacing: 1 }
     ],
     breakables: [
-      // Left: 3-stage cracked mossy rock wall sealing the secret Kitsune Fox alcove
-      { id: 'r1_secret_rock', kind: 'stoneWall', x: 632, y: 550, w: 124, drawW: 154, h: 246, hp: 3, maxHp: 3 },
-      // Right: 2-stage dense slashable bamboo thicket sealing the cave passage to R2
-      { id: 'r1_exit_bamboo', kind: 'vineBarrier', style: 'bamboo', x: 2930, y: 552, w: 132, drawW: 204, h: 248, hp: 2, maxHp: 2 }
+      // Left: 3-stage cracked mossy rock wall tucked BEHIND left cave archway (fills arch floor-to-ceiling!)
+      { id: 'r1_secret_rock', kind: 'stoneWall', behindTerrain: true, x: 618, y: 572, w: 128, drawW: 198, h: 294, hp: 3, maxHp: 3 },
+      // Right: 2-stage dark moody slashable bamboo thicket tucked BEHIND right cave archway!
+      { id: 'r1_exit_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: true, x: 2960, y: 572, w: 132, drawW: 238, h: 288, hp: 2, maxHp: 2 }
     ],
     gates: [],
     levers: [],
@@ -323,32 +323,32 @@ export const ROOMS = [
     ceilingBlocks: [
       { x0: -60,  x1: 560,  y0: -120, y1: 280 },
       { x0: 560,  x1: 920,  y0: -120, y1: 145 },
-      { x0: 1580, x1: 1940, y0: -120, y1: 145 },
-      { x0: 1940, x1: 2560, y0: -120, y1: 280 }
+      { x0: 1850, x1: 2120, y0: -120, y1: 145 },
+      { x0: 2120, x1: 2560, y0: -120, y1: 280 }
     ],
     solidBlocks: [
       // East exit tunnel boundary (opens into R3 Shrine Hub in next batch!)
-      { x0: 2380, x1: 2560, y0: -120, y1: 760 }
+      { x0: 2400, x1: 2560, y0: -120, y1: 760 }
     ],
     platforms: [
-      // Two floating mossy stone ledges spanning the bamboo spike & water chasm
-      { x: 1417, y: 380, w: 236, mat: 'stone' },
-      { x: 1544, y: 264, w: 338, mat: 'stone' }
+      // Exact pixel coordinates measured from native r2_terrain.webp floating mossy islands!
+      { x: 1538, y: 382, w: 226, mat: 'stone' },
+      { x: 1824, y: 272, w: 220, mat: 'stone' }
     ],
 
-    // Live warm flames matched to BOTH recessed cave wall lanterns!
+    // Live warm flames matched pixel-exact to BOTH recessed cave wall lanterns!
     lights: [
       { x: 318,  y: 376, coreR: 18, haloR: 148 },
-      { x: 2162, y: 376, coreR: 18, haloR: 148 }
+      { x: 2303, y: 391, coreR: 18, haloR: 148 }
     ],
     godRays: [
       { x: 960,  w: 210, tilt: 68, a: 0.22, rgb: '172, 232, 222' },
-      { x: 1560, w: 220, tilt: 74, a: 0.20, rgb: '188, 240, 226' }
+      { x: 1640, w: 220, tilt: 74, a: 0.20, rgb: '188, 240, 226' }
     ],
 
     inkPuddles: [],
     props: [],
-    grass: makeGrass([220, 410, 560, 1180, 2060, 2230], R2_SEGS, 9),
+    grass: makeGrass([220, 410, 560, 1210, 2150, 2260], R2_SEGS, 9),
     inkEmitters: [],
     talismans: [],
     microProps: [],
@@ -358,39 +358,39 @@ export const ROOMS = [
       { dir: 'left', x0: -20, x1: 68, y0: 260, y1: 500, targetRoom: 0, targetX: 2940, targetY: 544, enterFacing: -1 }
     ],
     breakables: [
-      // Teaser dense bamboo thicket guarding east passage toward R3 (Batch 2!)
-      { id: 'r2_east_bamboo', kind: 'vineBarrier', style: 'bamboo', x: 2315, y: 472, w: 120, drawW: 184, h: 210, hp: 2, maxHp: 2 }
+      // Dark moody bamboo barricade tucked at the far east exit mouth toward R3
+      { id: 'r2_east_bamboo', kind: 'vineBarrier', style: 'bamboo', behindTerrain: false, x: 2430, y: 478, w: 110, drawW: 196, h: 236, hp: 2, maxHp: 2 }
     ],
     gates: [],
     levers: [],
-    // Pogo-able sharpened bamboo spike tips across the water trench!
+    // Pogo-able sharpened bamboo spike tips across the sunken mossy water chasm!
     pogoNodes: [
-      { id: 'r2_spk_1', x: 1460, y: 526, kind: 'bambooSpike' },
-      { id: 'r2_spk_2', x: 1565, y: 526, kind: 'bambooSpike' },
-      { id: 'r2_spk_3', x: 1670, y: 526, kind: 'bambooSpike' },
-      { id: 'r2_spk_4', x: 1775, y: 526, kind: 'bambooSpike' },
-      { id: 'r2_spk_5', x: 1868, y: 526, kind: 'bambooSpike' }
+      { id: 'r2_spk_1', x: 1545, y: 534, kind: 'bambooSpike' },
+      { id: 'r2_spk_2', x: 1650, y: 534, kind: 'bambooSpike' },
+      { id: 'r2_spk_3', x: 1755, y: 534, kind: 'bambooSpike' },
+      { id: 'r2_spk_4', x: 1860, y: 534, kind: 'bambooSpike' },
+      { id: 'r2_spk_5', x: 1965, y: 534, kind: 'bambooSpike' }
     ],
     waterPools: [
-      // Shimmering emerald-ink water visible beneath the double-arched Torii stone bridge
-      { x0: 720,  x1: 1148, surfaceY: 610, y: 690, decorative: true },
-      // Interactive shallow emerald-ink water basin inside the bamboo spike chasm
-      { x0: 1365, x1: 1935, surfaceY: 562, y: 635 }
+      // Shimmering emerald-ink water tucked cleanly BEHIND double-arched Torii stone bridge piers
+      { x0: 710,  x1: 1160, surfaceY: 610, y: 695, behindTerrain: true, decorative: true },
+      // Interactive shallow emerald-ink water tucked cleanly BEHIND sloping mossy chasm cliffs!
+      { x0: 1410, x1: 2110, surfaceY: 562, y: 650, behindTerrain: true }
     ],
     secretZones: [],
     pickups: [
-      { id: 'r2_brush_oil', kind: 'brushOil', x: 1712, y: 264, name: 'น้ำมันพู่กันหมึกโบราณ', sub: 'คมพู่กันแข็งแกร่งขึ้น (+1 ดาเมจ)' }
+      { id: 'r2_brush_oil', kind: 'brushOil', x: 1934, y: 272, name: 'น้ำมันพู่กันหมึกโบราณ', sub: 'คมพู่กันแข็งแกร่งขึ้น (+1 ดาเมจ)' }
     ],
     hazardPits: [
-      { x0: 1384, x1: 1906, y: 548, style: 'bambooSpikes', drawBaseY: 604, drawH: 114 }
+      { x0: 1475, x1: 2045, y: 552, style: 'bambooSpikes', behindTerrain: true, drawBaseY: 620, drawH: 116 }
     ],
     worldTargets: [
       { id: 'r2_wt_torii', x: 705, y: 468, w: 88, h: 175, mat: 'stone' }
     ],
     enemies: [
-      createEnemy('r2_e1', 1020, 468, 790,  1230, -1, 'inkHusk'),
-      createEnemy('r2_e2', 1620, 342, 1380, 1880, -1, 'lanternWisp'),
-      createEnemy('r2_e3', 2130, 468, 1990, 2245, -1, 'inkCrawler')
+      createEnemy('r2_e1', 1020, 468, 790,  1260, -1, 'inkHusk'),
+      createEnemy('r2_e2', 1730, 338, 1490, 2000, -1, 'lanternWisp'),
+      createEnemy('r2_e3', 2210, 468, 2090, 2340, -1, 'inkCrawler')
     ]
   }
 ];

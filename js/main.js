@@ -313,6 +313,10 @@ canvas.addEventListener('pointerdown', (ev) => {
 function startGame() {
   loadProgress();
   const params = new URLSearchParams(window.location.search);
+  if (params.get('reset') === '1') {
+    state.brokenIds = {};
+    state.collectedIds = {};
+  }
   if (params.get('unlock') === '1') {
     state.unlockedGates.r3_r6_shortcut = true;
     state.unlockedGates.r7_sanctum_seal = true;

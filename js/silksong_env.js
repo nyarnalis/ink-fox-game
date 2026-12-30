@@ -4,7 +4,7 @@
 // =========================================================
 import { WORLD_H } from './config.js';
 
-const SCENE_VER = '?v=13';
+const SCENE_VER = '?v=15';
 
 const SCENE_FILES = {
   sp_fern_tuft:    'assets/silksong/sp_fern_tuft.webp',
@@ -52,10 +52,35 @@ function getBlurred(key, blurPx = 0, seamless = false) {
   cv.height = ch;
   const c = cv.getContext('2d');
   if (c) {
-    c.filter = `blur(${blurPx}px)`;
     if (seamless) {
-      c.drawImage(sp.img, -16, -16, cw + 32, ch + 32);
+      // Mirror-pad left & right edges on a slightly larger scratch canvas so blur is 100% seamless across mirror seams!
+      const m = Math.ceil(blurPx * 4) + 8;
+      const tmp = document.createElement('canvas');
+      tmp.width = sp.w + m * 2;
+      tmp.height = sp.h + m * 2;
+      const tc = tmp.getContext('2d');
+      if (tc) {
+        tc.drawImage(sp.img, m, m);
+        // Mirror left strip
+        tc.save();
+        tc.translate(m, m);
+        tc.scale(-1, 1);
+        tc.drawImage(sp.img, 0, 0, m, sp.h, 0, 0, m, sp.h);
+        tc.restore();
+        // Mirror right strip
+        tc.save();
+        tc.translate(m + sp.w, m);
+        tc.scale(-1, 1);
+        tc.drawImage(sp.img, sp.w - m, 0, m, sp.h, -m, 0, m, sp.h);
+        tc.restore();
+        // Clamp top & bottom edges
+        tc.drawImage(tmp, 0, m, tmp.width, 1, 0, 0, tmp.width, m);
+        tc.drawImage(tmp, 0, m + sp.h - 1, tmp.width, 1, 0, m + sp.h, tmp.width, m);
+        c.filter = `blur(${blurPx}px)`;
+        c.drawImage(tmp, -m, -m);
+      }
     } else {
+      c.filter = `blur(${blurPx}px)`;
       c.drawImage(sp.img, pad, pad, sp.w, sp.h);
     }
   }
@@ -105,7 +130,7 @@ export function renderSilksongBackground(
   ctx.fillStyle = sky;
   ctx.fillRect(viewLeft - 60, viewTop - 60, viewWorldW + 120, viewWorldH + 120);
 
-  // L1: Far Misty Valley Panorama (0.14x horizontal parallax, soft 2.2px depth blur)
+  // L1: Far Misty Valley Panorama (0.14x horizontal parallax, soft 2.2px mirror-seamless blur)
   const far = getBlurred(farKey, 2.2, true);
   if (far) {
     const drawH = Math.max(wH, viewWorldH + 40);
@@ -120,7 +145,7 @@ export function renderSilksongBackground(
       ctx.save();
       ctx.translate(dx + (flipX ? tileW : 0), drawY);
       ctx.scale(flipX ? -1 : 1, 1);
-      ctx.drawImage(far.img, 8, 8, far.w - 16, far.h - 16, 0, 0, tileW, drawH);
+      ctx.drawImage(far.img, 0, 0, far.w, far.h, 0, 0, tileW, drawH);
       ctx.restore();
     }
   }
@@ -150,41 +175,173 @@ export function renderSilksongBackground(
     ctx.restore();
   }
 
-  // Soft Volumetric Twilight God-Rays filtering through the ravine canopy
+  // Soft Volumetric Twilight God-Rays (feathered radial-stretched beams — ZERO hard edges!)
   const rays = rm.godRays || [];
   if (rays.length > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const rayTop = viewTop - 40;
-    const rayBot = viewBottom + 60;
+    const rayTop = viewTop - 60;
+    const rayH = (viewBottom - viewTop) + 220;
     for (const r of rays) {
       const rx = r.x + (camX - r.x) * 0.14;
-      if (rx < viewLeft - 420 || rx > viewRight + 420) continue;
+      if (rx < viewLeft - 460 || rx > viewRight + 460) continue;
       const pulse = 0.84 + Math.sin(elapsed * 0.55 + r.x * 0.01) * 0.16;
-      const a0 = (r.a || 0.20) * pulse;
-      const tilt = r.tilt || 80;
-      const topW = r.w || 165;
-      const botW = topW * 1.65;
+      const a0 = (r.a || 0.18) * pulse * 0.85;
+      const beamW = (r.w || 180) * 1.15;
+      const angle = Math.atan2(r.tilt || 76, Math.max(400, rayH));
       const rgb = r.rgb || '180, 232, 218';
-      const rg = ctx.createLinearGradient(rx, rayTop, rx + tilt, rayBot);
+
+      ctx.save();
+      ctx.translate(rx, rayTop + rayH * 0.34);
+      ctx.rotate(-angle);
+      ctx.scale(beamW, rayH * 0.72);
+      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
       rg.addColorStop(0.0, `rgba(${rgb}, ${a0.toFixed(3)})`);
-      rg.addColorStop(0.55, `rgba(${rgb}, ${(a0 * 0.42).toFixed(3)})`);
+      rg.addColorStop(0.45, `rgba(${rgb}, ${(a0 * 0.48).toFixed(3)})`);
+      rg.addColorStop(0.78, `rgba(${rgb}, ${(a0 * 0.14).toFixed(3)})`);
       rg.addColorStop(1.0, `rgba(${rgb}, 0)`);
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.moveTo(rx - topW * 0.5, rayTop);
-      ctx.lineTo(rx + topW * 0.5, rayTop);
-      ctx.lineTo(rx + tilt + botW * 0.5, rayBot);
-      ctx.lineTo(rx + tilt - botW * 0.5, rayBot);
-      ctx.closePath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }
 }
 
+// Helper: draw a single breakable sprite (3-stage cracked rock wall or 2-stage moody bamboo thicket)
+function drawBreakableSprite(ctx, br, elapsed) {
+  const maxHp = br.maxHp || (br.kind === 'stoneWall' ? 3 : 2);
+  const ratio = Math.max(0, br.hp / maxHp);
+  let sp = null;
+  if (br.kind === 'stoneWall') {
+    sp = ratio > 0.67 ? ss.gimmick_rock_0 : (ratio > 0.34 ? ss.gimmick_rock_1 : ss.gimmick_rock_2);
+  } else if (br.kind === 'vineBarrier') {
+    sp = ratio > 0.5 ? ss.gimmick_bamboo_0 : ss.gimmick_bamboo_1;
+  }
+  if (!sp || !sp.ready) return;
+
+  const drawH = br.h || 244;
+  const drawW = br.drawW || Math.round(sp.w * (drawH / sp.h));
+  const sx = br.shake > 0.1 ? Math.sin(elapsed * 78 + br.x) * br.shake : 0;
+  const sway = (br.kind === 'vineBarrier') ? Math.sin(elapsed * 1.6 + br.x * 0.02) * 0.011 : 0;
+
+  ctx.save();
+  ctx.translate(br.x + sx, br.y);
+  if (sway) ctx.rotate(sway);
+
+  // Subtle floor contact shadow grounding roots/stones into the moss
+  const gsh = ctx.createRadialGradient(0, -4, 8, 0, -4, drawW * 0.56);
+  gsh.addColorStop(0.0, 'rgba(2, 6, 8, 0.56)');
+  gsh.addColorStop(1.0, 'rgba(2, 6, 8, 0)');
+  ctx.fillStyle = gsh;
+  ctx.beginPath();
+  ctx.ellipse(0, -4, drawW * 0.54, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.drawImage(sp.img, -drawW * 0.5, -drawH, drawW, drawH);
+
+  // Crisp hit-impact flash when struck
+  if (br.hitTimer > 0) {
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = Math.min(0.62, br.hitTimer * 4.5);
+    ctx.drawImage(sp.img, -drawW * 0.5, -drawH, drawW, drawH);
+  }
+
+  // Stage 2 stone wall: soft pulsing pale-jade light seeping through deep fissures
+  if (br.kind === 'stoneWall' && ratio <= 0.34) {
+    ctx.globalCompositeOperation = 'screen';
+    const pulse = 0.72 + Math.sin(elapsed * 5.2) * 0.28;
+    const jg = ctx.createRadialGradient(0, -drawH * 0.48, 4, 0, -drawH * 0.48, 56);
+    jg.addColorStop(0.0, `rgba(176, 255, 224, ${(0.52 * pulse).toFixed(3)})`);
+    jg.addColorStop(0.5, `rgba(92, 220, 184, ${(0.20 * pulse).toFixed(3)})`);
+    jg.addColorStop(1.0, 'rgba(30, 120, 96, 0)');
+    ctx.fillStyle = jg;
+    ctx.beginPath();
+    ctx.arc(0, -drawH * 0.48, 56, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Helper: draw shallow reflective emerald-ink water basin (tucks cleanly behind terrain cliffs!)
+function drawWaterPool(ctx, wp, elapsed) {
+  const pw = wp.x1 - wp.x0;
+  const ph = Math.max(24, (wp.y || wp.surfaceY + 56) - wp.surfaceY);
+  ctx.save();
+  const wg = ctx.createLinearGradient(0, wp.surfaceY, 0, wp.surfaceY + ph);
+  wg.addColorStop(0.0, 'rgba(54, 134, 126, 0.38)');
+  wg.addColorStop(0.38, 'rgba(20, 62, 66, 0.60)');
+  wg.addColorStop(1.0, 'rgba(6, 18, 22, 0.88)');
+  ctx.fillStyle = wg;
+  ctx.fillRect(wp.x0, wp.surfaceY, pw, ph);
+
+  // Soft moonlit surface ripple line
+  ctx.globalCompositeOperation = 'screen';
+  ctx.strokeStyle = 'rgba(166, 232, 220, 0.46)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let x = wp.x0; x <= wp.x1; x += 12) {
+    const wy = wp.surfaceY + Math.sin(elapsed * 2.2 + x * 0.042) * 1.6;
+    if (x === wp.x0) ctx.moveTo(x, wy);
+    else ctx.lineTo(x, wy);
+  }
+  ctx.stroke();
+
+  // Gentle caustic glints
+  ctx.strokeStyle = 'rgba(130, 212, 204, 0.22)';
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) {
+    const frac = ((i * 0.19 + elapsed * 0.032) % 0.86) + 0.07;
+    const gx = wp.x0 + frac * pw;
+    const gy = wp.surfaceY + 9 + (i % 3) * 8;
+    const gw = 16 + (i % 3) * 14;
+    ctx.beginPath();
+    ctx.moveTo(gx - gw * 0.5, gy);
+    ctx.lineTo(gx + gw * 0.5, gy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Helper: draw sharpened bamboo spikes nestled cleanly into chasm rocks & water
+function drawBambooSpikes(ctx, hp, gameState, elapsed) {
+  const spk = ss.gimmick_spikes;
+  if (!spk || !spk.ready) return;
+  const spanW = hp.x1 - hp.x0;
+  const drawH = hp.drawH || 110;
+  const tileW = Math.round(spk.w * (drawH / spk.h));
+  const baseY = hp.drawBaseY || (hp.y + 58);
+
+  let pulseBoost = 0;
+  for (const pn of (gameState.pogoNodes || [])) {
+    if (pn.x >= hp.x0 && pn.x <= hp.x1 && pn.pulse > pulseBoost) pulseBoost = pn.pulse;
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(hp.x0 - 10, baseY - drawH - 24, spanW + 20, drawH + 40);
+  ctx.clip();
+  const step = tileW * 0.84;
+  const count = Math.max(1, Math.ceil(spanW / step));
+  for (let i = 0; i < count; i++) {
+    const dx = hp.x0 + i * step - 6;
+    const flip = (i & 1) !== 0;
+    const sqY = 1 - pulseBoost * 0.07;
+    ctx.save();
+    ctx.translate(dx + (flip ? tileW : 0), baseY);
+    ctx.scale(flip ? -1 : 1, sqY);
+    ctx.drawImage(spk.img, 0, -drawH, tileW, drawH);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 // =========================================================
 // LAYER 3: HAND-PAINTED PLAYABLE TERRAIN PLATE, WATER, SPIKES & GIMMICKS
+// True Silksong Sandwich: recessed water, chasm spikes, and archway barriers
+// render BEHIND the hand-painted L3 terrain arch rims & mossy cliffs!
 // =========================================================
 export function renderSilksongWorld(
   ctx, rm, gameState, viewLeft, viewRight, viewTop, viewBottom, viewWorldW, worldW, worldH, elapsed
@@ -214,139 +371,66 @@ export function renderSilksongWorld(
     ctx.restore();
   }
 
-  // L3: Hand-Painted Panoramic Terrain Master (1:1 World Space, Transparent Sky!)
+  const pools = gameState.waterPools || [];
+  const pits = gameState.hazardPits || [];
+  const breakables = gameState.breakables || [];
+
+  // L2.8a: Recessed Water Pools tucked BEHIND mossy cliffs & stone bridge piers (zero hard edges!)
+  for (const wp of pools) {
+    if (wp.x1 < viewLeft - 60 || wp.x0 > viewRight + 60) continue;
+    if (wp.behindTerrain !== false) drawWaterPool(ctx, wp, elapsed);
+  }
+
+  // L2.8b: Sharpened Bamboo Spikes erupting from behind mossy chasm rocks & sloping cliffs!
+  for (const hp of pits) {
+    if (hp.style !== 'bambooSpikes') continue;
+    if (hp.x1 < viewLeft - 120 || hp.x0 > viewRight + 120) continue;
+    if (hp.behindTerrain !== false) drawBambooSpikes(ctx, hp, gameState, elapsed);
+  }
+
+  // L2.8c: Archway Breakables (3-Stage Cracked Rock & Moody Bamboo) tucked BEHIND cave arch ceiling & vines!
+  for (const br of breakables) {
+    if (br.broken || br.behindTerrain === false) continue;
+    if (br.x < viewLeft - 180 || br.x > viewRight + 180) continue;
+    drawBreakableSprite(ctx, br, elapsed);
+  }
+
+  // L3: Hand-Painted Panoramic Terrain Master (1:1 World Space, Transparent Sky & Archways!)
   const terrainKey = rm.terrainKey || 'r1_terrain';
   const terr = ss[terrainKey];
   if (terr && terr.ready) {
     ctx.drawImage(terr.img, 0, 0, wW, wH);
   }
 
-  // L3b: Shallow Reflective Emerald-Ink Water Basins
-  const pools = gameState.waterPools || [];
+  // L3b: Foreground water surface soft shimmer over submerged spike bases (feathered ends — zero box edges!)
   for (const wp of pools) {
-    if (wp.x1 < viewLeft - 60 || wp.x0 > viewRight + 60) continue;
+    if (wp.decorative || wp.x1 < viewLeft - 60 || wp.x0 > viewRight + 60) continue;
     const pw = wp.x1 - wp.x0;
-    const ph = Math.max(18, (wp.y || wp.surfaceY + 46) - wp.surfaceY);
+    const pad = Math.min(70, pw * 0.16);
     ctx.save();
-    const wg = ctx.createLinearGradient(0, wp.surfaceY, 0, wp.surfaceY + ph);
-    wg.addColorStop(0.0, 'rgba(58, 146, 138, 0.42)');
-    wg.addColorStop(0.42, 'rgba(22, 68, 72, 0.62)');
-    wg.addColorStop(1.0, 'rgba(6, 20, 24, 0.86)');
-    ctx.fillStyle = wg;
-    ctx.fillRect(wp.x0, wp.surfaceY, pw, ph);
-
-    // Animated moonlit water-surface shimmer ripples
     ctx.globalCompositeOperation = 'screen';
-    ctx.strokeStyle = 'rgba(178, 244, 232, 0.56)';
+    const sg = ctx.createLinearGradient(wp.x0, 0, wp.x1, 0);
+    sg.addColorStop(0.0, 'rgba(130, 214, 202, 0)');
+    sg.addColorStop(pad / pw, 'rgba(130, 214, 202, 0.24)');
+    sg.addColorStop(1 - pad / pw, 'rgba(130, 214, 202, 0.24)');
+    sg.addColorStop(1.0, 'rgba(130, 214, 202, 0)');
+    ctx.strokeStyle = sg;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
-    for (let x = wp.x0; x <= wp.x1; x += 12) {
-      const wy = wp.surfaceY + Math.sin(elapsed * 2.4 + x * 0.045) * 1.8;
-      if (x === wp.x0) ctx.moveTo(x, wy);
+    for (let x = wp.x0 + 16; x <= wp.x1 - 16; x += 14) {
+      const wy = wp.surfaceY + Math.sin(elapsed * 2.4 + x * 0.045) * 1.5;
+      if (x === wp.x0 + 16) ctx.moveTo(x, wy);
       else ctx.lineTo(x, wy);
     }
     ctx.stroke();
-
-    // Subtle secondary caustic glints drifting across water
-    ctx.strokeStyle = 'rgba(136, 224, 214, 0.25)';
-    ctx.lineWidth = 1.3;
-    for (let i = 0; i < 6; i++) {
-      const frac = ((i * 0.19 + elapsed * 0.035) % 0.88) + 0.06;
-      const gx = wp.x0 + frac * pw;
-      const gy = wp.surfaceY + 8 + (i % 3) * 8;
-      const gw = 18 + (i % 3) * 14;
-      ctx.beginPath();
-      ctx.moveTo(gx - gw * 0.5, gy);
-      ctx.lineTo(gx + gw * 0.5, gy);
-      ctx.stroke();
-    }
     ctx.restore();
   }
 
-  // L3c: Hand-Painted Sharpened Bamboo Spikes (Pogo-able Chasm Hazards!)
-  const spk = ss.gimmick_spikes;
-  const pits = gameState.hazardPits || [];
-  if (spk && spk.ready && pits.length > 0) {
-    for (const hp of pits) {
-      if (hp.style !== 'bambooSpikes') continue;
-      if (hp.x1 < viewLeft - 120 || hp.x0 > viewRight + 120) continue;
-      const spanW = hp.x1 - hp.x0;
-      const drawH = hp.drawH || 104;
-      const tileW = Math.round(spk.w * (drawH / spk.h));
-      const baseY = hp.drawBaseY || (hp.y + 52);
-
-      // Subtle bounce squash if a pogoNode inside this pit was just bounced!
-      let pulseBoost = 0;
-      for (const pn of (gameState.pogoNodes || [])) {
-        if (pn.x >= hp.x0 && pn.x <= hp.x1 && pn.pulse > pulseBoost) pulseBoost = pn.pulse;
-      }
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(hp.x0 - 6, baseY - drawH - 24, spanW + 12, drawH + 40);
-      ctx.clip();
-      const count = Math.max(1, Math.ceil(spanW / (tileW * 0.82)));
-      for (let i = 0; i < count; i++) {
-        const dx = hp.x0 + i * (tileW * 0.82) - 8;
-        const flip = (i & 1) !== 0;
-        const sqY = 1 - pulseBoost * 0.08;
-        ctx.save();
-        ctx.translate(dx + (flip ? tileW : 0), baseY);
-        ctx.scale(flip ? -1 : 1, sqY);
-        ctx.drawImage(spk.img, 0, -drawH, tileW, drawH);
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-  }
-
-  // L3d: Interactive Biome Breakables (3-Stage Cracked Rock Walls & 2-Stage Slashable Bamboo Thickets)
-  const breakables = gameState.breakables || [];
+  // L3c: Foreground breakables (only those inside opaque dark cave walls, e.g. R2 far east tunnel)
   for (const br of breakables) {
-    if (br.broken) continue;
+    if (br.broken || br.behindTerrain !== false) continue;
     if (br.x < viewLeft - 180 || br.x > viewRight + 180) continue;
-    const maxHp = br.maxHp || (br.kind === 'stoneWall' ? 3 : 2);
-    const ratio = Math.max(0, br.hp / maxHp);
-
-    let sp = null;
-    if (br.kind === 'stoneWall') {
-      sp = ratio > 0.67 ? ss.gimmick_rock_0 : (ratio > 0.34 ? ss.gimmick_rock_1 : ss.gimmick_rock_2);
-    } else if (br.kind === 'vineBarrier') {
-      sp = ratio > 0.5 ? ss.gimmick_bamboo_0 : ss.gimmick_bamboo_1;
-    }
-    if (!sp || !sp.ready) continue;
-
-    const drawH = br.h || 244;
-    const drawW = br.drawW || Math.round(sp.w * (drawH / sp.h));
-    const sx = br.shake > 0.1 ? Math.sin(elapsed * 78 + br.x) * br.shake : 0;
-    const sway = (br.kind === 'vineBarrier') ? Math.sin(elapsed * 1.9 + br.x * 0.02) * 0.015 : 0;
-
-    ctx.save();
-    ctx.translate(br.x + sx, br.y);
-    if (sway) ctx.rotate(sway);
-    ctx.drawImage(sp.img, -drawW * 0.5, -drawH, drawW, drawH);
-
-    // Subtle crisp hit-impact flash when struck
-    if (br.hitTimer > 0) {
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = Math.min(0.65, br.hitTimer * 4.5);
-      ctx.drawImage(sp.img, -drawW * 0.5, -drawH, drawW, drawH);
-    }
-
-    // Stage 2 stone wall: soft pulsing pale-jade glow radiating through deep fissures!
-    if (br.kind === 'stoneWall' && ratio <= 0.34) {
-      ctx.globalCompositeOperation = 'screen';
-      const pulse = 0.72 + Math.sin(elapsed * 5.2) * 0.28;
-      const jg = ctx.createRadialGradient(0, -drawH * 0.48, 4, 0, -drawH * 0.48, 62);
-      jg.addColorStop(0.0, `rgba(176, 255, 224, ${(0.55 * pulse).toFixed(3)})`);
-      jg.addColorStop(0.5, `rgba(92, 220, 184, ${(0.22 * pulse).toFixed(3)})`);
-      jg.addColorStop(1.0, 'rgba(30, 120, 96, 0)');
-      ctx.fillStyle = jg;
-      ctx.beginPath();
-      ctx.arc(0, -drawH * 0.48, 62, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    drawBreakableSprite(ctx, br, elapsed);
   }
 
   // Live Flickering Warm Lantern Flames & Jade Shrine Halos
