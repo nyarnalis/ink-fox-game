@@ -200,32 +200,32 @@ function getHeroAttackBox() {
   if (!attacking) return null;
   const inWindow = h.diveActive || h.diveSlamTimer > 0 || (() => {
     const ap = 1 - (h.attackTimer / h.attackDuration);
-    return ap >= 0.14 && ap <= 0.72;
+    return ap >= 0.12 && ap <= 0.68;
   })();
   if (!inWindow) return null;
   if (h.attackType === 'up') {
-    return { x0: h.x - 78, x1: h.x + 78, y0: h.y - 178, y1: h.y - 8 };
+    return { x0: h.x - 84, x1: h.x + 84, y0: h.y - 168, y1: h.y - 12 };
   }
-  if (h.diveActive || h.diveSlamTimer > 0) {
-    return { x0: h.x - 72, x1: h.x + 72, y0: h.y - 96, y1: h.y + 14 };
+  if (h.attackType === 'down' || h.diveActive || h.diveSlamTimer > 0) {
+    return { x0: h.x - 76, x1: h.x + 76, y0: h.y - 44, y1: h.y + 42 };
   }
+  const reach = h.attackType === 'fwdRun' ? 106 : 128;
   return {
-    x0: h.facing === 1 ? h.x - 12 : h.x - 126,
-    x1: h.facing === 1 ? h.x + 126 : h.x + 12,
-    y0: h.y - 118,
+    x0: h.facing === 1 ? h.x - 16 : h.x - reach,
+    x1: h.facing === 1 ? h.x + reach : h.x + 16,
+    y0: h.y - 114,
     y1: h.y + 4
   };
 }
 
 function applyPogoOrRecoil(targetX, targetTopY) {
   const h = state.hero;
-  if (!h.onGround && (h.diveActive || h.attackType === 'dive')) {
+  if (!h.onGround && (h.diveActive || h.attackType === 'dive' || h.attackType === 'down')) {
     h.diveActive = false;
     h.diveSlamTimer = 0;
-    h.attackTimer = 0;
-    h.attackType = null;
     h.vy = -630;
     h.airDashUsed = false;
+    h.doubleJumpUsed = false;
     h.airPeakY = h.y;
     h.flipTimer = 0;
     h.flipUsedThisFall = false;
@@ -233,13 +233,13 @@ function applyPogoOrRecoil(targetX, targetTopY) {
     h.jumpPhase = 'rise';
     h.frame = 0;
     h.frameTimer = 0;
-    h.squashX = 0.85;
-    h.squashY = 1.18;
+    h.squashX = 0.88;
+    h.squashY = 1.14;
     state.slashes = state.slashes.filter(sl => sl.type !== 'dive');
     playPogoSfx();
     spawnVfx('pogoRing', targetX, targetTopY, { scale0: 0.45, scale1: 1.28, dur: 0.28 });
   } else if (h.onGround) {
-    h.vx -= h.facing * 115;
+    h.vx -= h.facing * 95;
   }
 }
 

@@ -20,6 +20,7 @@ import {
   renderSilksongForeground,
   renderSilksongAtmosphere
 } from './silksong_env.js';
+import { drawHeroV2, drawHeroV2Afterimages } from './hero_v2.js';
 
 export function render(ctx) {
   ctx.clearRect(0, 0, state.vw, state.vh);
@@ -361,39 +362,26 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // Dive afterimages (crimson ink silhouette echo)
+  // Silksong Sumi-e Afterimages (dash & double-jump ink echoes)
   const h = state.hero;
   const sheetKey = (h.anim === 'stop' || h.anim === 'bump') ? 'skid' : h.anim === 'land' ? 'jump' : h.anim;
-  const cfg = sheets[sheetKey];
+  const cfg = sheets[sheetKey] || sheets.idle;
   const fMul = (cfg.frameScale && cfg.frameScale[h.frame]) ? cfg.frameScale[h.frame] : 1;
-  const drawH = HERO_BASE_H * fMul;
-  const drawW = drawH * (cfg.cw / cfg.ch);
 
-  for (const af of state.afterimages) {
-    const dCfg = sheets.atkDive.ready ? sheets.atkDive : sheets.jump;
-    if (!dCfg.ready) continue;
-    const df = sheets.atkDive.ready ? 5 : 17;
-    const jH = HERO_BASE_H * (dCfg.ch / 280);
-    const jW = jH * (dCfg.cw / dCfg.ch);
-    ctx.save();
-    ctx.globalAlpha = (af.life / af.maxLife) * 0.38;
-    ctx.translate(af.x, af.y);
-    ctx.scale(af.facing, 1);
-    ctx.drawImage(dCfg.img, (df % dCfg.cols) * dCfg.cw, Math.floor(df / dCfg.cols) * dCfg.ch, dCfg.cw, dCfg.ch, -jW * dCfg.anchorX, -jH + dCfg.footPad * (jH / dCfg.ch), jW, jH);
-    ctx.restore();
-  }
+  drawHeroV2Afterimages(ctx, state);
 
   // Dynamic Ground Shadow projected onto exact ledge/platform beneath hero
-  const shY = findShadowY(h.x, h.y);
+  const hideShadow = (h.ledgeMantleTimer > 0) || (h.deathTimer > 0 && h.deathTimer < h.deathDuration * 0.52);
+  const shY = hideShadow ? null : findShadowY(h.x, h.y);
   if (shY !== null) {
     const airHeight = Math.max(0, shY - h.y);
     const shadowFactor = Math.max(0.25, 1 - airHeight / 240);
-    ctx.fillStyle = `rgba(0, 0, 0, ${(0.52 * shadowFactor).toFixed(2)})`;
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.44 * shadowFactor).toFixed(2)})`;
     ctx.beginPath();
     ctx.ellipse(
       h.x, shY + 2,
-      HERO_BASE_H * (h.anim === 'run' ? 0.21 : 0.17) * shadowFactor,
-      5.2 * shadowFactor, 0, 0, Math.PI * 2
+      HERO_BASE_H * (h.anim === 'run' ? 0.20 : 0.16) * shadowFactor,
+      4.8 * shadowFactor, 0, 0, Math.PI * 2
     );
     ctx.fill();
   }
@@ -820,7 +808,8 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  if (drawCfg.ready) {
+  const drewV2 = drawHeroV2(ctx, h, state);
+  if (!drewV2 && drawCfg.ready) {
     const dH = HERO_BASE_H * (drawCfg.ch / 280) * drawScaleMul;
     const dW = dH * (drawCfg.cw / drawCfg.ch);
     const col = drawFrame % drawCfg.cols;
@@ -840,11 +829,11 @@ export function render(ctx) {
       -dW * drawCfg.anchorX, -dH + padPx, dW, dH
     );
     ctx.restore();
-  }
 
-  // Sumi-e Ink Slashes (rendered over hero for bold brush silhouette)
-  for (const sl of state.slashes) {
-    drawSumiSlash(ctx, sl);
+    // Legacy procedural slash overlay (Hero V2 has hand-drawn cloak slashes baked into each frame!)
+    for (const sl of state.slashes) {
+      drawSumiSlash(ctx, sl);
+    }
   }
 
   // Generated Combat & Impact VFX Sprites (fxHitStar, fxPogoRing, fxInkSplash)

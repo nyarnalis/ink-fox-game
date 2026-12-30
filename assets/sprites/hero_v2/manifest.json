@@ -1,0 +1,617 @@
+{
+  "pack": "ink_fox_v2_game_pack",
+  "version": "2.15.0",
+  "format": "webp_sheets",
+  "design_canon": "living_ink_cloak_weaponless",
+  "notes": "Optimized game-ready pack (under Antigravity 8.4 MB upload limit). Contains ONLY full-resolution WebP sprite sheets + manifest.json (no duplicate individual frames or preview GIFs). Same exact frame_size, grid, and anchor coordinates as ink_fox_v2_sprites_pack.",
+  "animations": {
+    "idle": {
+      "frames": 8,
+      "frame_size": [
+        440,
+        440
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "anchor": {
+        "x": 220.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        240,
+        150,
+        220,
+        110,
+        130,
+        110,
+        160,
+        200
+      ],
+      "loop": true,
+      "sheet": "idle/idle_sheet.webp",
+      "sheet_size": [
+        1760,
+        880
+      ]
+    },
+    "run": {
+      "frames": 6,
+      "frame_size": [
+        440,
+        440
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 258.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        85,
+        85,
+        85,
+        85,
+        85,
+        85
+      ],
+      "loop": true,
+      "sheet": "run/run_sheet.webp",
+      "sheet_size": [
+        1320,
+        880
+      ]
+    },
+    "slash_forward": {
+      "frames": 4,
+      "frame_size": [
+        880,
+        440
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 445.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        55,
+        50,
+        75,
+        90
+      ],
+      "loop": false,
+      "sheet": "slash_forward/slash_forward_sheet.webp",
+      "sheet_size": [
+        1760,
+        880
+      ]
+    },
+    "slash_up": {
+      "frames": 4,
+      "frame_size": [
+        880,
+        480
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 445.0,
+        "y": 452.0
+      },
+      "default_durations_ms": [
+        55,
+        50,
+        75,
+        90
+      ],
+      "loop": false,
+      "sheet": "slash_up/slash_up_sheet.webp",
+      "sheet_size": [
+        1760,
+        960
+      ]
+    },
+    "slash_down": {
+      "frames": 6,
+      "frame_size": [
+        760,
+        500
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 385.0,
+        "y": 68.0
+      },
+      "anchor_type": "head_top_center",
+      "default_durations_ms": [
+        55,
+        50,
+        65,
+        70,
+        80,
+        90
+      ],
+      "loop": false,
+      "sheet": "slash_down/slash_down_sheet.webp",
+      "sheet_size": [
+        2280,
+        1000
+      ]
+    },
+    "slash_forward_run": {
+      "frames": 6,
+      "frame_size": [
+        680,
+        440
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 365.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        80,
+        75,
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": false,
+      "active_frames": [
+        2,
+        3
+      ],
+      "hitbox_note": "Compact running-slash reach matched to visible arc on F2-F3 (slightly tighter than standing slash_forward).",
+      "sheet": "slash_forward_run/slash_forward_run_sheet.webp",
+      "sheet_size": [
+        2040,
+        880
+      ]
+    },
+    "jump_fall": {
+      "frames": 8,
+      "frame_size": [
+        480,
+        440
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "anchor": {
+        "x": 250.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        55,
+        70,
+        85,
+        100,
+        85,
+        85,
+        65,
+        95
+      ],
+      "loop": false,
+      "state_frames": {
+        "takeoff_squat": 1,
+        "launch": 2,
+        "ascent": 3,
+        "apex": 4,
+        "fall_start": 5,
+        "fast_fall": 6,
+        "land_squash": 7,
+        "land_recover": 8
+      },
+      "sheet": "jump_fall/jump_fall_sheet.webp",
+      "sheet_size": [
+        1920,
+        880
+      ]
+    },
+    "dash": {
+      "frames": 5,
+      "frame_size": [
+        760,
+        440
+      ],
+      "grid": [
+        5,
+        1
+      ],
+      "anchor": {
+        "x": 560.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        55,
+        50,
+        50,
+        65,
+        85
+      ],
+      "loop": false,
+      "state_frames": {
+        "launch": 1,
+        "streak_a": 2,
+        "streak_b": 3,
+        "brake_entry": 4,
+        "brake_recover": 5
+      },
+      "streak_loop_frames": [
+        2,
+        3
+      ],
+      "brake_frames": [
+        4,
+        5
+      ],
+      "sheet": "dash/dash_sheet.webp",
+      "sheet_size": [
+        3800,
+        440
+      ]
+    },
+    "turn": {
+      "frames": 4,
+      "frame_size": [
+        720,
+        440
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 360.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        55,
+        50,
+        55,
+        65
+      ],
+      "loop": false,
+      "direction_flow": "right_to_left",
+      "note": "Reverses from running right to running left. Flip horizontally in renderer for left-to-right turn.",
+      "state_frames": {
+        "skid_plant_right": 1,
+        "mid_turn_front": 2,
+        "snap_left": 3,
+        "push_off_left": 4
+      },
+      "sheet": "turn/turn_sheet.webp",
+      "sheet_size": [
+        1440,
+        880
+      ]
+    },
+    "double_jump": {
+      "frames": 6,
+      "frame_size": [
+        640,
+        500
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 320.0,
+        "y": 250.0
+      },
+      "anchor_type": "body_center",
+      "default_durations_ms": [
+        50,
+        50,
+        50,
+        55,
+        70,
+        90
+      ],
+      "loop": false,
+      "note": "Clockwise forward tuck somersault. Transitions cleanly from jump_fall into fall_start/fast_fall.",
+      "state_frames": {
+        "mid_air_tuck": 1,
+        "flip_launch": 2,
+        "inverted_apex": 3,
+        "flip_unwind": 4,
+        "upward_burst_rise": 5,
+        "double_jump_apex": 6
+      },
+      "sheet": "double_jump/double_jump_sheet.webp",
+      "sheet_size": [
+        1920,
+        1000
+      ]
+    },
+    "wall_cling": {
+      "frames": 4,
+      "frame_size": [
+        560,
+        460
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 480.0,
+        "y": 230.0
+      },
+      "anchor_type": "right_wall_center",
+      "default_durations_ms": [
+        70,
+        95,
+        95,
+        85
+      ],
+      "loop": false,
+      "wall_side": "right",
+      "note": "Clings to vertical wall on right edge (flip horizontally for left wall). F2-F3 loop cleanly during downward wall slide; F4 is wall-jump push-off.",
+      "state_frames": {
+        "wall_catch": 1,
+        "wall_slide_a": 2,
+        "wall_slide_b": 3,
+        "wall_jump_push_off": 4
+      },
+      "slide_loop_frames": [
+        2,
+        3
+      ],
+      "sheet": "wall_cling/wall_cling_sheet.webp",
+      "sheet_size": [
+        1120,
+        920
+      ]
+    },
+    "ledge_mantle": {
+      "frames": 6,
+      "frame_size": [
+        720,
+        560
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 320.0,
+        "y": 400.0
+      },
+      "anchor_type": "ledge_corner",
+      "default_durations_ms": [
+        60,
+        55,
+        55,
+        65,
+        60,
+        80
+      ],
+      "loop": false,
+      "wall_side": "right",
+      "note": "Climbs onto a ledge corner located at anchor (320, 400) where wall face goes down along x=320 and top surface goes right along y=400. Flip horizontally for left ledge.",
+      "state_frames": {
+        "ledge_grab": 1,
+        "brace_pull": 2,
+        "vault_knee_up": 3,
+        "low_crouch": 4,
+        "rise_halfway": 5,
+        "stand_recover": 6
+      },
+      "sheet": "ledge_mantle/ledge_mantle_sheet.webp",
+      "sheet_size": [
+        2160,
+        1120
+      ]
+    },
+    "hurt": {
+      "frames": 4,
+      "frame_size": [
+        560,
+        460
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 280.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        70,
+        80,
+        95,
+        90
+      ],
+      "loop": false,
+      "note": "Hitstun knockback recoil when hit from the right (flip horizontally when hit from the left). Pair with brief hitstop + white flash in renderer.",
+      "state_frames": {
+        "impact_recoil": 1,
+        "knockback_airborne": 2,
+        "stagger_landing": 3,
+        "recover_stance": 4
+      },
+      "sheet": "hurt/hurt_sheet.webp",
+      "sheet_size": [
+        1120,
+        920
+      ]
+    },
+    "death": {
+      "frames": 8,
+      "frame_size": [
+        640,
+        560
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "anchor": {
+        "x": 320.0,
+        "y": 280.0
+      },
+      "anchor_type": "body_center",
+      "default_durations_ms": [
+        160,
+        160,
+        110,
+        110,
+        80,
+        90,
+        110,
+        220
+      ],
+      "loop": false,
+      "note": "Universal death animation (float up + radial 360 ink shatter burst). Safe for mid-air, spikes, lava, or ground.",
+      "state_frames": {
+        "float_up": 1,
+        "hover_glow": 2,
+        "fatal_shock": 3,
+        "fracture_curl": 4,
+        "ink_shatter_burst": 5,
+        "hollow_ink_ring": 6,
+        "thinning_scatter": 7,
+        "final_ink_specks": 8
+      },
+      "sheet": "death/death_sheet.webp",
+      "sheet_size": [
+        2560,
+        1120
+      ]
+    },
+    "death_ground": {
+      "frames": 6,
+      "frame_size": [
+        560,
+        480
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 280.0,
+        "y": 442.0
+      },
+      "default_durations_ms": [
+        150,
+        140,
+        140,
+        150,
+        160,
+        320
+      ],
+      "loop": false,
+      "note": "Optional grounded kneeling death dissolving into flat ink pool (best chained after hurt_01..03 on flat ground or boss defeat scenes).",
+      "state_frames": {
+        "fatal_kneel": 1,
+        "collapse_low": 2,
+        "dissolving_start": 3,
+        "melting_into_ink": 4,
+        "ink_burst_scatter": 5,
+        "quiet_ink_pool": 6
+      },
+      "sheet": "death_ground/death_ground_sheet.webp",
+      "sheet_size": [
+        1680,
+        960
+      ]
+    },
+    "heal_bind": {
+      "frames": 6,
+      "frame_size": [
+        640,
+        460
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "anchor": {
+        "x": 320.0,
+        "y": 420.0
+      },
+      "default_durations_ms": [
+        110,
+        140,
+        140,
+        100,
+        170,
+        120
+      ],
+      "loop": false,
+      "channel_loop_frames": [
+        2,
+        3
+      ],
+      "channel_target_ms": 1200,
+      "note": "Grounded or airborne Bind heal (~1.37s total matching Silksong Bind: loop F2-F3 for ~1.1-1.2s, then play F4 flash + F5 170ms burst + F6 recover).",
+      "state_frames": {
+        "gather_focus": 1,
+        "channel_ink_a": 2,
+        "channel_ink_b": 3,
+        "bind_peak_flash": 4,
+        "heal_burst_release": 5,
+        "calm_recover": 6
+      },
+      "sheet": "heal_bind/heal_bind_sheet.webp",
+      "sheet_size": [
+        1920,
+        920
+      ]
+    },
+    "run_stop": {
+      "frames": 4,
+      "frame_size": [
+        560,
+        440
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "anchor": {
+        "x": 300.0,
+        "y": 412.0
+      },
+      "default_durations_ms": [
+        55,
+        55,
+        65,
+        85
+      ],
+      "loop": false,
+      "note": "Bridges running right smoothly into idle_01 (flip horizontally for running left). Cancel immediately into run/jump/dash/attack on new input.",
+      "state_frames": {
+        "hard_plant_skid": 1,
+        "momentum_lean_back": 2,
+        "cloak_settle": 3,
+        "idle_ready": 4
+      },
+      "sheet": "run_stop/run_stop_sheet.webp",
+      "sheet_size": [
+        1120,
+        880
+      ]
+    }
+  }
+}
